@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgPull" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5F1EC"/>
+      <stop offset="100%" stop-color="#CEE4DA"/>
+    </linearGradient>
+    <pattern id="gridPull" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#14533D" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#bgPull)"/>
+  <rect width="640" height="360" rx="20" fill="url(#gridPull)"/>
+  <circle cx="130" cy="110" r="88" fill="#14533D" fill-opacity="0.08"/>
+  <circle cx="515" cy="275" r="82" fill="#F27D52" fill-opacity="0.14"/>
+
+  <!-- Lat Pulldown Tower & Cable -->
+  <path d="M320 44 L320 116" stroke="#14533D" stroke-width="6" stroke-dasharray="8 6" stroke-linecap="round"/>
+  <circle cx="320" cy="48" r="14" fill="#14533D"/>
+  <circle cx="320" cy="48" r="5" fill="#F6EE99"/>
+
+  <!-- Wide Lat Bar -->
+  <path d="M188 134 L224 116 L416 116 L452 134" stroke="#14533D" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="188" cy="134" r="9" fill="#F27D52"/>
+  <circle cx="452" cy="134" r="9" fill="#F27D52"/>
+
+  <!-- Back / Scapula Symmetry Arcs -->
+  <path d="M250 185 C270 230 292 258 320 272 C348 258 370 230 390 185" stroke="#14533D" stroke-width="11" stroke-linecap="round"/>
+  <path d="M268 192 C282 222 298 242 320 252 C342 242 358 222 372 192" stroke="#F27D52" stroke-width="6" stroke-linecap="round" stroke-opacity="0.85"/>
+
+  <!-- Downward Pull Arrows -->
+  <path d="M238 150 L238 196 M226 182 L238 198 L250 182" stroke="#F27D52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M402 150 L402 196 M390 182 L402 198 L414 182" stroke="#F27D52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Pill Label -->
+  <rect x="28" y="24" width="190" height="32" rx="16" fill="#14533D"/>
+  <text x="123" y="45" text-anchor="middle" fill="#F6EE99" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8">NHÓM CƠ KÉO · PULL</text>
+</svg>

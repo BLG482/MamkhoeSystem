@@ -1,0 +1,48 @@
+from datetime import date
+from typing import Optional
+from fastapi import APIRouter, Depends
+
+from app.core.deps import get_current_user
+from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
+from app.services import logging_service
+
+router = APIRouter(prefix="/api", tags=["4. Food Logs, Workout Logs & Progress"])
+
+
+@router.post("/food-logs")
+def create_food_log(req: FoodLogCreateRequest, current_user: dict = Depends(get_current_user)):
+    return logging_service.create_food_log(current_user["account_id"], req)
+
+
+@router.get("/food-logs")
+def list_food_logs(
+    eaten_date: Optional[date] = None, current_user: dict = Depends(get_current_user)
+):
+    return logging_service.list_food_logs(current_user["account_id"], eaten_date)
+
+
+@router.delete("/food-logs/{food_log_id}")
+def withdraw_food_log(food_log_id: int, current_user: dict = Depends(get_current_user)):
+    return logging_service.withdraw_food_log(current_user["account_id"], food_log_id)
+
+
+@router.post("/workout-logs")
+def create_workout_log(
+    req: WorkoutLogCreateRequest, current_user: dict = Depends(get_current_user)
+):
+    return logging_service.create_workout_log(current_user["account_id"], req)
+
+
+@router.get("/workout-logs")
+def list_workout_logs(current_user: dict = Depends(get_current_user)):
+    return logging_service.list_workout_logs(current_user["account_id"])
+
+
+@router.delete("/workout-logs/{workout_log_id}")
+def withdraw_workout_log(workout_log_id: int, current_user: dict = Depends(get_current_user)):
+    return logging_service.withdraw_workout_log(current_user["account_id"], workout_log_id)
+
+
+@router.get("/progress")
+def get_progress(current_user: dict = Depends(get_current_user)):
+    return logging_service.get_progress_summary(current_user["account_id"])

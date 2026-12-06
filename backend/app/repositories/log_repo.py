@@ -1,0 +1,231 @@
+from datetime import date
+from typing import Optional
+from pymysql.cursors import DictCursor
+
+
+def soft_delete_existing_planned_food_log(
+    cur: DictCursor, account_id: int, eaten_date: date, planned_meal_key: str
+) -> None:
+    cur.execute(
+        """
+        UPDATE food_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE account_id = %s AND eaten_date = %s AND planned_meal_key = %s AND deleted_at IS NULL
+        """,
+        (account_id, eaten_date, planned_meal_key),
+    )
+
+
+def insert_food_log(cur: DictCursor, account_id: int, data: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO food_logs (
+          account_id, planned_meal_id, planned_meal_key, eaten_date, eaten_at, result, note
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            account_id,
+            data.get("planned_meal_id"),
+            data.get("planned_meal_key"),
+            data["eaten_date"],
+            data["eaten_at"],
+            data["result"],
+            data.get("note"),
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_food_log_item(cur: DictCursor, food_log_id: int, item_order: int, item: dict) -> None:
+    cur.execute(
+        """
+        INSERT INTO food_log_items (
+          food_log_id, planned_meal_item_id, item_order, source_food_ref, food_name,
+          quantity, unit_label, grams_per_unit, quantity_g,
+          energy_kcal, protein_g, carbohydrate_g, fat_g, sodium_mg,
+          fiber_total_g, fiber_verified_min_g, fruit_veg_verified_min_g, nutrition_source
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            food_log_id,
+            item.get("planned_meal_item_id"),
+            item_order,
+            item.get("source_food_ref"),
+            item["food_name"],
+            item.get("quantity", 1),
+            item.get("unit_label", "g"),
+            item.get("grams_per_unit"),
+            item["quantity_g"],
+            item.get("energy_kcal"),
+            item.get("protein_g"),
+            item.get("carbohydrate_g"),
+            item.get("fat_g"),
+            item.get("sodium_mg"),
+            item.get("fiber_total_g"),
+            item.get("fiber_verified_min_g"),
+            item.get("fruit_veg_verified_min_g"),
+            item.get("nutrition_source", "user_custom"),
+        ),
+    )
+
+
+def list_food_logs(cur: DictCursor, account_id: int, eaten_date: Optional[date] = None) -> list[dict]:
+    if eaten_date:
+        cur.execute(
+            """
+            SELECT * FROM food_logs
+            WHERE account_id = %s AND eaten_date = %s AND deleted_at IS NULL
+            ORDER BY eaten_at DESC, food_log_id DESC
+            """,
+            (account_id, eaten_date),
+        )
+    else:
+        cur.execute(
+            """
+            SELECT * FROM food_logs
+            WHERE account_id = %s AND deleted_at IS NULL
+            ORDER BY eaten_date DESC, eaten_at DESC, food_log_id DESC
+            LIMIT 100
+            """,
+            (account_id,),
+        )
+    logs = list(cur.fetchall())
+    for log in logs:
+        cur.execute(
+            "SELECT * FROM food_log_items WHERE food_log_id = %s ORDER BY item_order ASC",
+            (log["food_log_id"],),
+        )
+        log["items"] = list(cur.fetchall())
+    return logs
+
+
+def withdraw_food_log(cur: DictCursor, account_id: int, food_log_id: int) -> int:
+    cur.execute(
+        """
+        UPDATE food_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE food_log_id = %s AND account_id = %s AND deleted_at IS NULL
+        """,
+        (food_log_id, account_id),
+    )
+    return cur.rowcount
+
+
+def soft_delete_existing_planned_workout_log(
+    cur: DictCursor, account_id: int, workout_date: date, planned_session_key: str
+) -> None:
+    cur.execute(
+        """
+        UPDATE workout_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE account_id = %s AND workout_date = %s AND planned_session_key = %s AND deleted_at IS NULL
+        """,
+        (account_id, workout_date, planned_session_key),
+    )
+
+
+def insert_workout_log(cur: DictCursor, account_id: int, data: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO workout_logs (
+          account_id, planned_session_id, planned_session_key, workout_date,
+          result, recording_mode, actual_duration_seconds, note
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            account_id,
+            data.get("planned_session_id"),
+            data.get("planned_session_key"),
+            data["workout_date"],
+            data["result"],
+            data["recording_mode"],
+            data.get("actual_duration_seconds"),
+            data.get("note"),
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_workout_exercise(cur: DictCursor, workout_log_id: int, order_idx: int, ex: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO workout_exercises (
+          workout_log_id, planned_exercise_id, exercise_order, source_exercise_ref,
+          exercise_name, prescription_type, result, note
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            workout_log_id,
+            ex.get("planned_exercise_id"),
+            order_idx,
+            ex.get("source_exercise_ref"),
+            ex["exercise_name"],
+            ex["prescription_type"],
+            ex["result"],
+            ex.get("note"),
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_workout_set(cur: DictCursor, workout_exercise_id: int, s: dict) -> None:
+    cur.execute(
+        """
+        INSERT INTO workout_sets (
+          workout_exercise_id, set_order, set_type, outcome, reps, duration_seconds, weight_kg
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            workout_exercise_id,
+            s["set_order"],
+            s.get("set_type", "working"),
+            s.get("outcome", "completed"),
+            s.get("reps"),
+            s.get("duration_seconds"),
+            s.get("weight_kg"),
+        ),
+    )
+
+
+def list_workout_logs(cur: DictCursor, account_id: int) -> list[dict]:
+    cur.execute(
+        """
+        SELECT * FROM workout_logs
+        WHERE account_id = %s AND deleted_at IS NULL
+        ORDER BY workout_date DESC, workout_log_id DESC
+        LIMIT 100
+        """,
+        (account_id,),
+    )
+    logs = list(cur.fetchall())
+    for log in logs:
+        cur.execute(
+            "SELECT * FROM workout_exercises WHERE workout_log_id = %s ORDER BY exercise_order ASC",
+            (log["workout_log_id"],),
+        )
+        exercises = list(cur.fetchall())
+        for ex in exercises:
+            cur.execute(
+                "SELECT * FROM workout_sets WHERE workout_exercise_id = %s ORDER BY set_order ASC",
+                (ex["workout_exercise_id"],),
+            )
+            ex["sets"] = list(cur.fetchall())
+        log["exercises"] = exercises
+    return logs
+
+
+def withdraw_workout_log(cur: DictCursor, account_id: int, workout_log_id: int) -> int:
+    cur.execute(
+        """
+        UPDATE workout_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE workout_log_id = %s AND account_id = %s AND deleted_at IS NULL
+        """,
+        (workout_log_id, account_id),
+    )
+    return cur.rowcount

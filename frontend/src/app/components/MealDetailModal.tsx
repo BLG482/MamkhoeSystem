@@ -1,0 +1,126 @@
+import { useEffect } from 'react';
+import { Link } from 'react-router';
+import { AlertTriangle, ClipboardList, X } from 'lucide-react';
+import type { PlannedMeal } from '../../types';
+
+type MealDetailModalProps = {
+  meal: PlannedMeal | null;
+  isApplied?: boolean;
+  onClose: () => void;
+};
+
+export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetailModalProps) {
+  useEffect(() => {
+    if (!meal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [meal, onClose]);
+
+  if (!meal) return null;
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="meal-modal-title"
+      onClick={onClose}
+    >
+      <div className="modal-card meal-modal" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="modal-close" aria-label="Đóng chi tiết bữa ăn" onClick={onClose}>
+          <X size={18} />
+        </button>
+
+        <div className="meal-modal-hero">
+          <img src={meal.image} alt={meal.name} />
+          <span className="kcal-badge large">
+            {Math.round(meal.kcal)} kcal <span>|</span> {meal.totalGrams} g
+          </span>
+        </div>
+
+        <div className="meal-modal-body">
+          <div className="meal-modal-top">
+            <span className="food-tag">{meal.role}</span>
+            <span className="modal-ref-note">
+              {meal.items.length} thành phần · Natri {meal.sodiumMg} mg
+            </span>
+          </div>
+
+          <h2 id="meal-modal-title">{meal.name}</h2>
+
+          {!meal.fiberTotalKnown && (
+            <div className="null-inline-alert">
+              <AlertTriangle size={15} />
+              <span>
+                Một số thành phần chưa có tổng chất xơ đầy đủ (lưu <code>NULL</code>, không gán 0). Cận dưới chất xơ đã xác minh: <b>{meal.fiberVerifiedMinG} g</b>.
+              </span>
+            </div>
+          )}
+
+          <div className="meal-modal-macros">
+            <div>
+              <span>Năng lượng</span>
+              <b>{meal.kcal} kcal</b>
+            </div>
+            <div>
+              <span>Chất đạm</span>
+              <b>{meal.protein} g</b>
+            </div>
+            <div>
+              <span>Tinh bột</span>
+              <b>{meal.carbs} g</b>
+            </div>
+            <div>
+              <span>Chất béo</span>
+              <b>{meal.fat} g</b>
+            </div>
+          </div>
+
+          <div className="meal-modal-ingredients">
+            <h3>Định lượng thành phần (bản chụp từ bộ xử lý)</h3>
+            <table className="mini-items-table">
+              <thead>
+                <tr>
+                  <th>Thành phần</th>
+                  <th>Lượng</th>
+                  <th>Kcal</th>
+                  <th>Đạm / Carb / Béo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {meal.items.map((item) => (
+                  <tr key={`${item.itemOrder}-${item.sourceFoodRef}`}>
+                    <td>
+                      {item.name}
+                      {!item.fiberTotalKnown && <small className="null-tag">xơ: NULL</small>}
+                    </td>
+                    <td>{item.grams} g</td>
+                    <td>{item.kcal}</td>
+                    <td>
+                      {item.protein}g / {item.carbs}g / {item.fat}g
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="meal-modal-footer">
+            {isApplied ? (
+              <Link to="/nhat-ky/an-uong" className="btn-pill btn-coral" onClick={onClose}>
+                <ClipboardList size={16} /> GHI NHẬN TRONG NHẬT KÝ ĂN UỐNG
+              </Link>
+            ) : (
+              <span className="preview-footer-hint">
+                Đây là bản xem trước / minh họa. Hãy xác nhận áp dụng kế hoạch trước khi ghi nhật ký theo kế hoạch.
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

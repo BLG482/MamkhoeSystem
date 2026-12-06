@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgPush" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7F3EC"/>
+      <stop offset="100%" stop-color="#D3E8DC"/>
+    </linearGradient>
+    <pattern id="gridPush" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#14533D" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" rx="20" fill="url(#bgPush)"/>
+  <rect width="640" height="360" rx="20" fill="url(#gridPush)"/>
+  <circle cx="520" cy="84" r="92" fill="#14533D" fill-opacity="0.08"/>
+  <circle cx="110" cy="290" r="76" fill="#F27D52" fill-opacity="0.14"/>
+
+  <!-- Incline Bench Silhouette -->
+  <rect x="210" y="242" width="220" height="14" rx="7" fill="#14533D" fill-opacity="0.22"/>
+  <path d="M242 244 L298 184 L388 184" stroke="#14533D" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="275" y="244" width="12" height="36" rx="6" fill="#14533D"/>
+  <rect x="360" y="244" width="12" height="36" rx="6" fill="#14533D"/>
+
+  <!-- Barbell / Dumbbell Push Motion -->
+  <line x1="210" y1="126" x2="430" y2="126" stroke="#14533D" stroke-width="10" stroke-linecap="round"/>
+  <rect x="192" y="96" width="22" height="60" rx="6" fill="#14533D"/>
+  <rect x="172" y="106" width="16" height="40" rx="5" fill="#1D6B4F"/>
+  <rect x="426" y="96" width="22" height="60" rx="6" fill="#14533D"/>
+  <rect x="452" y="106" width="16" height="40" rx="5" fill="#1D6B4F"/>
+
+  <!-- Upward Push Arrows (Coral Accent) -->
+  <path d="M320 98 L320 56 M304 72 L320 54 L336 72" stroke="#F27D52" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M262 104 L262 72 M250 84 L262 70 L274 84" stroke="#F27D52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>
+  <path d="M378 104 L378 72 M366 84 L378 70 L390 84" stroke="#F27D52" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>
+
+  <!-- Pill Label -->
+  <rect x="28" y="24" width="190" height="32" rx="16" fill="#14533D"/>
+  <text x="123" y="45" text-anchor="middle" fill="#F6EE99" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8">NHÓM CƠ ĐẨY · PUSH</text>
+</svg>

@@ -1,0 +1,30 @@
+from functools import lru_cache
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    MYSQL_HOST: str = "127.0.0.1"
+    MYSQL_PORT: int = 3306
+    MYSQL_USER: str = "root"
+    MYSQL_PASSWORD: str = ""
+    MYSQL_DATABASE: str = "mam_khoe"
+
+    CORS_ORIGINS: str = "http://localhost:5173"
+    SESSION_TTL_HOURS: int = 168
+
+    # Optional external HTTP endpoints for the 2 teammate AI recommendation services.
+    # Leave empty to use the built-in scaffolded processors in app/processors/.
+    AI_TIMEOUT_SECONDS: float = 15.0
+    NUTRITION_AI_URL: str = ""
+    WORKOUT_AI_URL: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

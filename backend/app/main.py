@@ -1,0 +1,41 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import get_settings
+from app.routers import admin, auth, logs, plans, profile
+
+settings = get_settings()
+
+app = FastAPI(
+    title="Mầm Khỏe API — Hệ thống đề xuất bài tập & dinh dưỡng",
+    version="1.0.0",
+    description=(
+        "Backend RESTful API theo kiến trúc 3 tầng (Routers -> Services -> Repositories) "
+        "kết nối MySQL 17 bảng và 2 bộ xử lý đề xuất thông minh."
+    ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(profile.router)
+app.include_router(plans.router)
+app.include_router(logs.router)
+app.include_router(admin.router)
+
+
+@app.get("/api/health", tags=["Health"])
+def health_check():
+    return {
+        "status": "ok",
+        "service": "mam-khoe-backend",
+        "database": settings.MYSQL_DATABASE,
+        "nutrition_ai_mode": "external_http" if settings.NUTRITION_AI_URL else "scaffold_stub",
+        "workout_ai_mode": "external_http" if settings.WORKOUT_AI_URL else "scaffold_stub",
+    }

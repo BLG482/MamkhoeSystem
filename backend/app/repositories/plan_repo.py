@@ -1,0 +1,331 @@
+import json
+from typing import Optional
+from pymysql.cursors import DictCursor
+
+
+def find_request_by_client_key(
+    cur: DictCursor, account_id: int, client_request_key: str
+) -> Optional[dict]:
+    cur.execute(
+        """
+        SELECT * FROM recommendation_requests
+        WHERE account_id = %s AND client_request_key = %s
+        """,
+        (account_id, client_request_key),
+    )
+    return cur.fetchone()
+
+
+def insert_recommendation_request(cur: DictCursor, data: dict) -> None:
+    cur.execute(
+        """
+        INSERT INTO recommendation_requests (
+          request_id, account_id, client_request_key, domain, request_type,
+          goal_id, base_plan_id, period_start, period_end,
+          input_snapshot, goal_snapshot, target_snapshot,
+          processor_version, model_version, data_version,
+          execution_status, result_code, error_message, response_snapshot, finished_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+        """,
+        (
+            data["request_id"],
+            data["account_id"],
+            data["client_request_key"],
+            data["domain"],
+            data.get("request_type", "initial"),
+            data.get("goal_id"),
+            data.get("base_plan_id"),
+            data.get("period_start"),
+            data.get("period_end"),
+            json.dumps(data["input_snapshot"], ensure_ascii=False, default=str),
+            json.dumps(data.get("goal_snapshot"), ensure_ascii=False, default=str)
+            if data.get("goal_snapshot") is not None
+            else None,
+            json.dumps(data.get("target_snapshot"), ensure_ascii=False, default=str)
+            if data.get("target_snapshot") is not None
+            else None,
+            data["processor_version"],
+            data["model_version"],
+            data["data_version"],
+            data["execution_status"],
+            data["result_code"],
+            data.get("error_message"),
+            json.dumps(data.get("response_snapshot"), ensure_ascii=False, default=str)
+            if data.get("response_snapshot") is not None
+            else None,
+        ),
+    )
+
+
+def get_next_revision(cur: DictCursor, account_id: int, domain: str) -> int:
+    cur.execute(
+        "SELECT COALESCE(MAX(revision), 0) AS max_rev FROM plans WHERE account_id = %s AND domain = %s",
+        (account_id, domain),
+    )
+    row = cur.fetchone()
+    return int(row["max_rev"]) + 1
+
+
+def insert_plan(cur: DictCursor, data: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO plans (
+          account_id, request_id, goal_id, plan_key, revision, previous_plan_id,
+          domain, period_start, period_end, source_program_ref, program_week_index,
+          status, is_current, validation_snapshot
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'preview', FALSE, %s)
+        """,
+        (
+            data["account_id"],
+            data["request_id"],
+            data.get("goal_id"),
+            data["plan_key"],
+            data["revision"],
+            data.get("previous_plan_id"),
+            data["domain"],
+            data.get("period_start"),
+            data.get("period_end"),
+            data.get("source_program_ref"),
+            data.get("program_week_index"),
+            json.dumps(data.get("validation_snapshot"), ensure_ascii=False, default=str)
+            if data.get("validation_snapshot") is not None
+            else None,
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_planned_meal(cur: DictCursor, plan_id: int, meal: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO planned_meals (
+          plan_id, meal_key, meal_role, meal_name, source_meal_ref, nutrition_snapshot
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        (
+            plan_id,
+            meal["meal_key"],
+            meal["meal_role"],
+            meal["meal_name"],
+            meal.get("source_meal_ref"),
+            json.dumps(meal.get("nutrition_snapshot"), ensure_ascii=False, default=str)
+            if meal.get("nutrition_snapshot") is not None
+            else None,
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_planned_meal_item(cur: DictCursor, planned_meal_id: int, item: dict) -> None:
+    cur.execute(
+        """
+        INSERT INTO planned_meal_items (
+          planned_meal_id, item_order, source_food_ref, food_name, quantity_g,
+          energy_kcal, protein_g, carbohydrate_g, fat_g, sodium_mg,
+          fiber_total_g, fiber_verified_min_g, fruit_veg_verified_min_g, source_snapshot
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            planned_meal_id,
+            item["item_order"],
+            item.get("source_food_ref"),
+            item["food_name"],
+            item["quantity_g"],
+            item.get("energy_kcal"),
+            item.get("protein_g"),
+            item.get("carbohydrate_g"),
+            item.get("fat_g"),
+            item.get("sodium_mg"),
+            item.get("fiber_total_g"),
+            item.get("fiber_verified_min_g"),
+            item.get("fruit_veg_verified_min_g"),
+            json.dumps(item, ensure_ascii=False, default=str),
+        ),
+    )
+
+
+def insert_planned_session(cur: DictCursor, plan_id: int, session: dict) -> int:
+    cur.execute(
+        """
+        INSERT INTO planned_sessions (
+          plan_id, session_key, session_name, scheduled_date, session_order, estimated_duration_minutes
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """,
+        (
+            plan_id,
+            session["session_key"],
+            session["session_name"],
+            session.get("scheduled_date"),
+            session["session_order"],
+            session.get("estimated_duration_minutes"),
+        ),
+    )
+    return cur.lastrowid
+
+
+def insert_planned_exercise(cur: DictCursor, planned_session_id: int, ex: dict) -> None:
+    cur.execute(
+        """
+        INSERT INTO planned_exercises (
+          planned_session_id, exercise_key, exercise_order, source_exercise_ref,
+          exercise_name, prescription_type, sets, reps_min, reps_max,
+          duration_seconds, rest_seconds, weight_kg
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            planned_session_id,
+            ex["exercise_key"],
+            ex["exercise_order"],
+            ex.get("source_exercise_ref"),
+            ex["exercise_name"],
+            ex["prescription_type"],
+            ex["sets"],
+            ex.get("reps_min"),
+            ex.get("reps_max"),
+            ex.get("duration_seconds"),
+            ex.get("rest_seconds"),
+            ex.get("weight_kg"),
+        ),
+    )
+
+
+def get_plan_by_id(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
+    cur.execute(
+        "SELECT * FROM plans WHERE plan_id = %s AND account_id = %s",
+        (plan_id, account_id),
+    )
+    return cur.fetchone()
+
+
+def get_plan_detail(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
+    plan = get_plan_by_id(cur, account_id, plan_id)
+    if not plan:
+        return None
+    if plan["domain"] == "nutrition":
+        cur.execute(
+            "SELECT * FROM planned_meals WHERE plan_id = %s ORDER BY planned_meal_id ASC",
+            (plan_id,),
+        )
+        meals = list(cur.fetchall())
+        for meal in meals:
+            cur.execute(
+                "SELECT * FROM planned_meal_items WHERE planned_meal_id = %s ORDER BY item_order ASC",
+                (meal["planned_meal_id"],),
+            )
+            meal["items"] = list(cur.fetchall())
+        plan["meals"] = meals
+    else:
+        cur.execute(
+            "SELECT * FROM planned_sessions WHERE plan_id = %s ORDER BY session_order ASC",
+            (plan_id,),
+        )
+        sessions = list(cur.fetchall())
+        for session in sessions:
+            cur.execute(
+                "SELECT * FROM planned_exercises WHERE planned_session_id = %s ORDER BY exercise_order ASC",
+                (session["planned_session_id"],),
+            )
+            session["exercises"] = list(cur.fetchall())
+        plan["sessions"] = sessions
+    return plan
+
+
+def list_plans(cur: DictCursor, account_id: int, domain: Optional[str] = None) -> list[dict]:
+    if domain:
+        cur.execute(
+            "SELECT * FROM plans WHERE account_id = %s AND domain = %s ORDER BY created_at DESC, plan_id DESC",
+            (account_id, domain),
+        )
+    else:
+        cur.execute(
+            "SELECT * FROM plans WHERE account_id = %s ORDER BY created_at DESC, plan_id DESC",
+            (account_id,),
+        )
+    return list(cur.fetchall())
+
+
+def replace_current_plans_in_domain(cur: DictCursor, account_id: int, domain: str) -> None:
+    cur.execute(
+        """
+        UPDATE plans
+        SET status = 'replaced', is_current = FALSE, row_version = row_version + 1
+        WHERE account_id = %s AND domain = %s AND is_current = TRUE
+        """,
+        (account_id, domain),
+    )
+
+
+def mark_plan_applied(cur: DictCursor, plan_id: int) -> None:
+    cur.execute(
+        """
+        UPDATE plans
+        SET status = 'applied', is_current = TRUE, applied_at = NOW(), row_version = row_version + 1
+        WHERE plan_id = %s
+        """,
+        (plan_id,),
+    )
+
+
+def mark_plan_stopped(cur: DictCursor, plan_id: int) -> None:
+    cur.execute(
+        """
+        UPDATE plans
+        SET status = 'stopped', is_current = FALSE, stopped_at = NOW(), row_version = row_version + 1
+        WHERE plan_id = %s
+        """,
+        (plan_id,),
+    )
+
+
+def upsert_plan_feedback(
+    cur: DictCursor, account_id: int, plan_id: int, rating: int, comment: Optional[str]
+) -> dict:
+    cur.execute(
+        """
+        INSERT INTO plan_feedback (account_id, plan_id, rating, comment)
+        VALUES (%s, %s, %s, %s)
+        ON DUPLICATE KEY UPDATE
+          rating = VALUES(rating),
+          comment = VALUES(comment),
+          withdrawn_at = NULL,
+          updated_at = NOW()
+        """,
+        (account_id, plan_id, rating, comment),
+    )
+    cur.execute(
+        "SELECT * FROM plan_feedback WHERE account_id = %s AND plan_id = %s",
+        (account_id, plan_id),
+    )
+    return cur.fetchone()
+
+
+def list_requests_admin(
+    cur: DictCursor, domain: Optional[str] = None, execution_status: Optional[str] = None
+) -> list[dict]:
+    clauses = ["1=1"]
+    params: list = []
+    if domain:
+        clauses.append("r.domain = %s")
+        params.append(domain)
+    if execution_status:
+        clauses.append("r.execution_status = %s")
+        params.append(execution_status)
+    sql = f"""
+        SELECT r.request_id, r.account_id, a.email AS account_email,
+               r.domain, r.request_type, r.execution_status, r.result_code,
+               r.processor_version, r.model_version, r.error_message,
+               r.input_snapshot, r.created_at, r.finished_at
+        FROM recommendation_requests r
+        JOIN accounts a ON a.account_id = r.account_id
+        WHERE {' AND '.join(clauses)}
+        ORDER BY r.created_at DESC
+        LIMIT 100
+    """
+    cur.execute(sql, tuple(params))
+    return list(cur.fetchall())
