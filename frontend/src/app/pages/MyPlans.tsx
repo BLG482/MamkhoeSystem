@@ -1,3 +1,5 @@
+import { SavedWeeks } from '../components/WorkoutWeek';
+import { session } from '../../api/health';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Check, ClipboardList, Dumbbell, MessageSquare, Star, StopCircle, Utensils } from 'lucide-react';
@@ -26,9 +28,10 @@ export function MyPlans() {
     return () => window.removeEventListener('mamkhoe:store', sync);
   }, []);
 
-  const appliedPlans = plans.filter((p) => p.status === 'applied');
-  const previewPlans = plans.filter((p) => p.status === 'preview');
-  const historyPlans = plans.filter((p) => p.status === 'replaced' || p.status === 'stopped');
+  const local = session() ? plans.filter(p=>p.domain==='nutrition') : plans;
+  const appliedPlans = local.filter((p) => p.status === 'applied');
+  const previewPlans = local.filter((p) => p.status === 'preview');
+  const historyPlans = local.filter((p) => p.status === 'replaced' || p.status === 'stopped');
 
   const handleStopConfirm = () => {
     if (!stopTarget) return;
@@ -46,18 +49,14 @@ export function MyPlans() {
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <span className="eyebrow-tag">UC-18 · UC-25 · UC-42 · QUẢN LÝ KẾ HOẠCH & PHIÊN BẢN</span>
-          <h1>Kế hoạch dinh dưỡng & lịch tập của tôi</h1>
-          <p>
-            Phân biệt rõ Bản xem trước, Kế hoạch đang áp dụng (snapshot) và Lịch sử các phiên bản đã thay thế hoặc đã dừng.
-          </p>
+          <h1>Kế hoạch của tôi</h1>
         </div>
         <div className="head-quick-links">
           <Link to="/de-xuat/dinh-duong" className="btn-pill btn-coral btn-sm">
-            ĐỀ XUẤT THỰC ĐƠN
+            Tạo thực đơn
           </Link>
           <Link to="/de-xuat/tap-luyen" className="btn-pill btn-teal btn-sm">
-            ĐỀ XUẤT LỊCH TẬP
+            Tạo lịch tập
           </Link>
         </div>
       </section>
@@ -70,7 +69,7 @@ export function MyPlans() {
           className={`pill-filter ${tab === 'applied' ? 'active' : ''}`}
           onClick={() => setTab('applied')}
         >
-          Đang áp dụng ({appliedPlans.length})
+          Đang áp dụng
         </button>
         <button
           type="button"
@@ -79,7 +78,7 @@ export function MyPlans() {
           className={`pill-filter ${tab === 'preview' ? 'active' : ''}`}
           onClick={() => setTab('preview')}
         >
-          Bản xem trước ({previewPlans.length})
+          Bản xem trước
         </button>
         <button
           type="button"
@@ -88,13 +87,14 @@ export function MyPlans() {
           className={`pill-filter ${tab === 'history' ? 'active' : ''}`}
           onClick={() => setTab('history')}
         >
-          Lịch sử phiên bản ({historyPlans.length})
+          Lịch sử
         </button>
       </div>
 
+      <SavedWeeks key={tab} tab={tab}/>
       {tab === 'applied' && (
         <div className="stack-col">
-          {appliedPlans.length === 0 ? (
+          {appliedPlans.length === 0 ? session() ? null : (
             <div className="empty-filter-box">
               <h2>Chưa có kế hoạch nào đang áp dụng</h2>
               <p>
@@ -102,10 +102,10 @@ export function MyPlans() {
               </p>
               <div className="cta-band-actions">
                 <Link to="/de-xuat/dinh-duong" className="btn-pill btn-coral btn-sm">
-                  ĐỀ XUẤT THỰC ĐƠN
+                  Tạo thực đơn
                 </Link>
                 <Link to="/de-xuat/tap-luyen" className="btn-pill btn-teal btn-sm">
-                  ĐỀ XUẤT LỊCH TẬP
+                  Tạo lịch tập
                 </Link>
               </div>
             </div>
@@ -273,7 +273,7 @@ export function MyPlans() {
 
       {tab === 'preview' && (
         <div className="stack-col">
-          {previewPlans.length === 0 ? (
+          {previewPlans.length === 0 ? session() ? null : (
             <div className="empty-filter-box">
               <h2>Không có bản xem trước nào đang chờ</h2>
               <p>Các đề xuất mới bạn tạo ở mục Đề xuất sẽ xuất hiện tại đây trước khi áp dụng.</p>
@@ -308,7 +308,7 @@ export function MyPlans() {
 
       {tab === 'history' && (
         <div className="stack-col">
-          {historyPlans.length === 0 ? (
+          {historyPlans.length === 0 ? session() ? null : (
             <div className="empty-filter-box">
               <h2>Chưa có phiên bản cũ trong lịch sử</h2>
               <p>Khi bạn thay thế hoặc dừng một kế hoạch đang áp dụng, bản chụp cũ được giữ nguyên tại đây.</p>

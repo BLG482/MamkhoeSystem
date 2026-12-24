@@ -1,23 +1,81 @@
+from datetime import date
 import uuid
+from typing import Literal
 import httpx
+from pydantic import BaseModel, Field, PositiveInt
 
 from app.core.config import get_settings
 from app.processors.base import ProcessorOutput
 
 
+class Exercise(BaseModel):
+    exercise_key: uuid.UUID
+    exercise_order: PositiveInt
+    exercise_name: str = Field(min_length=1, max_length=200)
+    source_exercise_ref: str = Field(min_length=1, max_length=200)
+    prescription_type: Literal["reps", "duration"]
+    sets: PositiveInt
+    reps_min: PositiveInt | None = None
+    reps_max: PositiveInt | None = None
+    duration_seconds: PositiveInt | None = None
+    rest_seconds: int = Field(ge=0)
+
+
+class Session(BaseModel):
+    session_key: uuid.UUID
+    session_name: str = Field(min_length=1, max_length=200)
+    session_order: PositiveInt
+    scheduled_date: date
+    estimated_duration_minutes: PositiveInt
+    exercises: list[Exercise] = Field(min_length=1)
+
+
+def validate_week(payload, request):
+    start = date.fromisoformat(request["context"]["period_start"])
+    profile = request["profile"]
+    sessions = payload["sessions"]
+    if len(sessions) != profile["days_per_week"]:
+        raise ValueError("Incomplete week")
+    previous = -1
+    for index, raw in enumerate(sessions, 1):
+        session = Session.model_validate(raw)
+        day = (session.scheduled_date - start).days
+        if not previous < day < 7 or session.session_order != index:
+            raise ValueError("Invalid session order")
+        previous = day
+        if session.estimated_duration_minutes > profile["minutes_per_session"]:
+            raise ValueError("Session over budget")
+        seen = set(request["context"]["exclude_exercise_ids"])
+        for order, ex in enumerate(session.exercises, 1):
+            if ex.source_exercise_ref in seen or ex.exercise_order != order:
+                raise ValueError("Invalid exercise selection")
+            seen.add(ex.source_exercise_ref)
+            if ex.prescription_type == "duration":
+                if not ex.duration_seconds:
+                    raise ValueError("Missing duration")
+            elif not ex.reps_min or not ex.reps_max or ex.reps_min > ex.reps_max:
+                raise ValueError("Invalid reps")
+
+
 class WorkoutProcessor:
-    """
-    Khung bộ xử lý đề xuất bài tập (Chương 4 & Mục 5.3).
-    - Nếu cấu hình WORKOUT_AI_URL trong .env: gọi sang dịch vụ Recommend.py / boostcamp_only.py của đồng đội.
-    - Nếu chưa cấu hình URL: chạy bộ khung mẫu trích xuất cấu trúc Hero Build 2.0 PPL (Boostcamp)
-      hoặc trả về trạng thái infeasible khi điều kiện cứng không đáp ứng.
-    """
+    """Forward normalized inputs to HTTP. Flat inputs are only for legacy demo tests."""
 
     processor_version = "workout-proc-scaffold-v1.0"
     model_version = "lgbm-ranker-42f-placeholder"
     data_version = "boostcamp-952-programs"
 
     def recommend(self, input_payload: dict) -> ProcessorOutput:
+        if "profile" in input_payload:
+            settings = get_settings()
+            if not settings.WORKOUT_AI_URL:
+                return ProcessorOutput(
+                    execution_status="error", result_code="AI_NOT_CONFIGURED",
+                    error_message="Chưa cấu hình WORKOUT_AI_URL.",
+                    processor_version=self.processor_version, model_version="unavailable", data_version="unavailable",
+                )
+            return self._call_external_ai(settings.WORKOUT_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
+
+        # Legacy flat fixtures are local demos only. Never forward them to an AI service.
         days_per_week = int(input_payload.get("days_per_week", 3))
         max_minutes = int(input_payload.get("max_minutes", 60))
         equipment = input_payload.get("equipment", "Full Gym")
@@ -32,11 +90,6 @@ class WorkoutProcessor:
                 data_version=self.data_version,
             )
 
-        settings = get_settings()
-        if settings.WORKOUT_AI_URL:
-            return self._call_external_ai(settings.WORKOUT_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
-
-        # TODO: PLUG IN TEAMMATE'S BOOSTCAMP LIGHTGBM RANKER (Recommend.py / boostcamp_only.py) HERE
         return self._run_scaffold_stub(days_per_week, max_minutes, equipment, input_payload)
 
     def _call_external_ai(self, url: str, input_payload: dict, timeout_s: float) -> ProcessorOutput:
@@ -45,7 +98,10 @@ class WorkoutProcessor:
                 resp = client.post(url, json=input_payload)
                 resp.raise_for_status()
                 data = resp.json()
-            return ProcessorOutput(**data)
+            output = ProcessorOutput(**data)
+            if output.execution_status == "passed":
+                validate_week(output.payload, input_payload)
+            return output
         except httpx.TimeoutException:
             return ProcessorOutput(
                 execution_status="timeout",
@@ -55,11 +111,11 @@ class WorkoutProcessor:
                 model_version=self.model_version,
                 data_version=self.data_version,
             )
-        except Exception as exc:
+        except (ValueError, KeyError, TypeError, httpx.HTTPError, AttributeError):
             return ProcessorOutput(
                 execution_status="error",
                 result_code="AI_SERVICE_ERROR",
-                error_message=f"Lỗi gọi bộ xử lý bài tập: {exc}",
+                error_message="Dịch vụ lịch tập không khả dụng hoặc trả về lịch không hợp lệ.",
                 processor_version=self.processor_version,
                 model_version=self.model_version,
                 data_version=self.data_version,

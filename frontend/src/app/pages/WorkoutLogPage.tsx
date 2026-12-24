@@ -1,23 +1,20 @@
+import { useWorkout } from '../useWorkout';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Check, Dumbbell, Plus, SkipForward, Trash2 } from 'lucide-react';
 import {
   deleteWorkoutLog,
-  getAppliedPlan,
   readWorkoutLogs,
   saveWorkoutLog,
 } from '../../data/appStore';
 import type {
-  PlanRecord,
   PlannedSession,
   WorkoutExerciseLog,
   WorkoutLogRecord,
 } from '../../types';
 
 export function WorkoutLogPage() {
-  const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('workout')
-  );
+  const {current:appliedWorkout,error:workoutError}=useWorkout();
   const [logs, setLogs] = useState<WorkoutLogRecord[]>(() => readWorkoutLogs());
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
@@ -27,20 +24,22 @@ export function WorkoutLogPage() {
 
   useEffect(() => {
     const sync = () => {
-      setAppliedWorkout(getAppliedPlan('workout'));
       setLogs(readWorkoutLogs());
     };
     window.addEventListener('mamkhoe:store', sync);
     return () => window.removeEventListener('mamkhoe:store', sync);
   }, []);
 
-  const sessions = appliedWorkout?.workoutPlan?.selectedProgram.sessions || [];
+  const sessions = appliedWorkout?.sessions || [];
 
   useEffect(() => {
     if (sessions.length > 0 && !activeSessionKey) {
       loadSessionIntoEditor(sessions[0]);
     }
   }, [sessions]);
+
+  const selected = sessions.find(s => s.sessionKey === activeSessionKey);
+  const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
 
   const loadSessionIntoEditor = (session: PlannedSession) => {
     setActiveSessionKey(session.sessionKey);
@@ -50,8 +49,8 @@ export function WorkoutLogPage() {
         result: 'completed',
         sets: Array.from({ length: ex.sets }, (_, idx) => ({
           setOrder: idx + 1,
-          reps: ex.prescriptionType === 'reps' ? 12 : null,
-          durationSeconds: ex.prescriptionType === 'duration' ? 30 : null,
+          reps: ex.prescriptionType === 'reps' ? parseInt(ex.repsText,10) : null,
+          durationSeconds: ex.prescriptionType === 'duration' ? parseInt(ex.repsText,10) : null,
           weightKg: null,
           outcome: 'completed',
         })),
@@ -63,7 +62,7 @@ export function WorkoutLogPage() {
   const updateSetField = (
     exIdx: number,
     setIdx: number,
-    field: 'reps' | 'weightKg',
+    field: 'reps' | 'durationSeconds' | 'weightKg',
     rawVal: string
   ) => {
     setExerciseLogs((prev) =>
@@ -116,11 +115,8 @@ export function WorkoutLogPage() {
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <span className="eyebrow-tag">UC-35 · UC-40 · NHẬT KÝ TẬP LUYỆN THỰC TẾ</span>
-          <h1>Ghi nhận buổi tập, bài tập & từng hiệp (workout_sets)</h1>
-          <p>
-            Phân biệt Đang tập / Hoàn thành / Một phần / Bỏ qua. Mức tạ chưa xác định được lưu <code>NULL</code>; xác nhận nhanh không tự sinh số hiệp giả.
-          </p>
+          <h1>Nhật ký tập luyện</h1>
+          <p>Nhật ký lưu trên trình duyệt. <Link to="/de-xuat/tap-luyen"><u>Đánh giá từng bài</u></Link></p>
         </div>
         <label className="date-picker-pill">
           <span>Ngày tập:</span>
@@ -128,10 +124,11 @@ export function WorkoutLogPage() {
         </label>
       </section>
 
+      {workoutError && <p role="alert">{workoutError}</p>}
       {sessions.length === 0 ? (
         <div className="empty-filter-box">
           <h2>Chưa có lịch tập tuần đang áp dụng</h2>
-          <p>Hãy tạo và xác nhận áp dụng một chương trình Boostcamp để ghi nhận theo buổi kế hoạch.</p>
+          <p>Hãy tạo và xác nhận áp dụng lịch tập tuần để ghi nhận theo buổi kế hoạch.</p>
           <Link to="/de-xuat/tap-luyen" className="btn-pill btn-coral">
             ĐỀ XUẤT LỊCH TẬP TUẦN
           </Link>
@@ -142,7 +139,7 @@ export function WorkoutLogPage() {
             <div className="panel-head">
               <div>
                 <span className="eyebrow-tag">CHỌN BUỔI TRONG LỊCH</span>
-                <h2>{appliedWorkout?.workoutPlan?.selectedProgram.name}</h2>
+                <h2>{appliedWorkout?.name}</h2>
               </div>
               <span className="panel-icon">
                 <Dumbbell size={18} />
@@ -208,8 +205,8 @@ export function WorkoutLogPage() {
           <section className="panel-card">
             <div className="panel-head">
               <div>
-                <span className="eyebrow-tag">WORKOUT_LOGS · CHI TIẾT HIỆP</span>
-                <h2>Ghi nhận từng hiệp thực tế</h2>
+                <span className="eyebrow-tag">Bài tập</span>
+                <h2>Chi tiết từng hiệp</h2>
               </div>
               <select
                 aria-label="Trạng thái buổi tập"
@@ -229,10 +226,8 @@ export function WorkoutLogPage() {
 
             <div className="sets-editor-list">
               {exerciseLogs.map((ex, exIdx) => (
-                <div key={`${ex.name}-${exIdx}`} className="exercise-log-block">
-                  <b>
-                    {exIdx + 1}. {ex.name}
-                  </b>
+                <details key={`${activeSessionKey}-${exIdx}`} className="exercise-log-block">
+                  <summary>{exIdx + 1}. {ex.name} · {ex.sets.length} hiệp</summary>
                   <div className="sets-rows">
                     {ex.sets.map((s, setIdx) => (
                       <div key={s.setOrder} className="set-input-row">
@@ -240,10 +235,10 @@ export function WorkoutLogPage() {
                         <input
                           type="number"
                           min={0}
-                          value={s.reps ?? ''}
-                          onChange={(e) => updateSetField(exIdx, setIdx, 'reps', e.target.value)}
-                          placeholder="Reps"
-                          aria-label={`Số lần lặp hiệp ${s.setOrder}`}
+                          value={s.durationSeconds ?? s.reps ?? ''}
+                          onChange={(e) => updateSetField(exIdx, setIdx, timed(exIdx) ? 'durationSeconds' : 'reps', e.target.value)}
+                          placeholder={timed(exIdx) ? 'Giây' : 'Số lần'}
+                          aria-label={`${timed(exIdx) ? 'Giây' : 'Số lần'} hiệp ${s.setOrder}`}
                         />
                         <input
                           type="number"
@@ -257,7 +252,7 @@ export function WorkoutLogPage() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </details>
               ))}
             </div>
 

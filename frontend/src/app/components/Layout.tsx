@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { ChevronDown, Leaf, LogOut, Menu, Shield, User, X } from 'lucide-react';
-import { logoutDemoUser, readCurrentUser } from '../../data/appStore';
+import { signOut } from '../../api/health';
+import { readCurrentUser } from '../../data/appStore';
 import type { DemoUser } from '../../types';
 import { AuthModal } from './AuthModal';
 
@@ -74,7 +75,7 @@ export function Layout() {
                     </Link>
                     <Link to="/de-xuat/tap-luyen" role="menuitem">
                       <b>Đề xuất lịch tập tuần</b>
-                      <small>UC-22 · Xếp hạng chương trình Boostcamp</small>
+                      <small>Lịch cá nhân hóa theo từng buổi</small>
                     </Link>
                   </div>
                 )}
@@ -148,7 +149,7 @@ export function Layout() {
                   className="user-logout"
                   aria-label="Đăng xuất"
                   title="Đăng xuất"
-                  onClick={() => logoutDemoUser()}
+                  onClick={() => signOut()}
                 >
                   <LogOut size={15} />
                 </button>
@@ -218,7 +219,7 @@ export function Layout() {
                 </button>
               </div>
             ) : (
-              <button type="button" className="mobile-logout" onClick={() => logoutDemoUser()}>
+              <button type="button" className="mobile-logout" onClick={() => signOut()}>
                 Đăng xuất ({user.name})
               </button>
             )}
@@ -227,7 +228,7 @@ export function Layout() {
       </header>
 
       <main>
-        <Outlet />
+        <Outlet key={user?.id || 'guest'} context={{ login: () => setAuthMode('login') }} />
       </main>
 
       <footer className="site-footer">
@@ -254,7 +255,7 @@ export function Layout() {
         </div>
       </footer>
 
-      <AuthModal mode={authMode} onChangeMode={setAuthMode} onClose={() => setAuthMode(null)} />
+      <AuthModal key={authMode || "closed"} mode={authMode} onChangeMode={setAuthMode} onClose={() => setAuthMode(null)} />
     </div>
   );
 }

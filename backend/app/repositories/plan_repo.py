@@ -1,4 +1,5 @@
 import json
+from fastapi.encoders import jsonable_encoder
 from typing import Optional
 from pymysql.cursors import DictCursor
 
@@ -56,6 +57,11 @@ def insert_recommendation_request(cur: DictCursor, data: dict) -> None:
             else None,
         ),
     )
+
+
+def save_response(cur: DictCursor, request_id: str, response: dict) -> None:
+    cur.execute("UPDATE recommendation_requests SET response_snapshot=%s WHERE request_id=%s",
+                (json.dumps(jsonable_encoder(response), ensure_ascii=False), request_id))
 
 
 def get_next_revision(cur: DictCursor, account_id: int, domain: str) -> int:
@@ -174,9 +180,9 @@ def insert_planned_exercise(cur: DictCursor, planned_session_id: int, ex: dict) 
         INSERT INTO planned_exercises (
           planned_session_id, exercise_key, exercise_order, source_exercise_ref,
           exercise_name, prescription_type, sets, reps_min, reps_max,
-          duration_seconds, rest_seconds, weight_kg
+          duration_seconds, rest_seconds, weight_kg, detail_snapshot
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             planned_session_id,
@@ -191,6 +197,7 @@ def insert_planned_exercise(cur: DictCursor, planned_session_id: int, ex: dict) 
             ex.get("duration_seconds"),
             ex.get("rest_seconds"),
             ex.get("weight_kg"),
+            json.dumps(ex["detail_snapshot"], ensure_ascii=False) if ex.get("detail_snapshot") else None,
         ),
     )
 
@@ -222,16 +229,33 @@ def get_plan_detail(cur: DictCursor, account_id: int, plan_id: int) -> Optional[
         plan["meals"] = meals
     else:
         cur.execute(
+            "SELECT rating, comment FROM plan_feedback WHERE account_id=%s AND plan_id=%s AND withdrawn_at IS NULL",
+            (account_id, plan_id),
+        )
+        plan["feedback"] = cur.fetchone()
+        cur.execute(
             "SELECT * FROM planned_sessions WHERE plan_id = %s ORDER BY session_order ASC",
             (plan_id,),
         )
         sessions = list(cur.fetchall())
         for session in sessions:
             cur.execute(
-                "SELECT * FROM planned_exercises WHERE planned_session_id = %s ORDER BY exercise_order ASC",
-                (session["planned_session_id"],),
+                """SELECT e.*, f.feedback_id, f.rating, f.outcome, f.difficulty, f.fatigue,
+                          f.would_repeat, f.skip_reason, f.comment
+                   FROM planned_exercises e LEFT JOIN exercise_feedback f
+                     ON f.planned_exercise_id=e.planned_exercise_id AND f.account_id=%s
+                   WHERE e.planned_session_id=%s ORDER BY e.exercise_order""",
+                (account_id, session["planned_session_id"]),
             )
             session["exercises"] = list(cur.fetchall())
+            for exercise in session["exercises"]:
+                fields = ("rating", "outcome", "difficulty", "fatigue", "would_repeat", "skip_reason", "comment")
+                feedback = {key: exercise.pop(key) for key in fields}
+                if feedback["would_repeat"] is not None:
+                    feedback["would_repeat"] = bool(feedback["would_repeat"])
+                exercise["feedback"] = feedback if exercise.pop("feedback_id") else None
+                if isinstance(exercise.get("detail_snapshot"), str):
+                    exercise["detail_snapshot"] = json.loads(exercise["detail_snapshot"])
         plan["sessions"] = sessions
     return plan
 

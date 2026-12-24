@@ -1,3 +1,4 @@
+import { useWorkout } from '../useWorkout';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
@@ -62,9 +63,7 @@ export function Home() {
   const [appliedNutrition, setAppliedNutrition] = useState<PlanRecord | undefined>(() =>
     getAppliedPlan('nutrition')
   );
-  const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('workout')
-  );
+  const {current:appliedWorkout,error:workoutError}=useWorkout();
   const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
 
@@ -72,7 +71,6 @@ export function Home() {
     const sync = () => {
       setProfile(readProfile());
       setAppliedNutrition(getAppliedPlan('nutrition'));
-      setAppliedWorkout(getAppliedPlan('workout'));
       setFoodLogs(readFoodLogs());
     };
     window.addEventListener('mamkhoe:store', sync);
@@ -82,7 +80,7 @@ export function Home() {
   const today = new Date().toISOString().slice(0, 10);
   const activeNutritionData = appliedNutrition?.nutritionPlan;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
-  const heroWorkoutProgram = appliedWorkout?.workoutPlan?.selectedProgram || boostcampPrograms[0];
+  const heroWorkoutProgram = appliedWorkout || boostcampPrograms[0];
 
   const getMealLogStatus = (mealKey: string): { label: string; tone: 'default' | 'logged' | 'skipped' | 'preview' } => {
     if (!activeNutritionData) {
@@ -141,8 +139,8 @@ export function Home() {
               <div>
                 <small>LỊCH TẬP ĐANG ÁP DỤNG</small>
                 <b>
-                  {appliedWorkout?.workoutPlan
-                    ? `${appliedWorkout.workoutPlan.selectedProgram.name}`
+                  {appliedWorkout
+                    ? `${appliedWorkout.name}`
                     : 'Chưa áp dụng lịch tập'}
                 </b>
               </div>
@@ -271,18 +269,18 @@ export function Home() {
             </h2>
           </div>
           <Link to="/de-xuat/tap-luyen" className="section-more-link">
-            XẾP HẠNG CHƯƠNG TRÌNH <ArrowRight size={14} />
+            TẠO LỊCH TẬP <ArrowRight size={14} />
           </Link>
         </div>
 
         <div className="workout-preview-meta">
           <span>
-            <Dumbbell size={14} /> {heroWorkoutProgram.equipment} · {heroWorkoutProgram.avgExercisesPerSession} bài/buổi
+            <Dumbbell size={14} /> {'equipment' in heroWorkoutProgram ? heroWorkoutProgram.equipment+' · ' : ''}{heroWorkoutProgram.avgExercisesPerSession} bài/buổi
           </span>
           <span>
             <Layers size={14} /> {heroWorkoutProgram.avgSetsPerSession} hiệp/buổi · ~{heroWorkoutProgram.estimatedMinutes} phút
           </span>
-          <span>Độ tinh khiết dụng cụ: {heroWorkoutProgram.equipmentPurityPct}% · Bài đa khớp: {heroWorkoutProgram.compoundPct}%</span>
+          {workoutError && <span role="alert">{workoutError}</span>}
         </div>
 
         <div className="steps-grid-3">
@@ -322,7 +320,7 @@ export function Home() {
             <span className="eyebrow-tag">NGUYÊN TẮC HỆ THỐNG</span>
             <h2>Lưu ý về dữ liệu và phạm vi hỗ trợ</h2>
             <p>
-              Thiết kế tuân thủ chặt chẽ các ràng buộc toàn vẹn từ cơ sở dữ liệu 17 bảng và quy trình kiểm chứng của hai bộ xử lý thông minh.
+              Thiết kế tuân thủ chặt chẽ các ràng buộc toàn vẹn từ cơ sở dữ liệu 23 bảng và quy trình kiểm chứng của hai bộ xử lý thông minh.
             </p>
           </div>
 

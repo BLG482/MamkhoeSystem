@@ -1,0 +1,1 @@
+"""Weekly workout inference service."""

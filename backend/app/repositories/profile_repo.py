@@ -5,7 +5,12 @@ from pymysql.cursors import DictCursor
 
 def get_profile(cur: DictCursor, account_id: int) -> Optional[dict]:
     cur.execute("SELECT * FROM user_profiles WHERE account_id = %s", (account_id,))
-    return cur.fetchone()
+    row = cur.fetchone()
+    if row:
+        for key in ("training_consent", "resistance_training"):
+            if row.get(key) is not None:
+                row[key] = bool(row[key])
+    return row
 
 
 def upsert_profile(
@@ -15,15 +20,17 @@ def upsert_profile(
     sex_for_equation: str,
     activity_level: str,
     expected_row_version: Optional[int],
+    resistance_training: Optional[bool] = None,
 ) -> tuple[dict, bool]:
-    existing = get_profile(cur, account_id)
+    cur.execute("SELECT * FROM user_profiles WHERE account_id=%s FOR UPDATE", (account_id,))
+    existing = cur.fetchone()
     if not existing:
         cur.execute(
             """
-            INSERT INTO user_profiles (account_id, date_of_birth, sex_for_equation, activity_level)
-            VALUES (%s, %s, %s, %s)
+            INSERT INTO user_profiles (account_id, date_of_birth, sex_for_equation, activity_level, resistance_training)
+            VALUES (%s, %s, %s, %s, %s)
             """,
-            (account_id, date_of_birth, sex_for_equation, activity_level),
+            (account_id, date_of_birth, sex_for_equation, activity_level, resistance_training),
         )
         return get_profile(cur, account_id), True
 
@@ -36,10 +43,11 @@ def upsert_profile(
         SET date_of_birth = %s,
             sex_for_equation = %s,
             activity_level = %s,
+            resistance_training = COALESCE(%s, resistance_training),
             row_version = row_version + 1
         WHERE account_id = %s
         """,
-        (date_of_birth, sex_for_equation, activity_level, account_id),
+        (date_of_birth, sex_for_equation, activity_level, resistance_training, account_id),
     )
     return get_profile(cur, account_id), True
 
@@ -50,13 +58,14 @@ def create_measurement(
     weight_kg: Optional[float],
     height_cm: Optional[float],
     measured_at: datetime,
+    measurements_confirmed: Optional[bool] = None,
 ) -> int:
     cur.execute(
         """
-        INSERT INTO body_measurements (account_id, weight_kg, height_cm, measured_at)
-        VALUES (%s, %s, %s, %s)
+        INSERT INTO body_measurements (account_id, weight_kg, height_cm, measured_at, measurements_confirmed)
+        VALUES (%s, %s, %s, %s, %s)
         """,
-        (account_id, weight_kg, height_cm, measured_at),
+        (account_id, weight_kg, height_cm, measured_at, measurements_confirmed),
     )
     return cur.lastrowid
 
@@ -64,14 +73,18 @@ def create_measurement(
 def list_measurements(cur: DictCursor, account_id: int) -> list[dict]:
     cur.execute(
         """
-        SELECT measurement_id, weight_kg, height_cm, measured_at, created_at
+        SELECT measurement_id, weight_kg, height_cm, measured_at, created_at, measurements_confirmed
         FROM body_measurements
         WHERE account_id = %s AND deleted_at IS NULL
         ORDER BY measured_at DESC, measurement_id DESC
         """,
         (account_id,),
     )
-    return list(cur.fetchall())
+    rows = list(cur.fetchall())
+    for row in rows:
+        if row["measurements_confirmed"] is not None:
+            row["measurements_confirmed"] = bool(row["measurements_confirmed"])
+    return rows
 
 
 def soft_delete_measurement(cur: DictCursor, account_id: int, measurement_id: int) -> int:

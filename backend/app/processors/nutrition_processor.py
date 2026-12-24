@@ -14,25 +14,31 @@ ACTIVITY_MULTIPLIER = {
 
 
 class NutritionProcessor:
-    """
-    Khung bộ xử lý đề xuất dinh dưỡng (Chương 4).
-    - Nếu cấu hình NUTRITION_AI_URL trong .env: chuyển tiếp yêu cầu sang dịch vụ Python LightGBM của đồng đội.
-    - Nếu chưa cấu hình URL: chạy bộ khung mẫu trả về cấu trúc thực đơn chuẩn PROTEIN NAP 1.1
-      để kiểm thử toàn tuyến Backend + MySQL 17 bảng.
-    """
+    """Forward normalized inputs to HTTP. Flat inputs are only for legacy demo tests."""
 
     processor_version = "nutri-proc-scaffold-v1.0"
     model_version = "lgbm-nutrition-placeholder"
     data_version = "protein-nap-1.1"
 
     def recommend(self, input_payload: dict) -> ProcessorOutput:
+        if "profile" in input_payload:
+            settings = get_settings()
+            if not settings.NUTRITION_AI_URL:
+                return ProcessorOutput(
+                    execution_status="error", result_code="AI_NOT_CONFIGURED",
+                    error_message="Chưa cấu hình NUTRITION_AI_URL.",
+                    processor_version=self.processor_version, model_version="unavailable", data_version="unavailable",
+                )
+            return self._call_external_ai(settings.NUTRITION_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
+
+        # Legacy flat fixtures are local demos only. Never forward them to an AI service.
         age = input_payload.get("age", 0)
-        if age < 18 or not input_payload.get("adult_healthy_confirmed") or not input_payload.get("special_condition_excluded"):
+        if age < 19 or not input_payload.get("adult_healthy_confirmed") or not input_payload.get("special_condition_excluded"):
             return ProcessorOutput(
                 execution_status="out_of_scope",
                 result_code="OUT_OF_SCOPE_HEALTH",
                 error_message=(
-                    "Hồ sơ ngoài phạm vi hỗ trợ: chỉ đề xuất cho người trưởng thành khỏe mạnh (>= 18 tuổi) "
+                    "Hồ sơ ngoài phạm vi hỗ trợ: chỉ đề xuất cho người trưởng thành khỏe mạnh (>= 19 tuổi) "
                     "và không thuộc tình trạng đặc biệt."
                 ),
                 processor_version=self.processor_version,
@@ -40,12 +46,6 @@ class NutritionProcessor:
                 data_version=self.data_version,
             )
 
-        settings = get_settings()
-        if settings.NUTRITION_AI_URL:
-            return self._call_external_ai(settings.NUTRITION_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
-
-        # TODO: PLUG IN TEAMMATE'S LIGHTGBM NUTRITION MODEL HERE
-        # Thay thế khối khung mẫu bên dưới bằng hàm suy luận LightGBM + bộ ghép thực đơn thực tế.
         return self._run_scaffold_stub(input_payload)
 
     def _call_external_ai(self, url: str, input_payload: dict, timeout_s: float) -> ProcessorOutput:

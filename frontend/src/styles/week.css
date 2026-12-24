@@ -1,0 +1,472 @@
+.mk-form,
+.mk-week {
+  margin: 0 0 24px;
+  color: var(--ink);
+}
+.mk-form fieldset {
+  margin: 0 0 24px;
+  padding: 0;
+  border: none;
+  min-inline-size: 0;
+}
+.mk-form legend,
+.mk-week h2 {
+  font-weight: 800;
+  font-size: 1.25rem;
+  margin: 0 0 18px;
+  color: var(--teal);
+}
+.mk-form .request-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+}
+.mk-form .request-grid input,
+.mk-form .request-grid select {
+  min-width: 0;
+  width: 100%;
+}
+.mk-form h3,
+.mk-week h3 {
+  margin: 22px 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.mk-form p,
+.mk-week p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  margin: 6px 0 14px;
+}
+.mk-choices,
+.mk-week-select,
+.mk-week h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.mk-choices button,
+.mk-week-select select,
+.mk-days button {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: white;
+  color: var(--teal);
+  font-size: 0.88rem;
+}
+.mk-choices button[aria-pressed='true'],
+.mk-days button[aria-pressed='true'] {
+  background: var(--teal);
+  color: white;
+  border-color: var(--teal);
+}
+.mk-choices button:hover,
+.mk-days button:hover {
+  border-color: var(--teal);
+}
+.mk-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 12px);
+}
+.mk-days button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.mk-days strong {
+  font-size: 1.18rem;
+}
+.mk-workout-page.container {
+  max-width: 830px;
+}
+.mk-top,
+.mk-session-title,
+.mk-week-head,
+.mk-form-actions,
+.wr-question,
+.wr-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mk-top {
+  margin-bottom: 20px;
+}
+.mk-top h1 {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--teal-dark);
+}
+.mk-week-head h2 {
+  margin: 0;
+  font-size: 1.03rem;
+  letter-spacing: 0;
+}
+.mk-week-head span {
+  color: var(--teal);
+  background: var(--teal-soft);
+  padding: 5px 10px;
+  border-radius: 18px;
+  font-size: 0.8rem;
+}
+.mk-days {
+  margin: 20px 0 26px;
+}
+.mk-days button {
+  gap: 3px;
+  border-color: transparent;
+}
+.mk-session-title {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mk-session-title h3 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.mk-session-title span,
+.mk-exercise p {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.mk-exercise {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.mk-exercise b {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+.mk-exercise strong {
+  font-size: 0.97rem;
+  overflow-wrap: anywhere;
+}
+.mk-exercise p {
+  margin: 3px 0 0;
+}
+.mk-rate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 0.83rem;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 6px 10px;
+  background: var(--teal-soft);
+}
+.mk-rate[data-rated='true'] {
+  background: transparent;
+}
+.mk-saved {
+  font-size: 0.85rem;
+  color: var(--teal-mid);
+}
+.mk-form[hidden],
+.mk-form fieldset[hidden] {
+  display: none;
+}
+.mk-form .request-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mk-profile-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-bottom: 20px;
+}
+.mk-profile-line a {
+  color: var(--teal);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.mk-option,
+.mk-more,
+.mk-feedback,
+.wr-extra {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.mk-option summary,
+.mk-more > summary,
+.wr-extra summary,
+.mk-feedback summary,
+.exercise-log-block summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mk-option summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mk-option summary small {
+  margin-left: auto;
+  text-align: right;
+  font-weight: 400;
+  color: var(--muted);
+  max-width: 55%;
+}
+.mk-option summary:after {
+  content: '+';
+  font-weight: 500;
+  font-size: 1.12rem;
+}
+.mk-option[open] summary:after {
+  content: '−';
+}
+.mk-option .request-grid {
+  margin-top: 14px;
+}
+.mk-form .request-grid + details {
+  margin-top: 18px;
+}
+.mk-form-actions .btn-pill {
+  margin-left: auto;
+}
+.mk-back,
+.mk-stop {
+  font-size: 0.9rem;
+  color: var(--teal);
+  font-weight: 600;
+}
+.mk-stop {
+  color: #963914;
+}
+.mk-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.mk-more[open] > summary svg {
+  transform: rotate(180deg);
+}
+.mk-week-select {
+  margin: 12px 0;
+}
+.mk-week button + .btn-outline {
+  margin-left: 8px;
+}
+.mk-form [role='alert'],
+.mk-week [role='alert'] {
+  color: #9a3617;
+}
+#week-result {
+  scroll-margin-top: 110px;
+}
+.mk-schedule {
+  max-width: 830px;
+  margin-inline: auto;
+}
+.wr-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 90dvh;
+  max-width: calc(100vw - 28px);
+  width: 425px;
+  border: 0;
+  border-radius: 22px;
+  background: white;
+  color: var(--ink);
+  padding: 0;
+  box-shadow: var(--shadow-modal);
+}
+.wr-dialog::backdrop {
+  background: rgba(12, 39, 31, 0.42);
+}
+.wr-dialog form {
+  padding: 24px;
+}
+.wr-dialog fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.wr-dialog h2 {
+  font-size: 1.24rem;
+  margin: 6px 0 18px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.wr-dialog small {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.wr-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.wr-field,
+.wr-extra label {
+  display: block;
+  margin: 18px 0;
+  font-size: 0.91rem;
+  font-weight: 600;
+}
+.wr-scale {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+.wr-scale button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.wr-scale button[aria-pressed='true'] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
+.wr-scale.rating button {
+  background: none;
+  color: #d6ded9;
+  border: 0;
+}
+.wr-scale.rating button.lit {
+  color: #e79528;
+}
+.wr-range small {
+  font-size: 0.73rem;
+}
+.wr-extra {
+  font-size: 0.87rem;
+  margin-top: 14px;
+}
+.wr-dialog select,
+.wr-dialog textarea,
+.mk-feedback textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  background: white;
+  font-weight: 400;
+  border-radius: 10px;
+}
+.wr-dialog .btn-pill {
+  width: 100%;
+  margin-top: 10px;
+}
+.wr-dialog button:disabled {
+  opacity: 0.55;
+}
+.mk-feedback textarea {
+  margin-bottom: 10px;
+}
+@media (max-width: 560px) {
+  .mk-form .request-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .mk-exercise {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .mk-exercise b {
+    display: none;
+  }
+  .mk-rate {
+    padding: 4px 8px;
+    font-size: 0.77rem;
+  }
+  .mk-rate svg {
+    display: none;
+  }
+  .mk-week.panel-card,
+  .mk-form.panel-card {
+    padding: 16px;
+  }
+  .mk-days button {
+    font-size: 0.8rem;
+  }
+  .mk-session-title {
+    display: grid;
+  }
+  .mk-week-head h2 {
+    font-size: 0.9rem;
+  }
+  .mk-week-head h2 svg {
+    display: none;
+  }
+  .mk-week-head span {
+    font-size: 0.73rem;
+  }
+  .mk-top .btn-pill {
+    white-space: nowrap;
+  }
+  .mk-progress button {
+    font-size: 0.78rem;
+  }
+  .wr-dialog form {
+    padding: 19px;
+  }
+  .wr-scale button {
+    font-size: 0.8rem;
+  }
+}
+.mk-consent {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+}
+.mk-consent label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.mk-consent input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+}
+
+.mk-account-edit {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.mk-form .request-grid + .mk-option {
+  margin-top: 20px;
+}

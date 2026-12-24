@@ -15,10 +15,11 @@ class Settings(BaseSettings):
     SESSION_TTL_HOURS: int = 168
 
     # Optional external HTTP endpoints for the 2 teammate AI recommendation services.
-    # Leave empty to use the built-in scaffolded processors in app/processors/.
+    # Missing URLs disable real plan generation.
     AI_TIMEOUT_SECONDS: float = 15.0
     NUTRITION_AI_URL: str = ""
     WORKOUT_AI_URL: str = ""
+    WORKOUT_USER_SECRET: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

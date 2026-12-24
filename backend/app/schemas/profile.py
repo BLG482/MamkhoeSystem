@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from typing import Literal, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 
 ActivityLevel = Literal["inactive", "low_active", "active", "very_active"]
@@ -10,6 +10,7 @@ GoalStatus = Literal["active", "completed", "stopped"]
 
 
 class ProfileUpsertRequest(BaseModel):
+    resistance_training: StrictBool | None = None
     date_of_birth: date
     sex_for_equation: SexForEquation
     activity_level: ActivityLevel
@@ -17,6 +18,7 @@ class ProfileUpsertRequest(BaseModel):
 
 
 class MeasurementCreateRequest(BaseModel):
+    measurements_confirmed: StrictBool | None = None
     weight_kg: Optional[float] = Field(default=None, ge=25, le=300)
     height_cm: Optional[float] = Field(default=None, ge=100, le=230)
     measured_at: Optional[datetime] = None

@@ -1,3 +1,4 @@
+import { session } from '../api/health';
 import type {
   BodyMeasurement,
   DemoUser,
@@ -77,7 +78,7 @@ function writeJson<T>(key: string, value: T): void {
 }
 
 export function readCurrentUser(): DemoUser | null {
-  return readJson<DemoUser | null>(KEYS.user, null);
+  return session()?.user ?? null;
 }
 
 export function loginOrRegisterDemoUser(params: {
@@ -319,8 +320,13 @@ export function deleteFoodLog(id: string): FoodLogRecord[] {
   return next;
 }
 
+function workoutLogKey() {
+  const id = session()?.user.id;
+  return id ? KEYS.workoutLogs + ':' + id : KEYS.workoutLogs;
+}
+
 export function readWorkoutLogs(): WorkoutLogRecord[] {
-  return readJson<WorkoutLogRecord[]>(KEYS.workoutLogs, []);
+  return readJson<WorkoutLogRecord[]>(workoutLogKey(), []);
 }
 
 export function saveWorkoutLog(entry: Omit<WorkoutLogRecord, 'id' | 'updatedAt'>): WorkoutLogRecord[] {
@@ -334,12 +340,12 @@ export function saveWorkoutLog(entry: Omit<WorkoutLogRecord, 'id' | 'updatedAt'>
     { ...entry, id: `wl-${Date.now()}`, updatedAt: new Date().toISOString() },
     ...filtered,
   ];
-  writeJson(KEYS.workoutLogs, next);
+  writeJson(workoutLogKey(), next);
   return next;
 }
 
 export function deleteWorkoutLog(id: string): WorkoutLogRecord[] {
   const next = readWorkoutLogs().filter((l) => l.id !== id);
-  writeJson(KEYS.workoutLogs, next);
+  writeJson(workoutLogKey(), next);
   return next;
 }

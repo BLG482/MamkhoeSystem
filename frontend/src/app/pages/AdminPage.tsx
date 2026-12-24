@@ -1,7 +1,7 @@
+import { useOutletContext } from 'react-router';
 import { Fragment, useEffect, useState } from 'react';
 import { Lock, Shield, Unlock } from 'lucide-react';
 import {
-  loginOrRegisterDemoUser,
   readAdminAccounts,
   readCurrentUser,
   readRequests,
@@ -10,6 +10,7 @@ import {
 import type { DemoUser, RecommendationRequestRecord } from '../../types';
 
 export function AdminPage() {
+  const {login}=useOutletContext<{login:()=>void}>();
   const [user, setUser] = useState<DemoUser | null>(() => readCurrentUser());
   const [accounts, setAccounts] = useState<DemoUser[]>(() => readAdminAccounts());
   const [requests, setRequests] = useState<RecommendationRequestRecord[]>(() => readRequests());
@@ -38,15 +39,9 @@ export function AdminPage() {
           <button
             type="button"
             className="btn-pill btn-teal"
-            onClick={() =>
-              loginOrRegisterDemoUser({
-                name: 'Quản trị viên hệ thống',
-                email: 'admin@mamkhoe.vn',
-                role: 'admin',
-              })
-            }
+            onClick={login}
           >
-            <Shield size={15} /> ĐĂNG NHẬP QUẢN TRỊ VIÊN (DEMO)
+            <Shield size={15} /> Đăng nhập quản trị viên
           </button>
         </div>
       </div>

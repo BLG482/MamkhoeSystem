@@ -31,6 +31,7 @@ def upsert_profile(account_id: int, req: ProfileUpsertRequest) -> dict:
             date_of_birth=req.date_of_birth,
             sex_for_equation=req.sex_for_equation,
             activity_level=req.activity_level,
+            resistance_training=req.resistance_training,
             expected_row_version=req.expected_row_version,
         )
         if not ok:
@@ -50,6 +51,7 @@ def create_measurement(account_id: int, req: MeasurementCreateRequest) -> dict:
             weight_kg=req.weight_kg,
             height_cm=req.height_cm,
             measured_at=measured_at,
+            measurements_confirmed=req.measurements_confirmed,
         )
         items = profile_repo.list_measurements(cur, account_id)
     created = next((m for m in items if m["measurement_id"] == measurement_id), None)

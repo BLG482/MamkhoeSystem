@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import admin, auth, logs, plans, profile
+from app.routers import admin, auth, health, logs, plans, profile
 
 settings = get_settings()
 
@@ -11,7 +11,7 @@ app = FastAPI(
     version="1.0.0",
     description=(
         "Backend RESTful API theo kiến trúc 3 tầng (Routers -> Services -> Repositories) "
-        "kết nối MySQL 17 bảng và 2 bộ xử lý đề xuất thông minh."
+        "kết nối MySQL 23 bảng và 2 bộ xử lý đề xuất thông minh."
     ),
 )
 
@@ -25,6 +25,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(profile.router)
+app.include_router(health.router)
 app.include_router(plans.router)
 app.include_router(logs.router)
 app.include_router(admin.router)
@@ -36,6 +37,6 @@ def health_check():
         "status": "ok",
         "service": "mam-khoe-backend",
         "database": settings.MYSQL_DATABASE,
-        "nutrition_ai_mode": "external_http" if settings.NUTRITION_AI_URL else "scaffold_stub",
-        "workout_ai_mode": "external_http" if settings.WORKOUT_AI_URL else "scaffold_stub",
+        "nutrition_ai_mode": "external_http" if settings.NUTRITION_AI_URL else "not_configured",
+        "workout_ai_mode": "external_http" if settings.WORKOUT_AI_URL and settings.WORKOUT_USER_SECRET else "not_configured",
     }

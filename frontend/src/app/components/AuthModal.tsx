@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Leaf, Shield, User, X } from 'lucide-react';
-import { loginOrRegisterDemoUser } from '../../data/appStore';
+import { Leaf, X } from 'lucide-react';
+import { api, signIn } from '../../api/health';
 
 type AuthModalProps = {
   mode: 'register' | 'login' | null;
@@ -12,7 +12,9 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<'user' | 'admin'>('user');
+  const [busy, setBusy] = useState(false);
+  const [verification, setVerification] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -30,35 +32,28 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
 
   if (!mode) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setError('Vui lòng nhập đầy đủ email và mật khẩu.');
-      return;
-    }
-    if (mode === 'register' && !name.trim()) {
-      setError('Vui lòng nhập tên hiển thị của bạn.');
-      return;
-    }
+    if (busy) return;
+    setError('');
+    setBusy(true);
     try {
-      loginOrRegisterDemoUser({
-        name: name.trim() || (role === 'admin' ? 'Quản trị viên' : email.split('@')[0]),
-        email,
-        role,
-      });
+      if (mode === 'register') {
+        if (!verification) {
+          const data = await api<{verification_demo_code: string}>('/auth/register', 'POST',
+            {display_name: name.trim(), email: email.trim(), password});
+          setVerification(data.verification_demo_code);
+          return;
+        }
+        await api('/auth/verify-email','POST',{email:email.trim(),code});
+      }
+      await signIn(email.trim(), password);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể đăng nhập.');
+    } finally {
+      setBusy(false);
     }
-  };
-
-  const quickAdmin = () => {
-    loginOrRegisterDemoUser({
-      name: 'Quản trị viên hệ thống',
-      email: 'admin@mamkhoe.vn',
-      role: 'admin',
-    });
-    onClose();
   };
 
   return (
@@ -89,7 +84,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             className={mode === 'register' ? 'active' : ''}
             onClick={() => onChangeMode('register')}
           >
-            Đăng ký (UC-01)
+            Đăng ký
           </button>
           <button
             type="button"
@@ -98,7 +93,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             className={mode === 'login' ? 'active' : ''}
             onClick={() => onChangeMode('login')}
           >
-            Đăng nhập (UC-02)
+            Đăng nhập
           </button>
         </div>
 
@@ -119,7 +114,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
           {mode === 'register' && (
             <label>
               Tên hiển thị
-              <input
+              <input required readOnly={!!verification}
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -129,7 +124,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
           )}
           <label>
             Email (được chuẩn hóa trước khi lưu)
-            <input
+            <input required readOnly={!!verification}
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -138,7 +133,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
           </label>
           <label>
             Mật khẩu
-            <input
+            <input required readOnly={!!verification}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -146,34 +141,13 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             />
           </label>
 
-          <div className="role-toggle-row">
-            <span>Vai trò phiên (Demo):</span>
-            <div className="role-toggle-pills">
-              <button
-                type="button"
-                className={role === 'user' ? 'active' : ''}
-                onClick={() => setRole('user')}
-              >
-                <User size={13} /> Người dùng
-              </button>
-              <button
-                type="button"
-                className={role === 'admin' ? 'active' : ''}
-                onClick={() => setRole('admin')}
-              >
-                <Shield size={13} /> Quản trị viên
-              </button>
-            </div>
-          </div>
-
-          <button type="submit" className="btn-pill btn-teal auth-submit">
-            {mode === 'register' ? 'ĐĂNG KÝ & XÁC MINH EMAIL' : 'ĐĂNG NHẬP'}
+          {verification && <label>Mã xác minh thử nghiệm · {verification}
+            <input value={code} onChange={e => setCode(e.target.value)} required maxLength={6} />
+          </label>}
+          <button type="submit" disabled={busy} className="btn-pill btn-teal auth-submit">
+            {busy ? 'Đang xử lý…' : verification ? 'Xác minh và đăng nhập' : mode === 'register' ? 'Đăng ký' : 'Đăng nhập'}
           </button>
         </form>
-
-        <button type="button" className="admin-quick-btn" onClick={quickAdmin}>
-          <Shield size={14} /> Dùng nhanh tài khoản Quản trị viên (Demo UC-51–55)
-        </button>
       </div>
     </div>
   );

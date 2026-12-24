@@ -1,4 +1,6 @@
-# Mầm Khỏe — Backend API (FastAPI + MySQL 17 bảng)
+# Mầm Khỏe — Backend API (FastAPI + MySQL)
+
+[Đặc tả sức khỏe và hai AI](docs/health-ai.md) gồm sơ đồ 23 bảng, API hiện có và API dự kiến. Sau khi tạo 17 bảng nền, chạy [03_health_ai.sql](sql/03_health_ai.sql) một lần trên MySQL 8.0.16+ để thêm 6 bảng. Với DB đã có, sao lưu và thử trên bản sao trước. Sau 03, chạy [04_exercise_outcome.sql](sql/04_exercise_outcome.sql) để lưu kết quả từng bài. Xem các endpoint tại /docs khi chạy FastAPI.
 
 Backend điều phối nghiệp vụ theo đúng kiến trúc 3 tầng trong Chương 3 báo cáo giữa kỳ:
 - **Routers** (`app/routers/`): Xác thực Bearer session, phân quyền (`user`/`admin`), kiểm tra schema Pydantic v2.
@@ -14,27 +16,61 @@ Mở **MySQL Workbench** (hoặc `mysql` CLI) kết nối tới MySQL Server và
    - **Admin**: `admin@mamkhoe.vn` / `Admin@123`
    - **User**: `giabao@ptit.edu.vn` / `User@123`
 
-## 2. Cấu hình & Chạy Backend
+## 2. Chạy backend và Workout AI trên Windows
+
+Từ thư mục gốc MamKhoeSystem, chuẩn bị môi trường lần đầu. Bản có model đã kiểm thử với Python 3.13.
 
 ```powershell
-cd "d:\Hệ thống thông minh\backend"
-copy .env.example .env
-# Sửa MYSQL_PASSWORD trong .env cho khớp MySQL trên máy bạn
-
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload --port 8000
+Set-Location backend
+if (!(Test-Path .venv)) { python -m venv .venv }
+.\.venv\Scripts\python.exe -m pip install -r requirements-workout.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Mở Swagger UI để xem và test toàn bộ API:
-- http://127.0.0.1:8000/docs
-- http://127.0.0.1:8000/api/health
+Trong backend/.env, kiểm tra MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE và WORKOUT_USER_SECRET. Đặt WORKOUT_AI_ROOT trỏ tới thư mục tin cậy chứa src, models/v1, config và Data của Workout AI. Dịch vụ nạp mã Python từ thư mục đó khi khởi động. WORKOUT_AI_URL mặc định trong .env.example là http://127.0.0.1:8001/recommend.
 
-## 3. Cách gắn 2 model AI của đồng đội vào khung
+Mở hai cửa sổ PowerShell tại backend và chạy mỗi lệnh trong một cửa sổ. Giữ dịch vụ AI trên loopback vì xác thực người dùng nằm ở cổng 8000.
 
-Có 2 cách gắn mà **không phải sửa** Router, Service hay Database:
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn workout_service.main:app --host 127.0.0.1 --port 8001
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
-- **Cách 1 — Chạy qua HTTP JSON riêng**: Chạy 2 service Python của đồng đội ở 2 port riêng, rồi điền `NUTRITION_AI_URL` và `WORKOUT_AI_URL` vào file `.env`. Backend sẽ tự gọi qua `httpx` với timeout `AI_TIMEOUT_SECONDS`.
-- **Cách 2 — Nhúng trực tiếp trong Python**: Thay phần `_run_scaffold_stub` trong:
-  - `app/processors/nutrition_processor.py` (tìm `# TODO: PLUG IN TEAMMATE'S LIGHTGBM NUTRITION MODEL HERE`)
-  - `app/processors/workout_processor.py` (tìm `# TODO: PLUG IN TEAMMATE'S BOOSTCAMP LIGHTGBM RANKER`)
-  và trả về đúng cấu trúc `ProcessorOutput`.
+- [Kiểm tra model](http://127.0.0.1:8001/health) trả phiên bản model và số bài tập. Có thể thử JSON tuần ở [mục 3](docs/health-ai.md) tại [Swagger Workout AI](http://127.0.0.1:8001/docs) khi chưa có MySQL.
+- [Swagger backend](http://127.0.0.1:8000/docs) dùng phiên đăng nhập. Lưu hồ sơ, số đo, mục tiêu workout và hồ sơ tập trước khi POST /api/recommendations/workout.
+- Lịch trả về có sessions, ngày nghỉ trong validation_snapshot.rest_dates và chi tiết từng bài tại detail_snapshot. Thời lượng là ước tính theo mẫu. Model được huấn luyện bằng dữ liệu mô phỏng.
+- Chạy `.\.venv\Scripts\python.exe -m pytest -q tests/test_weekly.py` để thử HTTP thật trên cổng tạm và kiểm tra ghi SQLite. Bộ test này sẽ bỏ qua nếu chưa có file model.
+
+## 3. Kiểm tra đầu vào AI
+
+Chạy từ backend bằng `python -m pytest -q`. Đọc [hợp đồng và ví dụ](docs/health-ai.md) trước khi chuyển frontend sang body mới. Cần chạy migration 03 trước khi dùng API với MySQL.
+
+Điền URL POST đầy đủ của dịch vụ trả ProcessorOutput trong NUTRITION_AI_URL và WORKOUT_AI_URL. Đặt WORKOUT_USER_SECRET trong .env bằng một chuỗi ngẫu nhiên riêng của máy chủ, giữ ổn định giữa các lần chạy. Có thể tạo bằng `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Thay khóa sẽ thay mã giả danh dùng cho lịch sử tập.
+
+Thiếu khóa cho Workout trả 503. Thiếu URL trả AI_NOT_CONFIGURED và không tạo kế hoạch. Sau khi cấu hình lại, tạo yêu cầu với UUID mới. Mẫu phẳng cũ chỉ dành cho kiểm thử processor riêng lẻ.
+
+## 4. Giao diện lịch tập
+
+Sau khi khởi động hai dịch vụ trên và MySQL, mở PowerShell ở thư mục gốc của dự án.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Mở [Lịch tập](http://localhost:5173/de-xuat/tap-luyen). Vite chuyển tiếp /api tới 127.0.0.1:8000. Khi triển khai bản build, cấu hình reverse proxy tương tự hoặc đặt VITE_HEALTH_API trước khi build, gồm cả hậu tố /api. Với frontend khác origin, thêm origin vào CORS_ORIGINS.
+
+Đăng nhập bằng tài khoản trong MySQL. Tài khoản mẫu chỉ có nếu đã chạy 02_seed.sql. Chế độ đăng ký hiện hiển thị mã xác minh thử nghiệm ngay trên giao diện. Cần thay bằng quy trình gửi mã thật trước khi mở đăng ký công khai.
+
+Khi đăng nhập, trang Hồ sơ và trang Lịch tập dùng chung ngày sinh, giới tính, mức hoạt động và số đo trên máy chủ. Chọn **Tạo lịch mới** để dùng lại hồ sơ hoặc **Sửa hồ sơ** để cập nhật rồi quay lại tạo lịch. Khi thiếu dữ liệu, chọn **Bổ sung hồ sơ**. Lịch mới không tạo thêm bản đo nếu số đo không đổi.
+
+Trang Kế hoạch đọc lịch, phiên bản và đánh giá từ API. Nhật ký tập đọc buổi từ lịch đã áp dụng nhưng vẫn lưu kết quả từng hiệp trên trình duyệt theo tài khoản. Các tùy chọn riêng cho dinh dưỡng vẫn sử dụng dữ liệu cục bộ.
+
+## Phản hồi từng bài
+
+Chạy [04_exercise_outcome.sql](sql/04_exercise_outcome.sql) đúng một lần sau 03, trước khi khởi động phiên bản mới. Bảng cũ giữ nguyên điểm và để trống kết quả tập nếu người dùng chưa khai.
+
+Trong lịch đang áp dụng, chọn ngày tập rồi nhấn **Đánh giá** cạnh bài. Mở **Tùy chọn lịch tuần** để thay đổi quyền dùng dữ liệu. [Truy vấn kiểm tra](sql/workout_feedback_review.sql) chỉ lấy phản hồi tạo sau thời điểm đồng ý, không lấy bình luận tự do. Dùng session_key để nhóm bài. reviewed_at là thời gian cập nhật đánh giá, không phải thời điểm tập thực tế. Chưa đưa thẳng các dòng này vào trình huấn luyện. Cần xử lý thiếu điểm, lý do bỏ bài và thứ tự buổi tập trước khi tạo nhãn.
+
+Ảnh thử nghiệm trên Chrome ở chiều rộng 390 px gồm [lịch tuần](docs/week-mobile.png) và [đánh giá từng bài](docs/rating-mobile.png).

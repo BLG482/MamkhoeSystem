@@ -1,0 +1,391 @@
+import { ExerciseRatingDialog, type Exercise } from './ExerciseRatingDialog';
+import type { ExerciseRating } from '../../api/health';
+import { useEffect, useState } from 'react';
+import { CalendarDays, Dumbbell, Check, Star, ChevronDown } from 'lucide-react';
+import {
+  api,
+  getWeek,
+  listWeeks,
+  session,
+  type Bundle,
+  type Summary,
+  type Week,
+} from '../../api/health';
+import '../../styles/week.css';
+
+export function localDay(date = new Date()) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+const status = {
+  preview: 'Bản xem trước',
+  applied: 'Đang áp dụng',
+  stopped: 'Đã dừng',
+  replaced: 'Đã thay thế',
+};
+export const gear: Record<string, string> = {
+  'Body Only': 'Không dụng cụ',
+  Dumbbell: 'Tạ đơn',
+  Barbell: 'Tạ đòn',
+  Machine: 'Máy tập',
+  Bands: 'Dây kháng lực',
+  Cable: 'Cáp kéo',
+  Kettlebells: 'Tạ ấm',
+  'Medicine Ball': 'Bóng tạ',
+  'Exercise Ball': 'Bóng tập',
+  'E-Z Curl Bar': 'Thanh tạ cong',
+  'Foam Roll': 'Con lăn',
+};
+
+function WeekFeedback({ plan }: { plan: Week }) {
+  const [rating, setRating] = useState(plan.feedback?.rating || 0);
+  const [comment, setComment] = useState(plan.feedback?.comment || '');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    try {
+      await api('/plans/' + plan.plan_id + '/feedback', 'PUT', { rating, comment: comment.trim() });
+      setNotice('Đã lưu đánh giá.');
+    } catch (err) {
+      setNotice((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="mk-feedback">
+      <summary>Đánh giá lịch tập</summary>
+      <fieldset disabled={busy}>
+        <div className="mk-choices">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              aria-pressed={rating === n}
+              onClick={() => {
+                setRating(n);
+                setNotice('');
+              }}
+            >
+              {n} ★
+            </button>
+          ))}
+        </div>
+        <textarea
+          aria-label="Nhận xét lịch tập"
+          maxLength={1000}
+          placeholder="Nhận xét của bạn (tùy chọn)"
+          value={comment}
+          onChange={(e) => {
+            setComment(e.target.value);
+            setNotice('');
+          }}
+        />
+        <button className="btn-pill btn-teal btn-sm" disabled={!rating} onClick={save}>
+          Lưu đánh giá
+        </button>
+        <p role="status">{notice}</p>
+      </fieldset>
+    </details>
+  );
+}
+
+function TrainingConsent() {
+  const [enabled, setEnabled] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let live = true;
+    api<Bundle>('/profile')
+      .then((data) => {
+        if (live) setEnabled(data.profile?.training_consent ?? false);
+      })
+      .catch(() => {
+        if (live) setNotice('Không tải được tùy chọn chia sẻ.');
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  async function update() {
+    setBusy(true);
+    setEnabled(!enabled);
+    setNotice('Đang lưu…');
+    try {
+      const data = await api<{ training_consent: boolean; row_version: number }>(
+        '/profile/training-consent',
+        'PUT',
+        { training_consent: !enabled },
+      );
+      setEnabled(data.training_consent);
+      setNotice('Đã lưu lựa chọn.');
+    } catch (err) {
+      setEnabled(enabled);
+      setNotice((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mk-consent">
+      <label>
+        <input
+          type="checkbox"
+          disabled={busy || enabled === undefined}
+          checked={!!enabled}
+          onChange={update}
+        />
+        Cho phép dùng phản hồi mới để huấn luyện AI
+      </label>
+      <p>
+        Không bắt buộc. Chỉ dùng mã tập luyện và kết quả đánh giá, không dùng ghi chú. Tắt để loại dữ
+        liệu khỏi các lần xuất tiếp theo.
+      </p>
+      <small role="status">{notice}</small>
+    </div>
+  );
+}
+
+export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) => void }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(plan.period_start + 'T12:00:00');
+    date.setDate(date.getDate() + i);
+    return { date, workout: plan.sessions.find((s) => s.scheduled_date === localDay(date)) };
+  });
+  const [day, setDay] = useState(
+    Math.max(
+      0,
+      days.findIndex((d) => localDay(d.date) === localDay()),
+    ),
+  );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const current = days[day].workout;
+  const [editing, setEditing] = useState<Exercise>();
+  const [ratings, setRatings] = useState<Record<number, ExerciseRating>>({});
+  const [notice, setNotice] = useState('');
+  const applied = plan.status === 'applied';
+  async function change() {
+    setPending(true);
+    setError('');
+    try {
+      const action = plan.status === 'preview' ? 'apply' : 'stop';
+      const saved = await api<Week>('/plans/' + plan.plan_id + '/' + action, 'POST', {
+        expected_row_version: plan.row_version,
+      });
+      onChange(saved);
+      setConfirm(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <section className="panel-card mk-week mk-schedule">
+      <header className="mk-week-head">
+        <h2>
+          <CalendarDays size={18} />
+          {days[0].date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })} –{' '}
+          {days[6].date.toLocaleDateString('vi-VN')}
+        </h2>
+        <span>{status[plan.status]}</span>
+      </header>
+      <div className="mk-days">
+        {days.map(({ date, workout }, i) => (
+          <button
+            type="button"
+            key={i}
+            aria-pressed={i === day}
+            onClick={() => {
+              setDay(i);
+              setNotice('');
+            }}
+          >
+            <small>{['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][date.getDay()]}</small>
+            <strong>{date.getDate()}</strong>
+            <small>{workout ? Number(workout.estimated_duration_minutes) + '′' : 'Nghỉ'}</small>
+          </button>
+        ))}
+      </div>
+      {current ? (
+        <>
+          <div className="mk-session-title">
+            <h3>{current.session_name}</h3>
+            <span>
+              {current.exercises.length} bài · ~{Number(current.estimated_duration_minutes)} phút
+            </span>
+          </div>
+          {current.exercises.map((ex, i) => {
+            const feedback = ratings[ex.planned_exercise_id] ?? ex.feedback;
+            const equipment = ex.detail_snapshot?.equipment;
+            const reps = ex.reps_min === ex.reps_max ? ex.reps_min : ex.reps_min + '–' + ex.reps_max;
+            return (
+              <div className="mk-exercise" key={ex.planned_exercise_id}>
+                <b>{String(i + 1).padStart(2, '0')}</b>
+                <div>
+                  <strong>{ex.exercise_name}</strong>
+                  <p>
+                    {ex.sets} hiệp ×{' '}
+                    {ex.prescription_type === 'duration' ? ex.duration_seconds + ' giây' : reps + ' lần'}{' '}
+                    {equipment && equipment !== 'Body Only' && ' · ' + (gear[equipment] || equipment)}
+                    {' · Nghỉ '}
+                    {ex.rest_seconds} giây
+                  </p>
+                </div>
+                {applied && (
+                  <button
+                    className="mk-rate"
+                    type="button"
+                    data-rated={!!feedback}
+                    aria-label={(feedback ? 'Sửa đánh giá ' : 'Đánh giá ') + ex.exercise_name}
+                    onClick={() => setEditing({ ...ex, feedback })}
+                  >
+                    {feedback ? <Check size={15} /> : <Star size={15} />}
+                    {feedback
+                      ? feedback.outcome === 'skipped'
+                        ? 'Đã bỏ qua'
+                        : feedback.rating
+                          ? feedback.rating + ' / 5'
+                          : 'Đã lưu'
+                      : 'Đánh giá'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </>
+      ) : (
+        <h3>Ngày nghỉ · Không có bài tập</h3>
+      )}
+      {editing && (
+        <ExerciseRatingDialog
+          exercise={editing}
+          close={() => setEditing(undefined)}
+          saved={(value) => {
+            setRatings((old) => ({ ...old, [editing.planned_exercise_id]: value }));
+            setNotice('Đã lưu đánh giá cho ' + editing.exercise_name + '.');
+            setEditing(undefined);
+          }}
+        />
+      )}
+      <div role="status" className="mk-saved">
+        {notice}
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <details className="mk-more" open={(confirm && applied) || undefined}>
+        <summary>
+          Tùy chọn lịch tuần <ChevronDown size={16} />
+        </summary>
+        <p>Lịch tham khảo từ dữ liệu mô phỏng. Thời lượng ước tính gồm khởi động và thả lỏng.</p>
+        {applied && <WeekFeedback plan={plan} />}
+        {applied && <TrainingConsent />}
+        {applied && !confirm && (
+          <button type="button" className="mk-stop" onClick={() => setConfirm(true)}>
+            Dừng lịch tập
+          </button>
+        )}
+      </details>
+      {(plan.status === 'preview' || (applied && confirm)) &&
+        (confirm ? (
+          <div>
+            <p>
+              {plan.status === 'preview'
+                ? 'Áp dụng lịch này sẽ thay thế lịch tập đang dùng. Tiếp tục?'
+                : 'Bạn muốn dừng lịch này?'}
+            </p>
+            <button className="btn-pill btn-teal" disabled={pending} onClick={change}>
+              {pending ? 'Đang lưu…' : 'Xác nhận'}
+            </button>
+            <button
+              className="btn-pill btn-outline"
+              disabled={pending}
+              onClick={() => setConfirm(false)}
+            >
+              Hủy
+            </button>
+          </div>
+        ) : (
+          <button className="btn-pill btn-teal" onClick={() => setConfirm(true)}>
+            {plan.status === 'preview' ? 'Áp dụng lịch tập' : 'Dừng lịch tập'}
+          </button>
+        ))}
+    </section>
+  );
+}
+
+export function SavedWeeks({ tab }: { tab: 'applied' | 'history' | 'preview' }) {
+  const [rows, setRows] = useState<Summary[]>([]);
+  const [plan, setPlan] = useState<Week>();
+  const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [id, setId] = useState<number>();
+  useEffect(() => {
+    let live = true;
+    if (!session()) return;
+    setLoading(true);
+    setError('');
+    listWeeks()
+      .then(async (all) => {
+        const matching = all.filter((row) =>
+          tab === 'history' ? ['stopped', 'replaced'].includes(row.status) : row.status === tab,
+        );
+        const selected = matching.find((x) => x.plan_id === id) || matching[0];
+        const result = selected && (await getWeek(selected.plan_id));
+        if (live) {
+          setRows(matching);
+          setPlan(result);
+        }
+      })
+      .catch((err) => {
+        if (live) setError(err.message);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [tab, refresh, id]);
+  if (!session()) return null;
+  if (error)
+    return (
+      <p role="alert">
+        {error} <button onClick={() => setRefresh((v) => v + 1)}>Thử lại</button>
+      </p>
+    );
+  if (loading) return <p>Đang tải lịch tập…</p>;
+  if (!plan)
+    return (
+      <p className="panel-card mk-week">
+        {tab === 'applied'
+          ? 'Chưa có lịch tập đang áp dụng.'
+          : tab === 'preview'
+            ? 'Chưa có bản xem trước lịch tập.'
+            : 'Chưa có lịch tập cũ.'}
+      </p>
+    );
+  return (
+    <>
+      {rows.length > 1 && (
+        <label className="mk-week-select">
+          <Dumbbell size={17} /> Phiên bản lịch tập
+          <select value={plan.plan_id} onChange={(e) => setId(Number(e.target.value))}>
+            {rows.map((r) => (
+              <option key={r.plan_id} value={r.plan_id}>
+                #{r.revision} · {r.period_start} – {r.period_end}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <WeekView key={plan.plan_id} plan={plan} onChange={() => setRefresh((v) => v + 1)} />
+    </>
+  );
+}

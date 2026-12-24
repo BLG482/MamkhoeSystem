@@ -1,16 +1,17 @@
-from datetime import date
+from datetime import timedelta
 import json
 import uuid
+
 from fastapi import HTTPException, status
 
+from app.adapters import recommendation as adapter
+from app.core.config import get_settings
 from app.core.database import db_connection, db_transaction
 from app.processors import NutritionProcessor, WorkoutProcessor
-from app.repositories import plan_repo, profile_repo
+from app.repositories import health_repo, plan_repo, profile_repo
+from app.schemas.health import Nutrition, Workout
 from app.schemas.recommendation import (
-    NutritionRecommendRequest,
-    PlanActionRequest,
-    PlanFeedbackRequest,
-    WorkoutRecommendRequest,
+    NutritionRecommendRequest, PlanActionRequest, PlanFeedbackRequest, WorkoutRecommendRequest,
 )
 
 
@@ -18,215 +19,99 @@ nutrition_processor = NutritionProcessor()
 workout_processor = WorkoutProcessor()
 
 
-def _calculate_age(dob: date, ref_date: date) -> int:
-    return ref_date.year - dob.year - ((ref_date.month, ref_date.day) < (dob.month, dob.day))
-
-
 def request_nutrition_plan(account_id: int, req: NutritionRecommendRequest) -> dict:
-    client_key = req.client_request_key or str(uuid.uuid4())
-
-    with db_connection() as cur:
-        existing_req = plan_repo.find_request_by_client_key(cur, account_id, client_key)
-        if existing_req:
-            resp = existing_req.get("response_snapshot")
-            return json.loads(resp) if isinstance(resp, str) else (resp or existing_req)
-
-        profile = profile_repo.get_profile(cur, account_id)
-        if not profile:
-            raise HTTPException(
-                status_code=400,
-                detail="Vui lòng cập nhật hồ sơ cá nhân (user_profiles) trước khi yêu cầu đề xuất dinh dưỡng.",
-            )
-        measurements = profile_repo.list_measurements(cur, account_id)
-        latest_weight = next((float(m["weight_kg"]) for m in measurements if m["weight_kg"] is not None), None)
-        latest_height = next((float(m["height_cm"]) for m in measurements if m["height_cm"] is not None), None)
-        if latest_weight is None or latest_height is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Vui lòng ghi nhận chiều cao và cân nặng trong body_measurements trước khi yêu cầu đề xuất.",
-            )
-        active_goal = profile_repo.get_active_goal(cur, account_id, "nutrition")
-
-    age = _calculate_age(profile["date_of_birth"], req.target_date)
-    input_snapshot = {
-        "age": age,
-        "sex_for_equation": profile["sex_for_equation"],
-        "height_cm": latest_height,
-        "weight_kg": latest_weight,
-        "activity_level": profile["activity_level"],
-        "goal_type": active_goal["goal_type"] if active_goal else req.goal_type,
-        "snack_count": req.snack_count,
-        "resistance_training": req.resistance_training,
-        "adult_healthy_confirmed": req.adult_healthy_confirmed,
-        "special_condition_excluded": req.special_condition_excluded,
-        "target_date": str(req.target_date),
-    }
-
-    output = nutrition_processor.recommend(input_snapshot)
-    request_id = str(uuid.uuid4())
-
-    with db_transaction() as cur:
-        plan_id = None
-        if output.execution_status == "passed":
-            revision = plan_repo.get_next_revision(cur, account_id, "nutrition")
-            plan_repo.insert_recommendation_request(
-                cur,
-                {
-                    "request_id": request_id,
-                    "account_id": account_id,
-                    "client_request_key": client_key,
-                    "domain": "nutrition",
-                    "goal_id": active_goal["goal_id"] if active_goal else None,
-                    "period_start": req.target_date,
-                    "period_end": req.target_date,
-                    "input_snapshot": input_snapshot,
-                    "goal_snapshot": active_goal,
-                    "target_snapshot": output.target_snapshot,
-                    "processor_version": output.processor_version,
-                    "model_version": output.model_version,
-                    "data_version": output.data_version,
-                    "execution_status": output.execution_status,
-                    "result_code": output.result_code,
-                    "error_message": output.error_message,
-                    "response_snapshot": output.model_dump(),
-                },
-            )
-            plan_id = plan_repo.insert_plan(
-                cur,
-                {
-                    "account_id": account_id,
-                    "request_id": request_id,
-                    "goal_id": active_goal["goal_id"] if active_goal else None,
-                    "plan_key": str(uuid.uuid4()),
-                    "revision": revision,
-                    "domain": "nutrition",
-                    "period_start": req.target_date,
-                    "period_end": req.target_date,
-                    "validation_snapshot": {
-                        "targets": output.target_snapshot,
-                        "validation": output.validation_snapshot,
-                    },
-                },
-            )
-            for meal in output.payload.get("meals", []):
-                planned_meal_id = plan_repo.insert_planned_meal(cur, plan_id, meal)
-                for item in meal.get("items", []):
-                    plan_repo.insert_planned_meal_item(cur, planned_meal_id, item)
-            plan_detail = plan_repo.get_plan_detail(cur, account_id, plan_id)
-        else:
-            plan_repo.insert_recommendation_request(
-                cur,
-                {
-                    "request_id": request_id,
-                    "account_id": account_id,
-                    "client_request_key": client_key,
-                    "domain": "nutrition",
-                    "goal_id": active_goal["goal_id"] if active_goal else None,
-                    "period_start": req.target_date,
-                    "period_end": req.target_date,
-                    "input_snapshot": input_snapshot,
-                    "goal_snapshot": active_goal,
-                    "target_snapshot": output.target_snapshot,
-                    "processor_version": output.processor_version,
-                    "model_version": output.model_version,
-                    "data_version": output.data_version,
-                    "execution_status": output.execution_status,
-                    "result_code": output.result_code,
-                    "error_message": output.error_message,
-                    "response_snapshot": output.model_dump(),
-                },
-            )
-            plan_detail = None
-
-    return {
-        "request_id": request_id,
-        "execution_status": output.execution_status,
-        "result_code": output.result_code,
-        "error_message": output.error_message,
-        "target_snapshot": output.target_snapshot,
-        "validation_snapshot": output.validation_snapshot,
-        "plan": plan_detail,
-    }
+    return _request(account_id, req, "nutrition")
 
 
 def request_workout_plan(account_id: int, req: WorkoutRecommendRequest) -> dict:
-    client_key = req.client_request_key or str(uuid.uuid4())
+    return _request(account_id, req, "workout")
 
-    with db_connection() as cur:
-        existing_req = plan_repo.find_request_by_client_key(cur, account_id, client_key)
-        if existing_req:
-            resp = existing_req.get("response_snapshot")
-            return json.loads(resp) if isinstance(resp, str) else (resp or existing_req)
-        active_goal = profile_repo.get_active_goal(cur, account_id, "workout")
 
-    input_snapshot = {
-        "goal": active_goal["goal_type"] if active_goal else req.goal,
-        "level": req.level,
-        "days_per_week": req.days_per_week,
-        "max_minutes": req.max_minutes,
-        "equipment": req.equipment,
-        "week_index": req.week_index,
-    }
+def _cached(cur, uid, key, domain, body):
+    row = plan_repo.find_request_by_client_key(cur, uid, key)
+    if not row:
+        return None
+    snapshot = row["input_snapshot"]
+    if isinstance(snapshot, str):
+        snapshot = json.loads(snapshot)
+    if row["domain"] != domain or snapshot.get("request") != body:
+        raise HTTPException(409, "Khóa yêu cầu đã được dùng với dữ liệu khác.")
+    response = row["response_snapshot"]
+    return json.loads(response) if isinstance(response, str) else response
 
-    output = workout_processor.recommend(input_snapshot)
+
+def _request(uid, req, domain):
+    food = domain == "nutrition"
+    start = req.target_date if food else req.period_start
+    end = start if food else start + timedelta(days=6)
+    key = str(req.client_request_key or uuid.uuid4())
+    body = req.model_dump(mode="json", exclude={"client_request_key"})
     request_id = str(uuid.uuid4())
 
+    # Read all profile fields from one consistent transaction before calling the AI.
     with db_transaction() as cur:
-        plan_repo.insert_recommendation_request(
-            cur,
-            {
-                "request_id": request_id,
-                "account_id": account_id,
-                "client_request_key": client_key,
-                "domain": "workout",
-                "goal_id": active_goal["goal_id"] if active_goal else None,
-                "period_start": req.period_start,
-                "period_end": req.period_end,
-                "input_snapshot": input_snapshot,
-                "goal_snapshot": active_goal,
-                "target_snapshot": output.target_snapshot,
-                "processor_version": output.processor_version,
-                "model_version": output.model_version,
-                "data_version": output.data_version,
-                "execution_status": output.execution_status,
-                "result_code": output.result_code,
-                "error_message": output.error_message,
-                "response_snapshot": output.model_dump(),
-            },
-        )
-        plan_detail = None
-        if output.execution_status == "passed":
-            revision = plan_repo.get_next_revision(cur, account_id, "workout")
-            plan_id = plan_repo.insert_plan(
-                cur,
-                {
-                    "account_id": account_id,
-                    "request_id": request_id,
-                    "goal_id": active_goal["goal_id"] if active_goal else None,
-                    "plan_key": str(uuid.uuid4()),
-                    "revision": revision,
-                    "domain": "workout",
-                    "period_start": req.period_start,
-                    "period_end": req.period_end,
-                    "source_program_ref": output.payload.get("source_program_ref"),
-                    "program_week_index": req.week_index,
-                    "validation_snapshot": output.validation_snapshot,
-                },
-            )
-            for session in output.payload.get("sessions", []):
-                planned_session_id = plan_repo.insert_planned_session(cur, plan_id, session)
-                for ex in session.get("exercises", []):
-                    plan_repo.insert_planned_exercise(cur, planned_session_id, ex)
-            plan_detail = plan_repo.get_plan_detail(cur, account_id, plan_id)
+        cached = _cached(cur, uid, key, domain, body)
+        if cached is not None:
+            return cached
+        profile = profile_repo.get_profile(cur, uid)
+        values, sources = adapter.measurements(profile, profile_repo.list_measurements(cur, uid), start)
+        goal = profile_repo.get_active_goal(cur, uid, domain)
+        saved = health_repo.profile(cur, uid, Nutrition if food else Workout)
+        if food:
+            payload = adapter.nutrition(profile, values, goal, saved, health_repo.preferences(cur, uid), req)
+        else:
+            payload = adapter.workout(profile, values, goal, saved, uid, get_settings().WORKOUT_USER_SECRET,
+                                      request_id, req.week_index, start)
 
-    return {
-        "request_id": request_id,
-        "execution_status": output.execution_status,
-        "result_code": output.result_code,
-        "error_message": output.error_message,
-        "validation_snapshot": output.validation_snapshot,
-        "plan": plan_detail,
-    }
+    processor = nutrition_processor if food else workout_processor
+    output = processor.recommend(payload)
+    if output.execution_status == "passed" and not output.payload.get("meals" if food else "sessions"):
+        output.execution_status = "error"
+        output.result_code = "EMPTY_PLAN"
+        output.error_message = "AI trả về kế hoạch trống."
+    common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal["goal_id"],
+                  period_start=start, period_end=end)
+    response = dict(request_id=request_id, execution_status=output.execution_status,
+                    result_code=output.result_code, error_message=output.error_message,
+                    target_snapshot=output.target_snapshot, validation_snapshot=output.validation_snapshot,
+                    plan=None)
+
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, uid)
+        cached = _cached(cur, uid, key, domain, body)
+        if cached is not None:
+            return cached
+        plan_repo.insert_recommendation_request(cur, {
+            **common, "client_request_key": key,
+            "input_snapshot": {"request": body, "ai": payload, "measurement_ids": sources},
+            "goal_snapshot": goal, "target_snapshot": output.target_snapshot,
+            "processor_version": output.processor_version, "model_version": output.model_version,
+            "data_version": output.data_version, "execution_status": output.execution_status,
+            "result_code": output.result_code, "error_message": output.error_message,
+            "response_snapshot": response,
+        })
+        if output.execution_status == "passed":
+            plan_id = plan_repo.insert_plan(cur, {
+                **common, "plan_key": str(uuid.uuid4()),
+                "revision": plan_repo.get_next_revision(cur, uid, domain),
+                "source_program_ref": output.payload.get("source_program_ref"),
+                "program_week_index": None if food else req.week_index,
+                "validation_snapshot": {"targets": output.target_snapshot, "validation": output.validation_snapshot}
+                if food else output.validation_snapshot,
+            })
+            if food:
+                for meal in output.payload["meals"]:
+                    meal_id = plan_repo.insert_planned_meal(cur, plan_id, meal)
+                    for item in meal.get("items", []):
+                        plan_repo.insert_planned_meal_item(cur, meal_id, item)
+            else:
+                for session in output.payload["sessions"]:
+                    session_id = plan_repo.insert_planned_session(cur, plan_id, session)
+                    for exercise in session.get("exercises", []):
+                        plan_repo.insert_planned_exercise(cur, session_id, exercise)
+            response["plan"] = plan_repo.get_plan_detail(cur, uid, plan_id)
+            plan_repo.save_response(cur, request_id, response)
+    return response
 
 
 def list_plans(account_id: int, domain: str | None = None) -> list[dict]:
