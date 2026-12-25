@@ -17,7 +17,7 @@ export function FoodLogPage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [customGramsByMeal, setCustomGramsByMeal] = useState<Record<string, number>>({});
 
-  // Off-plan custom meal form (nullable nutrition fields!)
+  // Off-plan custom meal form (nullable nutrition fields)
   const [customName, setCustomName] = useState('');
   const [customGrams, setCustomGrams] = useState('250');
   const [customKcal, setCustomKcal] = useState('');
@@ -48,7 +48,12 @@ export function FoodLogPage() {
     dayLogs.forEach((log) => {
       if (log.result === 'skipped') return;
       log.items.forEach((item) => {
-        if (item.kcal === null || item.protein === null || item.carbs === null || item.fat === null) {
+        if (
+          item.kcal === null ||
+          item.protein === null ||
+          item.carbs === null ||
+          item.fat === null
+        ) {
           hasUnknownNutrition = true;
         } else {
           kcal += item.kcal;
@@ -107,7 +112,7 @@ export function FoodLogPage() {
   const handleAddOffPlan = (e: FormEvent) => {
     e.preventDefault();
     if (!customName.trim() || !customGrams || Number(customGrams) <= 0) {
-      setFormNotice('Vui lòng nhập tên món và khối lượng (gram > 0).');
+      setFormNotice('Vui lòng nhập tên món và khối lượng lớn hơn 0 gram.');
       return;
     }
 
@@ -147,14 +152,13 @@ export function FoodLogPage() {
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <span className="eyebrow-tag">UC-30 · UC-34 · NHẬT KÝ ĂN UỐNG THỰC TẾ</span>
-          <h1>Ghi nhận bữa ăn theo kế hoạch & ngoài kế hoạch</h1>
+          <h1>Nhật ký ăn uống thực tế</h1>
           <p>
-            Kế hoạch đã áp dụng không tự tính là đã ăn. Các món tự khai bỏ trống dinh dưỡng được lưu <code>NULL</code> và cảnh báo thiếu dữ liệu, không gán 0 kcal.
+            Kế hoạch đã áp dụng không tự tính là đã ăn. Nếu bạn tự khai món và bỏ trống số liệu chưa rõ, hệ thống sẽ giữ là chưa có thông tin thay vì tự tính thành 0.
           </p>
         </div>
         <label className="date-picker-pill">
-          <span>Ngày ghi nhận:</span>
+          <span>Ngày ghi nhận</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       </section>
@@ -184,9 +188,9 @@ export function FoodLogPage() {
             <AlertTriangle size={16} />
             <span>
               {summary.hasUnknownNutrition
-                ? 'Tổng trên là một phần (có món tự khai chưa rõ dinh dưỡng = NULL, không tự quy về 0). '
+                ? 'Tổng trên là một phần vì có món tự khai chưa rõ thông tin dinh dưỡng (không tự tính thành 0). '
                 : ''}
-              {summary.hasUnknownFiber ? 'Tổng chất xơ chưa đầy đủ trên toàn bộ món.' : ''}
+              {summary.hasUnknownFiber ? 'Tổng chất xơ chưa đầy đủ trên toàn bộ món đã ghi.' : ''}
             </span>
           </div>
         )}
@@ -196,8 +200,7 @@ export function FoodLogPage() {
         <section className="panel-card">
           <div className="panel-head">
             <div>
-              <span className="eyebrow-tag">THEO KẾ HOẠCH ĐANG ÁP DỤNG</span>
-              <h2>Bữa trong thực đơn</h2>
+              <h2>Bữa trong thực đơn đang áp dụng</h2>
             </div>
             <span className="panel-icon">
               <Utensils size={18} />
@@ -207,7 +210,7 @@ export function FoodLogPage() {
           {!appliedNutrition?.nutritionPlan ? (
             <div className="meal-log-empty">
               <p>
-                Chưa có thực đơn đang áp dụng. Bạn vẫn có thể ghi bữa ngoài kế hoạch bên phải hoặc{' '}
+                Bạn chưa áp dụng thực đơn nào. Vẫn có thể ghi món ngoài kế hoạch bên phải hoặc{' '}
                 <Link to="/de-xuat/dinh-duong">đề xuất thực đơn</Link>.
               </p>
             </div>
@@ -223,11 +226,15 @@ export function FoodLogPage() {
                         <span className="food-tag">{meal.role}</span>
                         <h3>{meal.name}</h3>
                         <small>
-                          Gợi ý: {meal.kcal} kcal · {meal.totalGrams} g
+                          Gợi ý: {meal.kcal} kcal, {meal.totalGrams} g
                         </small>
                       </div>
                       {existing && (
-                        <span className={`status-pill ${existing.result === 'skipped' ? 'stopped' : 'active'}`}>
+                        <span
+                          className={`status-pill ${
+                            existing.result === 'skipped' ? 'stopped' : 'active'
+                          }`}
+                        >
                           {existing.result === 'skipped' ? 'Đã bỏ qua' : 'Đã ghi nhận'}
                         </span>
                       )}
@@ -235,7 +242,7 @@ export function FoodLogPage() {
 
                     <div className="planned-log-controls">
                       <label className="gram-adjust">
-                        Lượng thực tế (g):
+                        Thực tế (g)
                         <input
                           type="number"
                           min={10}
@@ -251,7 +258,7 @@ export function FoodLogPage() {
                       </label>
                       <button
                         type="button"
-                        className="btn-pill btn-teal btn-sm"
+                        className="btn-pill btn-forest btn-sm"
                         onClick={() => handleLogPlannedMeal(meal, 'logged')}
                       >
                         <Check size={14} /> Ghi đã ăn
@@ -261,7 +268,7 @@ export function FoodLogPage() {
                         className="btn-pill btn-outline btn-sm"
                         onClick={() => handleLogPlannedMeal(meal, 'skipped')}
                       >
-                        <SkipForward size={14} /> Bỏ qua bữa
+                        <SkipForward size={14} /> Bỏ qua
                       </button>
                     </div>
                   </div>
@@ -274,8 +281,7 @@ export function FoodLogPage() {
         <section className="panel-card">
           <div className="panel-head">
             <div>
-              <span className="eyebrow-tag">NGOÀI KẾ HOẠCH (USER_CUSTOM)</span>
-              <h2>Tự khai món ăn thêm</h2>
+              <h2>Tự khai món ăn ngoài kế hoạch</h2>
             </div>
             <span className="panel-icon">
               <Plus size={18} />
@@ -289,7 +295,7 @@ export function FoodLogPage() {
                 type="text"
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Ví dụ: Phở bò tái / Cà phê sữa..."
+                placeholder="Ví dụ: Phở bò tái, cà phê sữa"
               />
             </label>
             <div className="field-grid two">
@@ -303,13 +309,13 @@ export function FoodLogPage() {
                 />
               </label>
               <label>
-                Năng lượng (kcal — bỏ trống = NULL)
+                Năng lượng (kcal)
                 <input
                   type="number"
                   min={0}
                   value={customKcal}
                   onChange={(e) => setCustomKcal(e.target.value)}
-                  placeholder="Để trống nếu chưa rõ"
+                  placeholder="Bỏ trống nếu chưa rõ"
                 />
               </label>
             </div>
@@ -322,7 +328,7 @@ export function FoodLogPage() {
                   step="0.1"
                   value={customProtein}
                   onChange={(e) => setCustomProtein(e.target.value)}
-                  placeholder="NULL"
+                  placeholder="Chưa rõ"
                 />
               </label>
               <label>
@@ -333,7 +339,7 @@ export function FoodLogPage() {
                   step="0.1"
                   value={customCarbs}
                   onChange={(e) => setCustomCarbs(e.target.value)}
-                  placeholder="NULL"
+                  placeholder="Chưa rõ"
                 />
               </label>
               <label>
@@ -344,14 +350,14 @@ export function FoodLogPage() {
                   step="0.1"
                   value={customFat}
                   onChange={(e) => setCustomFat(e.target.value)}
-                  placeholder="NULL"
+                  placeholder="Chưa rõ"
                 />
               </label>
             </div>
 
             <div className="panel-foot-actions">
-              <button type="submit" className="btn-pill btn-coral btn-sm">
-                <Plus size={15} /> GHI MÓN NGOÀI KẾ HOẠCH
+              <button type="submit" className="btn-pill btn-forest btn-sm">
+                <Plus size={15} /> Thêm vào nhật ký
               </button>
               {formNotice && <span className="save-toast">{formNotice}</span>}
             </div>
@@ -360,7 +366,7 @@ export function FoodLogPage() {
       </div>
 
       <section className="panel-card log-history-card">
-        <h2>Nhật ký còn hiệu lực ngày {date} ({dayLogs.length})</h2>
+        <h2>Nhật ký ngày {date} ({dayLogs.length})</h2>
         {dayLogs.length === 0 ? (
           <p className="muted-line">Chưa có bản ghi ăn uống nào trong ngày này.</p>
         ) : (
@@ -369,19 +375,19 @@ export function FoodLogPage() {
               <div key={log.id} className="meal-log-row">
                 <div className="meal-log-info">
                   <b>
-                    {log.mealLabel}{' '}
+                    {log.mealLabel}
                     {log.isOffPlan && <span className="food-tag">Ngoài kế hoạch</span>}
                     {log.result === 'skipped' && <span className="status-pill stopped">Bỏ qua</span>}
                   </b>
                   {log.result === 'skipped' ? (
-                    <small>Người dùng đã xác nhận bỏ qua bữa này.</small>
+                    <small>Bạn đã xác nhận bỏ qua bữa này.</small>
                   ) : (
                     log.items.map((item, idx) => (
                       <small key={idx}>
-                        {item.name} ({item.grams} g) ·{' '}
+                        {item.name} ({item.grams} g),{' '}
                         {item.kcal === null
-                          ? 'Dinh dưỡng: Chưa rõ (NULL)'
-                          : `${item.kcal} kcal · Đạm ${item.protein}g · Carb ${item.carbs}g · Béo ${item.fat}g`}
+                          ? 'chưa có thông tin dinh dưỡng'
+                          : `${item.kcal} kcal, đạm ${item.protein}g, carb ${item.carbs}g, béo ${item.fat}g`}
                       </small>
                     ))
                   )}

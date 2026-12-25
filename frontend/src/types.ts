@@ -89,6 +89,99 @@ export type PlannedMeal = {
   items: PlannedMealItem[];
 };
 
+export type PlanExplanation = {
+  matchScore: number;
+  reasons: string[];
+  adaptiveNote?: string | null;
+};
+
+export type PersonaInsight = {
+  personaKey: string;
+  label: string;
+  summary: string;
+  strategy: string;
+  peerAdherencePct: number;
+  bmi: number;
+};
+
+export type SmartWarning = {
+  id: string;
+  severity: 'high' | 'medium' | 'low' | 'info';
+  category: 'habit' | 'nutrition' | 'workout' | 'progress' | 'data';
+  title: string;
+  message: string;
+  actionLabel: string;
+  actionRoute: string;
+};
+
+export type AdaptiveSummary = {
+  adaptiveKcalDelta: number;
+  adaptiveReason?: string | null;
+  weightTrendKgPerWeek: number;
+  nutritionAdherencePct: number;
+  workoutAdherencePct: number;
+  adaptationFlags: string[];
+};
+
+export type MealSubstituteOption = {
+  meal: PlannedMeal;
+  similarityPct: number;
+  deltaKcal: number;
+  deltaProtein: number;
+  newDayKcal: number;
+  newDayProtein: number;
+  newDaySodiumMg: number;
+  newDayFiberMinG: number;
+  passesConstraints: boolean;
+  fitReason: string;
+};
+
+export type ExerciseSubstituteOption = {
+  sourceExerciseRef: string;
+  name: string;
+  muscle: string;
+  sets: number;
+  repsText: string;
+  prescriptionType: 'reps' | 'duration';
+  restSeconds: number;
+  intensityNote: string;
+  estimatedMinutes: number;
+  similarityPct: number;
+  fitReason: string;
+};
+
+export type WhatIfPoint = {
+  week: number;
+  label: string;
+  baselineWeightKg: number;
+  projectedWeightKg: number;
+};
+
+export type WhatIfResult = {
+  currentWeightKg: number;
+  targetWeightKg?: number | null;
+  horizonWeeks: number;
+  weeklyRateKg: number;
+  finalProjectedWeightKg: number;
+  totalChangeKg: number;
+  weeksToTarget?: number | null;
+  safetyLevel: 'safe' | 'caution';
+  safetyNote: string;
+  summary: string;
+  usedHistoricalTrend: boolean;
+  points: WhatIfPoint[];
+};
+
+export type FeedbackInsight = {
+  sentiment: 'positive' | 'neutral' | 'negative';
+  sentimentLabel: string;
+  topic: string;
+  topicLabel: string;
+  confidence: number;
+  modelVersion: string;
+  adaptationFlags: string[];
+};
+
 export type NutritionPlanData = {
   date: string;
   targets: NutritionTargetRange;
@@ -101,6 +194,8 @@ export type NutritionPlanData = {
   totalFiberVerifiedMinG: number;
   allFiberKnown: boolean;
   warnings: string[];
+  explanation?: PlanExplanation;
+  persona?: PersonaInsight;
 };
 
 export type PlannedExercise = {
@@ -146,6 +241,8 @@ export type WorkoutPlanData = {
   periodLabel: string;
   selectedProgram: WorkoutProgramCandidate;
   topCandidates: WorkoutProgramCandidate[];
+  explanation?: PlanExplanation;
+  persona?: PersonaInsight;
 };
 
 export type PlanRecord = {
@@ -166,6 +263,7 @@ export type PlanRecord = {
     rating: number;
     comment: string;
     updatedAt: string;
+    analysis?: FeedbackInsight;
   };
 };
 

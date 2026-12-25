@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from app.adapters import recommendation as adapter
 from app.core.config import get_settings
 from app.core.database import db_connection, db_transaction
+from app.intelligence.feedback_nlp import classify_feedback
 from app.processors import NutritionProcessor, WorkoutProcessor
 from app.repositories import health_repo, plan_repo, profile_repo
 from app.schemas.health import Nutrition, Workout
@@ -168,4 +169,5 @@ def upsert_feedback(account_id: int, plan_id: int, req: PlanFeedbackRequest) -> 
         if not plan:
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch thuộc tài khoản của bạn.")
         feedback = plan_repo.upsert_plan_feedback(cur, account_id, plan_id, req.rating, req.comment)
-    return feedback
+    analysis = classify_feedback(req.comment, req.rating)
+    return {**feedback, "analysis": analysis}

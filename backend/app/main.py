@@ -2,16 +2,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import admin, auth, health, logs, plans, profile
+from app.routers import admin, auth, health, intelligence, logs, plans, profile
 
 settings = get_settings()
 
 app = FastAPI(
     title="Mầm Khỏe API — Hệ thống đề xuất bài tập & dinh dưỡng",
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "Backend RESTful API theo kiến trúc 3 tầng (Routers -> Services -> Repositories) "
-        "kết nối MySQL 23 bảng và 2 bộ xử lý đề xuất thông minh."
+        "kết nối MySQL 23 bảng, 2 bộ xử lý đề xuất thông minh và các mô-đun học máy không trạng thái."
     ),
 )
 
@@ -29,6 +29,7 @@ app.include_router(health.router)
 app.include_router(plans.router)
 app.include_router(logs.router)
 app.include_router(admin.router)
+app.include_router(intelligence.router)
 
 
 @app.get("/api/health", tags=["Health"])
@@ -37,6 +38,11 @@ def health_check():
         "status": "ok",
         "service": "mam-khoe-backend",
         "database": settings.MYSQL_DATABASE,
+        "intelligence_engine": "active",
         "nutrition_ai_mode": "external_http" if settings.NUTRITION_AI_URL else "not_configured",
-        "workout_ai_mode": "external_http" if settings.WORKOUT_AI_URL and settings.WORKOUT_USER_SECRET else "not_configured",
+        "workout_ai_mode": (
+            "external_http"
+            if settings.WORKOUT_AI_URL and settings.WORKOUT_USER_SECRET
+            else "not_configured"
+        ),
     }

@@ -1,8 +1,16 @@
-import { api, session, type Bundle } from '../../api/health';
-import { latest, ageAt, today, needsConfirmation } from '../../api/profile';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { AlertTriangle, Check, CheckCircle2, Dumbbell, Target, UserCheck, Utensils } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Dumbbell,
+  Target,
+  UserCheck,
+  Utensils,
+} from 'lucide-react';
+import { api, session, type Bundle } from '../../api/health';
+import { ageAt, latest, needsConfirmation, today } from '../../api/profile';
 import {
   addMeasurement,
   finishOrStopGoal,
@@ -11,27 +19,31 @@ import {
   saveProfile,
   setActiveGoal,
 } from '../../data/appStore';
-import type { ActivityLevel, NutritionGoalType, UserGoal, UserProfile } from '../../types';
+import type {
+  ActivityLevel,
+  NutritionGoalType,
+  UserGoal,
+  UserProfile,
+  WorkoutGoalType,
+} from '../../types';
 
 const ACTIVITY_LABELS: { value: ActivityLevel; label: string; desc: string }[] = [
-  { value: 'inactive', label: 'Ít vận động (inactive)', desc: 'Chủ yếu ngồi làm việc, ít đi lại' },
-  {
-    value: 'low_active',
-    label: 'Vận động nhẹ (low_active)',
-    desc: 'Sinh hoạt đi lại bình thường, tập nhẹ',
-  },
-  { value: 'active', label: 'Năng động (active)', desc: 'Vận động hoặc tập luyện 3–5 ngày/tuần' },
-  {
-    value: 'very_active',
-    label: 'Rất năng động (very_active)',
-    desc: 'Lao động thể lực hoặc tập cường độ cao',
-  },
+  { value: 'inactive', label: 'Ít vận động', desc: 'Chủ yếu ngồi làm việc, ít đi lại' },
+  { value: 'low_active', label: 'Vận động nhẹ', desc: 'Sinh hoạt đi lại bình thường, tập nhẹ' },
+  { value: 'active', label: 'Năng động', desc: 'Vận động hoặc tập luyện 3–5 ngày/tuần' },
+  { value: 'very_active', label: 'Rất năng động', desc: 'Lao động thể lực hoặc tập cường độ cao' },
 ];
 
 const NUTRITION_GOALS: { value: NutritionGoalType; label: string }[] = [
   { value: 'maintain', label: 'Duy trì cân nặng' },
   { value: 'lose', label: 'Giảm cân an toàn' },
-  { value: 'gain', label: 'Tăng cơ / tăng cân nhẹ' },
+  { value: 'gain', label: 'Tăng cơ hoặc tăng cân nhẹ' },
+];
+
+const WORKOUT_GOALS: { value: WorkoutGoalType; label: string }[] = [
+  { value: 'hypertrophy', label: 'Tăng cơ' },
+  { value: 'strength', label: 'Tăng sức mạnh' },
+  { value: 'fitness', label: 'Cải thiện thể lực' },
 ];
 
 export function ProfileGoals() {
@@ -39,24 +51,28 @@ export function ProfileGoals() {
   const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
   const [nutritionGoalType, setNutritionGoalType] = useState<NutritionGoalType>('lose');
   const [targetWeight, setTargetWeight] = useState<string>('');
+  const [workoutGoalType, setWorkoutGoalType] = useState<WorkoutGoalType>('hypertrophy');
   const [saveNotice, setSaveNotice] = useState('');
   const [logMeasurementToo, setLogMeasurementToo] = useState(true);
 
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = session()?.token;
-  const fromWorkout = !!token && params.get('from') === 'workout';
+  const fromWorkout = Boolean(token && params.get('from') === 'workout');
+
   const [bundle, setBundle] = useState<Bundle>();
   const [birth, setBirth] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [loadingError, setLoadingError] = useState('');
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+
   const unusual = needsConfirmation({
     height: profile.heightCm,
     weight: profile.weightKg,
     confirmed: false,
   });
+
   useEffect(() => {
     let live = true;
     const sync = () => {
@@ -64,6 +80,7 @@ export function ProfileGoals() {
       setGoals(readGoals());
     };
     window.addEventListener('mamkhoe:store', sync);
+
     if (token) {
       setLoadingError('');
       api<Bundle>('/profile')
@@ -87,34 +104,61 @@ export function ProfileGoals() {
           if (live) setLoadingError(err.message);
         });
     }
+
     return () => {
       live = false;
       window.removeEventListener('mamkhoe:store', sync);
     };
   }, [token, attempt]);
 
-  if (token && !bundle)
+  if (token && !bundle) {
     return (
       <div className="container page-section">
         {loadingError ? (
-          <p role="alert">
-            {loadingError} <button onClick={() => setAttempt((v) => v + 1)}>Thử lại</button>
-          </p>
+          <div className="status-alert-card error" role="alert">
+            <AlertTriangle size={20} />
+            <div>
+              <h3>Không tải được hồ sơ</h3>
+              <p>{loadingError}</p>
+              <button
+                type="button"
+                className="btn-pill btn-forest btn-sm"
+                onClick={() => setAttempt((v) => v + 1)}
+              >
+                Thử lại
+              </button>
+            </div>
+          </div>
         ) : (
-          <p>Đang tải hồ sơ…</p>
+          <p className="muted-line">Đang tải hồ sơ...</p>
         )}
       </div>
     );
+  }
 
   const activeNutritionGoal = goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
+  const activeWorkoutGoal = goals.find((g) => g.domain === 'workout' && g.status === 'active');
+
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (saving) return;
     setSaveNotice('');
+    if (
+      !token &&
+      (profile.heightCm < 120 ||
+        profile.heightCm > 230 ||
+        profile.weightKg < 30 ||
+        profile.weightKg > 250)
+    ) {
+      setSaveNotice('Vui lòng nhập chiều cao (120–230 cm) và cân nặng (30–250 kg) hợp lệ.');
+      return;
+    }
+
     setSaving(true);
     try {
       const data = { ...profile, age: token ? ageAt(birth, today()) : profile.age };
       const stamp = today();
+
       if (token && bundle) {
         const current = bundle.profile;
         const changed =
@@ -132,6 +176,7 @@ export function ProfileGoals() {
           setBundle((old) => old && { ...old, profile: saved });
         }
         if (session()?.token !== token) return;
+
         const last = latest(bundle);
         if (
           profile.heightCm !== last.height ||
@@ -151,16 +196,23 @@ export function ProfileGoals() {
           return;
         }
       }
+
       saveProfile(data);
       const last = bundle && latest(bundle);
       if (
         logMeasurementToo &&
         (!last || last.height !== profile.heightCm || last.weight !== profile.weightKg)
       ) {
-        addMeasurement({ weightKg: profile.weightKg, heightCm: profile.heightCm, measuredAt: stamp });
+        addMeasurement({
+          weightKg: profile.weightKg,
+          heightCm: profile.heightCm,
+          measuredAt: stamp,
+        });
       }
       setSaveNotice(
-        token ? 'Đã lưu hồ sơ. Lịch tập sẽ dùng số đo này.' : 'Đã lưu hồ sơ trên trình duyệt.',
+        token
+          ? 'Đã lưu hồ sơ. Lịch tập và gợi ý sẽ dùng số đo này.'
+          : 'Đã lưu hồ sơ cá nhân' + (logMeasurementToo ? ' và thêm một bản đo mới.' : '.')
       );
     } catch (err) {
       setSaveNotice((err as Error).message);
@@ -170,29 +222,34 @@ export function ProfileGoals() {
   };
 
   const handleSetNutritionGoal = () => {
-    const label = NUTRITION_GOALS.find((g) => g.value === nutritionGoalType)?.label || nutritionGoalType;
+    const label =
+      NUTRITION_GOALS.find((g) => g.value === nutritionGoalType)?.label || nutritionGoalType;
     const tw = targetWeight.trim() ? Number(targetWeight) : null;
     setGoals(setActiveGoal('nutrition', nutritionGoalType, label, tw));
+  };
+
+  const handleSetWorkoutGoal = () => {
+    const label =
+      WORKOUT_GOALS.find((g) => g.value === workoutGoalType)?.label || workoutGoalType;
+    setGoals(setActiveGoal('workout', workoutGoalType, label, null));
   };
 
   return (
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ và mục tiêu'}</h1>
+          <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ thể trạng và mục tiêu'}</h1>
           <p>
-            {token
-              ? 'Hồ sơ và số đo được dùng lại khi tạo lịch tập.'
-              : 'Đăng nhập để dùng lại hồ sơ cho lịch tập.'}
+            Thông tin này dùng để ước tính nhu cầu năng lượng hằng ngày và đảm bảo gợi ý nằm trong phạm vi an toàn. Việc cập nhật hồ sơ không làm thay đổi các kế hoạch đã lưu trước đó.
           </p>
         </div>
         {!fromWorkout && (
           <div className="head-quick-links">
-            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-coral btn-sm">
-              ĐỀ XUẤT THỰC ĐƠN
+            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-forest btn-sm">
+              Đề xuất thực đơn
             </Link>
-            <Link to="/de-xuat/tap-luyen" className="btn-pill btn-teal btn-sm">
-              ĐỀ XUẤT LỊCH TẬP
+            <Link to="/de-xuat/tap-luyen" className="btn-pill btn-outline btn-sm">
+              Đề xuất lịch tập
             </Link>
           </div>
         )}
@@ -227,7 +284,7 @@ export function ProfileGoals() {
                 </label>
               ) : (
                 <label>
-                  Tuổi tại ngày đề xuất
+                  Tuổi
                   <input
                     type="number"
                     min={10}
@@ -238,15 +295,18 @@ export function ProfileGoals() {
                 </label>
               )}
               <label>
-                Giới tính
+                Giới tính sinh học
                 <select
                   required
                   value={profile.sexForEquation}
                   onChange={(e) =>
-                    setProfile({ ...profile, sexForEquation: e.target.value as 'female' | 'male' })
+                    setProfile({
+                      ...profile,
+                      sexForEquation: e.target.value as 'female' | 'male',
+                    })
                   }
                 >
-                  <option value="">Chọn giới tính</option>
+                  {token && <option value="">Chọn giới tính</option>}
                   <option value="female">Nữ</option>
                   <option value="male">Nam</option>
                 </select>
@@ -287,7 +347,7 @@ export function ProfileGoals() {
             </div>
 
             <label>
-              Mức hoạt động (EER)
+              Mức độ vận động hằng ngày
               <select
                 required
                 value={profile.activityLevel}
@@ -295,7 +355,7 @@ export function ProfileGoals() {
                   setProfile({ ...profile, activityLevel: e.target.value as ActivityLevel })
                 }
               >
-                <option value="">Chọn mức vận động</option>
+                {token && <option value="">Chọn mức vận động</option>}
                 {ACTIVITY_LABELS.map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label} — {item.desc}
@@ -312,27 +372,32 @@ export function ProfileGoals() {
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
-                Tôi đã kiểm tra lại số đo và đơn vị.
+                <span>Tôi đã kiểm tra lại số đo và đơn vị nhập.</span>
               </label>
             )}
+
             {!fromWorkout && (
               <div className="scope-checks">
-                <span className="scope-title">Xác nhận phạm vi hỗ trợ (Mục 4.1.1)</span>
+                <span className="scope-title">Xác nhận phạm vi hỗ trợ</span>
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
                     checked={profile.resistanceTraining}
-                    onChange={(e) => setProfile({ ...profile, resistanceTraining: e.target.checked })}
+                    onChange={(e) =>
+                      setProfile({ ...profile, resistanceTraining: e.target.checked })
+                    }
                   />
-                  <span>Có tập kháng lực (Resistance training)</span>
+                  <span>Có tập luyện kháng lực (tạ, máy hoặc tập với trọng lượng cơ thể)</span>
                 </label>
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
                     checked={profile.adultHealthyConfirmed}
-                    onChange={(e) => setProfile({ ...profile, adultHealthyConfirmed: e.target.checked })}
+                    onChange={(e) =>
+                      setProfile({ ...profile, adultHealthyConfirmed: e.target.checked })
+                    }
                   />
-                  <span>Tôi là người trưởng thành khỏe mạnh (≥ 18 tuổi)</span>
+                  <span>Tôi là người trưởng thành khỏe mạnh (từ 19 tuổi trở lên)</span>
                 </label>
                 <label className="checkbox-row">
                   <input
@@ -352,7 +417,7 @@ export function ProfileGoals() {
                     checked={logMeasurementToo}
                     onChange={(e) => setLogMeasurementToo(e.target.checked)}
                   />
-                  <span>Lưu thêm số đo vào lịch sử trên trình duyệt</span>
+                  <span>Lưu đồng thời số đo này vào lịch sử tiến độ</span>
                 </label>
               </div>
             )}
@@ -360,23 +425,22 @@ export function ProfileGoals() {
             {!fromWorkout &&
               (!profile.adultHealthyConfirmed ||
                 !profile.specialConditionExcluded ||
-                profile.age < 18) && (
+                (profile.age > 0 && profile.age < 19)) && (
                 <div className="caution-banner">
                   <AlertTriangle size={18} />
                   <div>
-                    <b>Ngoài phạm vi hỗ trợ tự động</b>
+                    <b>Ngoài phạm vi đề xuất tự động</b>
                     <p>
-                      Khi yêu cầu đề xuất dinh dưỡng, hệ thống sẽ trả về trạng thái{' '}
-                      <code>out_of_scope</code> thay vì gợi ý thực đơn.
+                      Khi yêu cầu thực đơn, hệ thống sẽ dừng gợi ý tự động để đảm bảo an toàn cho bạn.
                     </p>
                   </div>
                 </div>
               )}
 
             <div className="panel-foot-actions">
-              <button disabled={saving} type="submit" className="btn-pill btn-teal">
-                <Check size={16} />{' '}
-                {saving ? 'Đang lưu…' : fromWorkout ? 'Lưu và tiếp tục' : 'Lưu hồ sơ'}
+              <button disabled={saving} type="submit" className="btn-pill btn-forest">
+                <Check size={15} />{' '}
+                {saving ? 'Đang lưu...' : fromWorkout ? 'Lưu và tiếp tục' : 'Lưu hồ sơ'}
               </button>
               {saveNotice && <span className="save-toast">{saveNotice}</span>}
             </div>
@@ -388,7 +452,6 @@ export function ProfileGoals() {
             <section className="panel-card">
               <div className="panel-head">
                 <div>
-                  <span className="eyebrow-tag">USER_GOALS · DINH DƯỠNG</span>
                   <h2>Mục tiêu dinh dưỡng</h2>
                 </div>
                 <span className="panel-icon">
@@ -404,14 +467,14 @@ export function ProfileGoals() {
                     <small>
                       Bắt đầu: {new Date(activeNutritionGoal.startedAt).toLocaleDateString('vi-VN')}
                       {activeNutritionGoal.targetWeightKg
-                        ? ` · Cân nặng đích: ${activeNutritionGoal.targetWeightKg} kg`
+                        ? `, cân nặng đích ${activeNutritionGoal.targetWeightKg} kg`
                         : ''}
                     </small>
                   </div>
                   <div className="goal-mini-actions">
                     <button
                       type="button"
-                      className="btn-pill btn-teal-soft btn-sm"
+                      className="btn-pill btn-forest-soft btn-sm"
                       onClick={() => setGoals(finishOrStopGoal(activeNutritionGoal.id, 'completed'))}
                     >
                       <CheckCircle2 size={14} /> Hoàn thành
@@ -444,13 +507,13 @@ export function ProfileGoals() {
                 <input
                   type="number"
                   step="0.01"
-                  placeholder="Cân nặng đích (kg, tùy chọn)"
+                  placeholder="Cân nặng đích (kg)"
                   value={targetWeight}
                   onChange={(e) => setTargetWeight(e.target.value)}
                 />
                 <button
                   type="button"
-                  className="btn-pill btn-teal btn-sm"
+                  className="btn-pill btn-forest btn-sm"
                   onClick={handleSetNutritionGoal}
                 >
                   Đặt mục tiêu
@@ -460,21 +523,88 @@ export function ProfileGoals() {
 
             <section className="panel-card">
               <div className="panel-head">
-                <h2>Hồ sơ tập luyện</h2>
-                <Dumbbell size={18} />
+                <div>
+                  <h2>Mục tiêu tập luyện</h2>
+                </div>
+                <span className="panel-icon">
+                  <Dumbbell size={18} />
+                </span>
               </div>
-              <p>Dùng hồ sơ đã lưu để chọn thời gian, mục tiêu và dụng cụ.</p>
-              <Link className="btn-pill btn-teal" to="/de-xuat/tap-luyen">
-                Thiết lập lịch tập
-              </Link>
+
+              {token ? (
+                <>
+                  <p className="muted-line">
+                    Dùng hồ sơ đã lưu để chọn mục tiêu, thời gian và dụng cụ phù hợp cho lịch tập tuần.
+                  </p>
+                  <div className="panel-foot-actions">
+                    <Link className="btn-pill btn-forest btn-sm" to="/de-xuat/tap-luyen">
+                      Thiết lập lịch tập
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {activeWorkoutGoal ? (
+                    <div className="active-goal-box">
+                      <div>
+                        <span className="status-pill active">Đang thực hiện</span>
+                        <h3>{activeWorkoutGoal.label}</h3>
+                        <small>
+                          Bắt đầu: {new Date(activeWorkoutGoal.startedAt).toLocaleDateString('vi-VN')}
+                        </small>
+                      </div>
+                      <div className="goal-mini-actions">
+                        <button
+                          type="button"
+                          className="btn-pill btn-forest-soft btn-sm"
+                          onClick={() =>
+                            setGoals(finishOrStopGoal(activeWorkoutGoal.id, 'completed'))
+                          }
+                        >
+                          <CheckCircle2 size={14} /> Hoàn thành
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-pill btn-outline btn-sm"
+                          onClick={() => setGoals(finishOrStopGoal(activeWorkoutGoal.id, 'stopped'))}
+                        >
+                          Dừng
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="muted-line">Chưa có mục tiêu tập luyện đang hoạt động.</p>
+                  )}
+
+                  <div className="goal-form-row">
+                    <select
+                      aria-label="Chọn mục tiêu tập luyện"
+                      value={workoutGoalType}
+                      onChange={(e) => setWorkoutGoalType(e.target.value as WorkoutGoalType)}
+                    >
+                      {WORKOUT_GOALS.map((g) => (
+                        <option key={g.value} value={g.value}>
+                          {g.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="btn-pill btn-forest btn-sm"
+                      onClick={handleSetWorkoutGoal}
+                    >
+                      Đặt mục tiêu
+                    </button>
+                  </div>
+                </>
+              )}
             </section>
 
             {goals.length > 0 && (
               <section className="panel-card">
                 <div className="panel-head">
                   <div>
-                    <span className="eyebrow-tag">LỊCH SỬ MỤC TIÊU</span>
-                    <h2>Mục tiêu đã ghi nhận ({goals.length})</h2>
+                    <h2>Lịch sử mục tiêu ({goals.length})</h2>
                   </div>
                   <span className="panel-icon">
                     <Target size={18} />
@@ -490,8 +620,8 @@ export function ProfileGoals() {
                         {g.status === 'active'
                           ? 'Đang chạy'
                           : g.status === 'completed'
-                            ? 'Hoàn thành'
-                            : 'Đã dừng'}
+                          ? 'Hoàn thành'
+                          : 'Đã dừng'}
                       </span>
                     </div>
                   ))}

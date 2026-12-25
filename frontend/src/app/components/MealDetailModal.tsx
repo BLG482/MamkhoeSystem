@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, ClipboardList, X } from 'lucide-react';
 import type { PlannedMeal } from '../../types';
+import { UPDATED_MEAL_IMAGES } from './MealCard';
 
 type MealDetailModalProps = {
   meal: PlannedMeal | null;
@@ -20,6 +21,7 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
   }, [meal, onClose]);
 
   if (!meal) return null;
+  const imageSrc = UPDATED_MEAL_IMAGES[meal.name] || meal.image;
 
   return (
     <div
@@ -30,23 +32,27 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
       onClick={onClose}
     >
       <div className="modal-card meal-modal" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close" aria-label="Đóng chi tiết bữa ăn" onClick={onClose}>
+        <button
+          type="button"
+          className="modal-close"
+          aria-label="Đóng chi tiết bữa ăn"
+          onClick={onClose}
+        >
           <X size={18} />
         </button>
 
         <div className="meal-modal-hero">
-          <img src={meal.image} alt={meal.name} />
+          <img src={imageSrc} alt={meal.name} />
           <span className="kcal-badge large">
-            {Math.round(meal.kcal)} kcal <span>|</span> {meal.totalGrams} g
+            {Math.round(meal.kcal)} kcal <span>/</span> {meal.totalGrams} g
           </span>
         </div>
 
         <div className="meal-modal-body">
           <div className="meal-modal-top">
             <span className="food-tag">{meal.role}</span>
-            <span className="modal-ref-note">
-              {meal.items.length} thành phần · Natri {meal.sodiumMg} mg
-            </span>
+            <span className="modal-ref-chip">{meal.items.length} thành phần</span>
+            <span className="modal-ref-chip">Natri {meal.sodiumMg} mg</span>
           </div>
 
           <h2 id="meal-modal-title">{meal.name}</h2>
@@ -55,7 +61,7 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
             <div className="null-inline-alert">
               <AlertTriangle size={15} />
               <span>
-                Một số thành phần chưa có tổng chất xơ đầy đủ (lưu <code>NULL</code>, không gán 0). Cận dưới chất xơ đã xác minh: <b>{meal.fiberVerifiedMinG} g</b>.
+                Một số thành phần chưa có đầy đủ thông tin tổng chất xơ nên chưa được cộng gộp (không tự tính thành 0). Mức chất xơ tối thiểu đã xác minh là <b>{meal.fiberVerifiedMinG} g</b>.
               </span>
             </div>
           )}
@@ -80,7 +86,7 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
           </div>
 
           <div className="meal-modal-ingredients">
-            <h3>Định lượng thành phần (bản chụp từ bộ xử lý)</h3>
+            <h3>Định lượng thành phần</h3>
             <table className="mini-items-table">
               <thead>
                 <tr>
@@ -95,7 +101,7 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
                   <tr key={`${item.itemOrder}-${item.sourceFoodRef}`}>
                     <td>
                       {item.name}
-                      {!item.fiberTotalKnown && <small className="null-tag">xơ: NULL</small>}
+                      {!item.fiberTotalKnown && <small className="null-tag">chưa đủ thông tin xơ</small>}
                     </td>
                     <td>{item.grams} g</td>
                     <td>{item.kcal}</td>
@@ -110,12 +116,12 @@ export function MealDetailModal({ meal, isApplied = false, onClose }: MealDetail
 
           <div className="meal-modal-footer">
             {isApplied ? (
-              <Link to="/nhat-ky/an-uong" className="btn-pill btn-coral" onClick={onClose}>
-                <ClipboardList size={16} /> GHI NHẬN TRONG NHẬT KÝ ĂN UỐNG
+              <Link to="/nhat-ky/an-uong" className="btn-pill btn-forest" onClick={onClose}>
+                <ClipboardList size={15} /> Ghi nhận bữa ăn này
               </Link>
             ) : (
               <span className="preview-footer-hint">
-                Đây là bản xem trước / minh họa. Hãy xác nhận áp dụng kế hoạch trước khi ghi nhật ký theo kế hoạch.
+                Đây là bản xem trước. Hãy áp dụng kế hoạch trước khi ghi nhận vào nhật ký ăn uống theo kế hoạch.
               </span>
             )}
           </div>
