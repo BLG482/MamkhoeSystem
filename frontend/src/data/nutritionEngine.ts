@@ -228,12 +228,12 @@ function summarizeMeals(date: string, targets: NutritionTargetRange, meals: Plan
   const warnings: string[] = [];
   if (!allFiberKnown) {
     warnings.push(
-      `Có thành phần chưa công bố đầy đủ tổng chất xơ (NULL). Cận dưới chất xơ đã xác minh đạt ${totalFiberVerifiedMinG}g (mốc tham chiếu ≥ ${targets.fiberVerifiedMinG}g).`
+      `Một số thành phần chưa có đầy đủ thông tin tổng chất xơ. Mức chất xơ đã xác minh đạt tối thiểu ${totalFiberVerifiedMinG} g (mục tiêu ≥ ${targets.fiberVerifiedMinG} g).`
     );
   }
   if (totalKcal < targets.kcalMin || totalKcal > targets.kcalMax) {
     warnings.push(
-      `Tổng năng lượng (${totalKcal} kcal) lệch nhẹ ngoài khoảng mục tiêu (${targets.kcalMin}–${targets.kcalMax} kcal) do định lượng chuẩn của bữa mẫu.`
+      `Tổng năng lượng (${totalKcal} kcal) lệch nhẹ ngoài khoảng mục tiêu (${targets.kcalMin}–${targets.kcalMax} kcal). Bạn có thể bấm đổi món để cân chỉnh sát hơn.`
     );
   }
 

@@ -4,6 +4,7 @@ import uuid
 from fastapi import HTTPException, status
 
 from app.core.database import db_connection, db_transaction
+from app.intelligence.feedback_nlp import classify_feedback
 from app.processors import NutritionProcessor, WorkoutProcessor
 from app.repositories import plan_repo, profile_repo
 from app.schemas.recommendation import (
@@ -62,7 +63,17 @@ def request_nutrition_plan(account_id: int, req: NutritionRecommendRequest) -> d
         "target_date": str(req.target_date),
     }
 
-    output = nutrition_processor.recommend(input_snapshot)
+    proc_input = {
+        **input_snapshot,
+        "measurements": [
+            {
+                "measured_at": str(m.get("measured_at", ""))[:10],
+                "weight_kg": float(m["weight_kg"]) if m.get("weight_kg") is not None else None,
+            }
+            for m in measurements
+        ],
+    }
+    output = nutrition_processor.recommend(proc_input)
     request_id = str(uuid.uuid4())
 
     with db_transaction() as cur:
@@ -283,4 +294,5 @@ def upsert_feedback(account_id: int, plan_id: int, req: PlanFeedbackRequest) -> 
         if not plan:
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch thuộc tài khoản của bạn.")
         feedback = plan_repo.upsert_plan_feedback(cur, account_id, plan_id, req.rating, req.comment)
-    return feedback
+    analysis = classify_feedback(req.comment, req.rating)
+    return {**feedback, "analysis": analysis}

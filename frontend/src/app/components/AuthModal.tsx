@@ -70,27 +70,23 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
       onClick={onClose}
     >
       <div className="modal-card auth-modal" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close" aria-label="Đóng cửa sổ tài khoản" onClick={onClose}>
+        <button
+          type="button"
+          className="modal-close"
+          aria-label="Đóng cửa sổ tài khoản"
+          onClick={onClose}
+        >
           <X size={18} />
         </button>
 
         <div className="auth-brand">
           <span className="brand-circle">
-            <Leaf size={17} strokeWidth={2.4} />
+            <Leaf size={16} strokeWidth={2.3} />
           </span>
-          <span>MẦM KHỎE</span>
+          <span>Mầm Khỏe</span>
         </div>
 
         <div className="auth-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'register'}
-            className={mode === 'register' ? 'active' : ''}
-            onClick={() => onChangeMode('register')}
-          >
-            Đăng ký (UC-01)
-          </button>
           <button
             type="button"
             role="tab"
@@ -98,15 +94,24 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             className={mode === 'login' ? 'active' : ''}
             onClick={() => onChangeMode('login')}
           >
-            Đăng nhập (UC-02)
+            Đăng nhập
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            className={mode === 'register' ? 'active' : ''}
+            onClick={() => onChangeMode('register')}
+          >
+            Đăng ký
           </button>
         </div>
 
         <h2 id="auth-modal-title">
-          {mode === 'register' ? 'Tạo tài khoản cá nhân' : 'Đăng nhập hệ thống'}
+          {mode === 'register' ? 'Tạo tài khoản cá nhân' : 'Đăng nhập tài khoản'}
         </h2>
         <p className="auth-subtitle">
-          Quản lý hồ sơ, yêu cầu đề xuất LightGBM, phiên bản kế hoạch và nhật ký thực tế.
+          Lưu hồ sơ thể trạng, các bản kế hoạch đã áp dụng và nhật ký thực tế của riêng bạn.
         </p>
 
         {error && (
@@ -128,12 +133,12 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             </label>
           )}
           <label>
-            Email (được chuẩn hóa trước khi lưu)
+            Email
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ban@ptit.edu.vn"
+              placeholder="ban@email.com"
             />
           </label>
           <label>
@@ -147,7 +152,7 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
           </label>
 
           <div className="role-toggle-row">
-            <span>Vai trò phiên (Demo):</span>
+            <span>Vai trò phiên thử nghiệm:</span>
             <div className="role-toggle-pills">
               <button
                 type="button"
@@ -166,13 +171,13 @@ export function AuthModal({ mode, onChangeMode, onClose }: AuthModalProps) {
             </div>
           </div>
 
-          <button type="submit" className="btn-pill btn-teal auth-submit">
-            {mode === 'register' ? 'ĐĂNG KÝ & XÁC MINH EMAIL' : 'ĐĂNG NHẬP'}
+          <button type="submit" className="btn-pill btn-forest auth-submit">
+            {mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập'}
           </button>
         </form>
 
         <button type="button" className="admin-quick-btn" onClick={quickAdmin}>
-          <Shield size={14} /> Dùng nhanh tài khoản Quản trị viên (Demo UC-51–55)
+          <Shield size={14} /> Dùng nhanh tài khoản quản trị viên
         </button>
       </div>
     </div>

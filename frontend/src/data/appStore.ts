@@ -1,6 +1,7 @@
 import type {
   BodyMeasurement,
   DemoUser,
+  FeedbackInsight,
   FoodLogRecord,
   NutritionPlanData,
   PlanRecord,
@@ -285,11 +286,24 @@ export function stopPlan(planId: string): PlanRecord[] {
   return next;
 }
 
-export function savePlanFeedback(planId: string, rating: number, comment: string): PlanRecord[] {
+export function savePlanFeedback(
+  planId: string,
+  rating: number,
+  comment: string,
+  analysis?: FeedbackInsight
+): PlanRecord[] {
   const now = new Date().toISOString();
   const next = readPlans().map((p) =>
     p.planId === planId
-      ? { ...p, feedback: { rating, comment: comment.trim(), updatedAt: now } }
+      ? {
+          ...p,
+          feedback: {
+            rating,
+            comment: comment.trim(),
+            updatedAt: now,
+            ...(analysis ? { analysis } : {}),
+          },
+        }
       : p
   );
   writeJson(KEYS.plans, next);

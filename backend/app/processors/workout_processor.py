@@ -2,31 +2,37 @@ import uuid
 import httpx
 
 from app.core.config import get_settings
+from app.intelligence.catalog import EQUIPMENT_COMPATIBILITY, WORKOUT_PROGRAMS
+from app.intelligence.closed_loop import (
+    analyze_closed_loop_context,
+    build_workout_explanation,
+)
+from app.intelligence.clustering import predict_user_persona
 from app.processors.base import ProcessorOutput
 
 
 class WorkoutProcessor:
     """
-    Khung bộ xử lý đề xuất bài tập (Chương 4 & Mục 5.3).
-    - Nếu cấu hình WORKOUT_AI_URL trong .env: gọi sang dịch vụ Recommend.py / boostcamp_only.py của đồng đội.
-    - Nếu chưa cấu hình URL: chạy bộ khung mẫu trích xuất cấu trúc Hero Build 2.0 PPL (Boostcamp)
-      hoặc trả về trạng thái infeasible khi điều kiện cứng không đáp ứng.
+    Bộ xử lý xếp hạng lịch tập theo tuần tích hợp phản hồi khép kín:
+    - Nếu cấu hình WORKOUT_AI_URL trong .env: gọi sang dịch vụ bên ngoài.
+    - Ngược lại: lọc điều kiện cứng (số buổi, thời lượng tối đa, dụng cụ) rồi chấm điểm
+      ưu tiên theo mục tiêu, trình độ, thói quen hoàn thành và phản hồi người dùng.
     """
 
-    processor_version = "workout-proc-scaffold-v1.0"
-    model_version = "lgbm-ranker-42f-placeholder"
-    data_version = "boostcamp-952-programs"
+    processor_version = "workout-proc-adaptive-v2.0"
+    model_version = "closed-loop-ranker-v1.0"
+    data_version = "workout-catalog-v1.2"
 
     def recommend(self, input_payload: dict) -> ProcessorOutput:
         days_per_week = int(input_payload.get("days_per_week", 3))
         max_minutes = int(input_payload.get("max_minutes", 60))
-        equipment = input_payload.get("equipment", "Full Gym")
+        equipment = str(input_payload.get("equipment", "Full Gym"))
 
         if days_per_week < 2 or days_per_week > 5:
             return ProcessorOutput(
                 execution_status="invalid_input",
                 result_code="INVALID_DAYS_PER_WEEK",
-                error_message="Số buổi tập mỗi tuần phải nằm trong phạm vi 2–5 buổi.",
+                error_message="Số buổi tập mỗi tuần cần nằm trong khoảng 2 đến 5 buổi.",
                 processor_version=self.processor_version,
                 model_version=self.model_version,
                 data_version=self.data_version,
@@ -34,12 +40,15 @@ class WorkoutProcessor:
 
         settings = get_settings()
         if settings.WORKOUT_AI_URL:
-            return self._call_external_ai(settings.WORKOUT_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
+            return self._call_external_ai(
+                settings.WORKOUT_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS
+            )
 
-        # TODO: PLUG IN TEAMMATE'S BOOSTCAMP LIGHTGBM RANKER (Recommend.py / boostcamp_only.py) HERE
-        return self._run_scaffold_stub(days_per_week, max_minutes, equipment, input_payload)
+        return self._run_adaptive_ranker(days_per_week, max_minutes, equipment, input_payload)
 
-    def _call_external_ai(self, url: str, input_payload: dict, timeout_s: float) -> ProcessorOutput:
+    def _call_external_ai(
+        self, url: str, input_payload: dict, timeout_s: float
+    ) -> ProcessorOutput:
         try:
             with httpx.Client(timeout=timeout_s) as client:
                 resp = client.post(url, json=input_payload)
@@ -50,7 +59,7 @@ class WorkoutProcessor:
             return ProcessorOutput(
                 execution_status="timeout",
                 result_code="AI_TIMEOUT",
-                error_message="Hết thời gian xử lý từ bộ xếp hạng bài tập.",
+                error_message="Quá thời gian tìm lịch tập phù hợp. Vui lòng thử lại.",
                 processor_version=self.processor_version,
                 model_version=self.model_version,
                 data_version=self.data_version,
@@ -59,114 +68,163 @@ class WorkoutProcessor:
             return ProcessorOutput(
                 execution_status="error",
                 result_code="AI_SERVICE_ERROR",
-                error_message=f"Lỗi gọi bộ xử lý bài tập: {exc}",
+                error_message=f"Lỗi gọi dịch vụ xếp hạng bài tập: {exc}",
                 processor_version=self.processor_version,
                 model_version=self.model_version,
                 data_version=self.data_version,
             )
 
-    def _run_scaffold_stub(
+    def _run_adaptive_ranker(
         self,
         days_per_week: int,
         max_minutes: int,
         equipment: str,
         input_payload: dict,
     ) -> ProcessorOutput:
-        if max_minutes < 30:
+        allowed_equipment = set(EQUIPMENT_COMPATIBILITY.get(equipment, [equipment]))
+        strict_matches = [
+            p
+            for p in WORKOUT_PROGRAMS
+            if p["equipment"] in allowed_equipment
+            and p["days_per_week"] == days_per_week
+            and p["estimated_minutes"] <= max_minutes
+        ]
+
+        if not strict_matches:
             return ProcessorOutput(
                 execution_status="infeasible",
                 result_code="NO_FEASIBLE_PROGRAM",
                 error_message=(
-                    f"Không tìm thấy chương trình đáp ứng đồng thời {days_per_week} buổi/tuần, "
-                    f"tối đa {max_minutes} phút/buổi với nhóm dụng cụ '{equipment}'."
+                    f"Chưa tìm được lịch tập phù hợp đồng thời {days_per_week} buổi/tuần, "
+                    f"tối đa {max_minutes} phút/buổi với dụng cụ '{equipment}'. Bạn thử tăng thời lượng hoặc đổi nhóm dụng cụ nhé."
                 ),
                 processor_version=self.processor_version,
                 model_version=self.model_version,
                 data_version=self.data_version,
             )
 
+        goal = str(input_payload.get("goal", "hypertrophy"))
+        level = str(input_payload.get("level", "beginner"))
         week_index = int(input_payload.get("week_index", 1))
-        base_sessions = [
-            {
-                "session_key": str(uuid.uuid4()),
-                "session_order": 1,
-                "session_name": "Buổi 1 – Nhóm cơ đẩy (Push)",
-                "estimated_duration_minutes": 42.0,
-                "exercises": [
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 1, "source_exercise_ref": "BC-101", "exercise_name": "Đẩy ngực tạ đơn ghế phẳng", "prescription_type": "reps", "sets": 3, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 2, "source_exercise_ref": "BC-102", "exercise_name": "Đẩy ngực tạ đơn ghế dốc lên", "prescription_type": "reps", "sets": 3, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 3, "source_exercise_ref": "BC-103", "exercise_name": "Xà kép có trợ lực", "prescription_type": "reps", "sets": 3, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 75, "weight_kg": None},
-                ],
-            },
-            {
-                "session_key": str(uuid.uuid4()),
-                "session_order": 2,
-                "session_name": "Buổi 2 – Nhóm cơ kéo (Pull)",
-                "estimated_duration_minutes": 40.0,
-                "exercises": [
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 1, "source_exercise_ref": "BC-201", "exercise_name": "Kéo lưng Pendlay Row", "prescription_type": "reps", "sets": 1, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 2, "source_exercise_ref": "BC-202", "exercise_name": "Kéo xô máy Lat Pulldown", "prescription_type": "reps", "sets": 3, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 75, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 3, "source_exercise_ref": "BC-204", "exercise_name": "Face Pull dây thừng", "prescription_type": "reps", "sets": 2, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 60, "weight_kg": None},
-                ],
-            },
-            {
-                "session_key": str(uuid.uuid4()),
-                "session_order": 3,
-                "session_name": "Buổi 3 – Nhóm cơ thân dưới (Legs)",
-                "estimated_duration_minutes": 43.0,
-                "exercises": [
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 1, "source_exercise_ref": "BC-301", "exercise_name": "Gánh đùi máy Hack Squat", "prescription_type": "reps", "sets": 3, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 2, "source_exercise_ref": "BC-302", "exercise_name": "Stiff Leg Deadlift", "prescription_type": "reps", "sets": 3, "reps_min": 8, "reps_max": 8, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 3, "source_exercise_ref": "BC-303", "exercise_name": "Đạp đùi máy Leg Press", "prescription_type": "reps", "sets": 2, "reps_min": 12, "reps_max": 12, "duration_seconds": None, "rest_seconds": 75, "weight_kg": None},
-                ],
-            },
-            {
-                "session_key": str(uuid.uuid4()),
-                "session_order": 4,
-                "session_name": "Buổi 4 – Thân trên bổ trợ",
-                "estimated_duration_minutes": 42.0,
-                "exercises": [
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 1, "source_exercise_ref": "BC-401", "exercise_name": "Đẩy vai tạ đơn ngồi", "prescription_type": "reps", "sets": 3, "reps_min": 10, "reps_max": 12, "duration_seconds": None, "rest_seconds": 75, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 2, "source_exercise_ref": "BC-402", "exercise_name": "Plank giữ bụng", "prescription_type": "duration", "sets": 3, "reps_min": None, "reps_max": None, "duration_seconds": 40, "rest_seconds": 45, "weight_kg": None},
-                ],
-            },
-            {
-                "session_key": str(uuid.uuid4()),
-                "session_order": 5,
-                "session_name": "Buổi 5 – Thân dưới & Core",
-                "estimated_duration_minutes": 44.0,
-                "exercises": [
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 1, "source_exercise_ref": "BC-501", "exercise_name": "Hip Thrust", "prescription_type": "reps", "sets": 3, "reps_min": 10, "reps_max": 12, "duration_seconds": None, "rest_seconds": 90, "weight_kg": None},
-                    {"exercise_key": str(uuid.uuid4()), "exercise_order": 2, "source_exercise_ref": "BC-502", "exercise_name": "Dead Bug", "prescription_type": "reps", "sets": 3, "reps_min": 10, "reps_max": 10, "duration_seconds": None, "rest_seconds": 45, "weight_kg": None},
-                ],
-            },
-        ]
 
-        selected_sessions = base_sessions[:days_per_week]
+        closed_loop = analyze_closed_loop_context(
+            goal_type="gain" if goal == "hypertrophy" else "maintain",
+            sex_for_equation=str(input_payload.get("sex_for_equation", "female")),
+            measurements=input_payload.get("measurements"),
+            food_logs=input_payload.get("food_logs"),
+            workout_logs=input_payload.get("workout_logs"),
+            feedback_history=input_payload.get("feedback_history"),
+        )
+        flags = set(closed_loop.get("adaptation_flags", []))
+
+        scored_candidates: list[dict] = []
+        for prog in strict_matches:
+            score = float(prog["base_score"])
+            if prog["goal"] == goal:
+                score += 0.25
+            if prog["level"] == level:
+                score += 0.20
+            if prog["equipment"] == equipment:
+                score += 0.12
+            if "prefer_shorter_sessions" in flags and prog["estimated_minutes"] <= 42:
+                score += 0.10
+            if "reduce_workout_volume" in flags and prog["avg_sets_per_session"] <= 13:
+                score += 0.08
+            if (
+                prog["source_program_ref"] == "boostcamp-hero-build-2-ppl"
+                and goal == "hypertrophy"
+                and level == "beginner"
+            ):
+                score += 0.08
+
+            sessions_out = []
+            for s in prog["sessions"]:
+                exercises_out = [
+                    {
+                        "exercise_key": str(uuid.uuid4()),
+                        "exercise_order": idx,
+                        "source_exercise_ref": ex["source_exercise_ref"],
+                        "exercise_name": ex["exercise_name"],
+                        "prescription_type": ex["prescription_type"],
+                        "sets": ex["sets"],
+                        "reps_min": ex["reps_min"],
+                        "reps_max": ex["reps_max"],
+                        "reps_text": ex["reps_text"],
+                        "intensity_note": ex["intensity_note"],
+                        "duration_seconds": ex["duration_seconds"],
+                        "rest_seconds": ex["rest_seconds"],
+                        "weight_kg": ex["weight_kg"],
+                    }
+                    for idx, ex in enumerate(s["exercises"], start=1)
+                ]
+                sessions_out.append(
+                    {
+                        "session_key": f"session-{s['session_order']}",
+                        "session_order": s["session_order"],
+                        "day_label": s["day_label"],
+                        "session_name": s["session_name"],
+                        "image": s["image"],
+                        "estimated_duration_minutes": s["estimated_duration_minutes"],
+                        "exercises": exercises_out,
+                    }
+                )
+
+            scored_candidates.append(
+                {
+                    "source_program_ref": prog["source_program_ref"],
+                    "program_name": prog["program_name"],
+                    "goal": prog["goal"],
+                    "level": prog["level"],
+                    "equipment": prog["equipment"],
+                    "days_per_week": prog["days_per_week"],
+                    "avg_exercises_per_session": prog["avg_exercises_per_session"],
+                    "avg_sets_per_session": prog["avg_sets_per_session"],
+                    "estimated_minutes": prog["estimated_minutes"],
+                    "target_rep_zone_pct": prog["target_rep_zone_pct"],
+                    "compound_pct": prog["compound_pct"],
+                    "equipment_purity_pct": prog["equipment_purity_pct"],
+                    "rank_score": round(score, 3),
+                    "sessions": sessions_out,
+                }
+            )
+
+        scored_candidates.sort(key=lambda c: c["rank_score"], reverse=True)
+        top = scored_candidates[0]
+        persona = predict_user_persona(
+            input_payload,
+            goal_type="gain" if goal == "hypertrophy" else "maintain",
+            adherence_rate=closed_loop["overall_adherence"],
+        )
+        explanation = build_workout_explanation(
+            top, days_per_week, max_minutes, equipment, closed_loop
+        )
+
         return ProcessorOutput(
             execution_status="passed",
-            result_code="PASSED_SCAFFOLD",
+            result_code="PASSED_ADAPTIVE",
             processor_version=self.processor_version,
             model_version=self.model_version,
             data_version=self.data_version,
             target_snapshot={
-                "goal": input_payload.get("goal"),
-                "level": input_payload.get("level"),
+                "goal": goal,
+                "level": level,
                 "days_per_week": days_per_week,
                 "max_minutes": max_minutes,
                 "equipment": equipment,
                 "week_index": week_index,
             },
             validation_snapshot={
-                "source_program_ref": "boostcamp-hero-build-2-ppl",
-                "program_name": "Hero Build 2.0 PPL",
-                "equipment_purity_pct": 100.0,
-                "note": "Kết quả từ khung mẫu; thay thế bằng mô hình LightGBM Ranker 42 đặc trưng của đồng đội.",
+                "source_program_ref": top["source_program_ref"],
+                "program_name": top["program_name"],
+                "equipment_purity_pct": top["equipment_purity_pct"],
+                "explanation": explanation,
+                "persona": persona,
             },
             payload={
-                "source_program_ref": "boostcamp-hero-build-2-ppl",
-                "program_name": "Hero Build 2.0 PPL",
+                "source_program_ref": top["source_program_ref"],
+                "program_name": top["program_name"],
                 "week_index": week_index,
-                "sessions": selected_sessions,
+                "sessions": top["sessions"],
+                "top_candidates": scored_candidates[:5],
             },
         )

@@ -14,6 +14,13 @@ import type {
   WorkoutLogRecord,
 } from '../../types';
 
+const STATUS_LABEL: Record<string, string> = {
+  completed: 'Hoàn thành',
+  partial: 'Một phần',
+  in_progress: 'Đang tập',
+  skipped: 'Bỏ qua',
+};
+
 export function WorkoutLogPage() {
   const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
     getAppliedPlan('workout')
@@ -22,7 +29,9 @@ export function WorkoutLogPage() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
   const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
-  const [sessionStatus, setSessionStatus] = useState<'in_progress' | 'completed' | 'partial' | 'skipped'>('completed');
+  const [sessionStatus, setSessionStatus] = useState<
+    'in_progress' | 'completed' | 'partial' | 'skipped'
+  >('completed');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -93,11 +102,10 @@ export function WorkoutLogPage() {
         exercises: sessionStatus === 'skipped' ? [] : exerciseLogs,
       })
     );
-    setNotice('Đã lưu nhật ký chi tiết từng hiệp (mức tạ bỏ trống giữ NULL).');
+    setNotice('Đã lưu nhật ký chi tiết từng hiệp (mức tạ bỏ trống để là chưa có thông tin).');
   };
 
   const handleQuickComplete = (session: PlannedSession, result: 'completed' | 'skipped') => {
-    // Quick complete records only the session outcome without fabricating unverified set/rep rows
     setLogs(
       saveWorkoutLog({
         date,
@@ -106,24 +114,28 @@ export function WorkoutLogPage() {
         result,
         recordingMode: 'quick',
         exercises: [],
-        note: result === 'completed' ? 'Xác nhận nhanh buổi tập (không tự sinh số hiệp/mức tạ).' : 'Bỏ qua buổi tập.',
+        note:
+          result === 'completed'
+            ? 'Xác nhận nhanh buổi tập (không tự sinh số hiệp hoặc mức tạ).'
+            : 'Bỏ qua buổi tập.',
       })
     );
-    setNotice(`Đã ghi trạng thái "${result === 'completed' ? 'Hoàn thành' : 'Bỏ qua'}" cho ${session.dayLabel}.`);
+    setNotice(
+      `Đã ghi trạng thái "${result === 'completed' ? 'Hoàn thành' : 'Bỏ qua'}" cho ${session.dayLabel}.`
+    );
   };
 
   return (
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <span className="eyebrow-tag">UC-35 · UC-40 · NHẬT KÝ TẬP LUYỆN THỰC TẾ</span>
-          <h1>Ghi nhận buổi tập, bài tập & từng hiệp (workout_sets)</h1>
+          <h1>Nhật ký tập luyện thực tế</h1>
           <p>
-            Phân biệt Đang tập / Hoàn thành / Một phần / Bỏ qua. Mức tạ chưa xác định được lưu <code>NULL</code>; xác nhận nhanh không tự sinh số hiệp giả.
+            Ghi nhận rõ trạng thái buổi tập và từng hiệp. Mức tạ bỏ trống sẽ để là chưa có thông tin; xác nhận nhanh chỉ lưu kết quả buổi tập mà không tự tạo số liệu.
           </p>
         </div>
         <label className="date-picker-pill">
-          <span>Ngày tập:</span>
+          <span>Ngày tập</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       </section>
@@ -131,9 +143,9 @@ export function WorkoutLogPage() {
       {sessions.length === 0 ? (
         <div className="empty-filter-box">
           <h2>Chưa có lịch tập tuần đang áp dụng</h2>
-          <p>Hãy tạo và xác nhận áp dụng một chương trình Boostcamp để ghi nhận theo buổi kế hoạch.</p>
-          <Link to="/de-xuat/tap-luyen" className="btn-pill btn-coral">
-            ĐỀ XUẤT LỊCH TẬP TUẦN
+          <p>Hãy tạo và áp dụng một lịch tập tuần để ghi nhận theo từng buổi kế hoạch.</p>
+          <Link to="/de-xuat/tap-luyen" className="btn-pill btn-forest">
+            Đề xuất lịch tập tuần
           </Link>
         </div>
       ) : (
@@ -141,7 +153,6 @@ export function WorkoutLogPage() {
           <section className="panel-card">
             <div className="panel-head">
               <div>
-                <span className="eyebrow-tag">CHỌN BUỔI TRONG LỊCH</span>
                 <h2>{appliedWorkout?.workoutPlan?.selectedProgram.name}</h2>
               </div>
               <span className="panel-icon">
@@ -155,23 +166,25 @@ export function WorkoutLogPage() {
                 return (
                   <div
                     key={s.sessionKey}
-                    className={`planned-log-item ${activeSessionKey === s.sessionKey ? 'selected-session' : ''}`}
+                    className={`planned-log-item ${
+                      activeSessionKey === s.sessionKey ? 'selected-session' : ''
+                    }`}
                   >
                     <div className="planned-log-top">
                       <div>
                         <span className="food-tag">{s.dayLabel}</span>
                         <h3>{s.name}</h3>
-                        <small>{s.exercises.length} bài · ~{s.estimatedDurationMinutes} phút</small>
+                        <small>
+                          {s.exercises.length} bài, khoảng {s.estimatedDurationMinutes} phút
+                        </small>
                       </div>
                       {existing && (
-                        <span className={`status-pill ${existing.result === 'skipped' ? 'stopped' : 'active'}`}>
-                          {existing.result === 'completed'
-                            ? 'Hoàn thành'
-                            : existing.result === 'partial'
-                            ? 'Một phần'
-                            : existing.result === 'in_progress'
-                            ? 'Đang tập'
-                            : 'Bỏ qua'}
+                        <span
+                          className={`status-pill ${
+                            existing.result === 'skipped' ? 'stopped' : 'active'
+                          }`}
+                        >
+                          {STATUS_LABEL[existing.result] || existing.result}
                         </span>
                       )}
                     </div>
@@ -179,14 +192,14 @@ export function WorkoutLogPage() {
                     <div className="planned-log-controls">
                       <button
                         type="button"
-                        className="btn-pill btn-teal btn-sm"
+                        className="btn-pill btn-forest btn-sm"
                         onClick={() => loadSessionIntoEditor(s)}
                       >
-                        Mở ghi từng hiệp
+                        Ghi từng hiệp
                       </button>
                       <button
                         type="button"
-                        className="btn-pill btn-teal-soft btn-sm"
+                        className="btn-pill btn-forest-soft btn-sm"
                         onClick={() => handleQuickComplete(s, 'completed')}
                       >
                         <Check size={14} /> Xong nhanh
@@ -208,11 +221,11 @@ export function WorkoutLogPage() {
           <section className="panel-card">
             <div className="panel-head">
               <div>
-                <span className="eyebrow-tag">WORKOUT_LOGS · CHI TIẾT HIỆP</span>
-                <h2>Ghi nhận từng hiệp thực tế</h2>
+                <h2>Chi tiết từng hiệp thực tế</h2>
               </div>
               <select
                 aria-label="Trạng thái buổi tập"
+                style={{ width: 'auto', minWidth: 165 }}
                 value={sessionStatus}
                 onChange={(e) =>
                   setSessionStatus(
@@ -242,7 +255,7 @@ export function WorkoutLogPage() {
                           min={0}
                           value={s.reps ?? ''}
                           onChange={(e) => updateSetField(exIdx, setIdx, 'reps', e.target.value)}
-                          placeholder="Reps"
+                          placeholder="Số lần lặp"
                           aria-label={`Số lần lặp hiệp ${s.setOrder}`}
                         />
                         <input
@@ -251,7 +264,7 @@ export function WorkoutLogPage() {
                           step="0.5"
                           value={s.weightKg ?? ''}
                           onChange={(e) => updateSetField(exIdx, setIdx, 'weightKg', e.target.value)}
-                          placeholder="Tạ kg (NULL)"
+                          placeholder="Mức tạ kg (để trống nếu chưa rõ)"
                           aria-label={`Mức tạ hiệp ${s.setOrder}`}
                         />
                       </div>
@@ -262,8 +275,8 @@ export function WorkoutLogPage() {
             </div>
 
             <div className="panel-foot-actions">
-              <button type="button" className="btn-pill btn-coral btn-sm" onClick={handleSaveDetailed}>
-                <Plus size={15} /> LƯU NHẬT KÝ BUỔI TẬP
+              <button type="button" className="btn-pill btn-forest btn-sm" onClick={handleSaveDetailed}>
+                <Plus size={15} /> Lưu nhật ký buổi tập
               </button>
               {notice && <span className="save-toast">{notice}</span>}
             </div>
@@ -281,14 +294,16 @@ export function WorkoutLogPage() {
               <div key={log.id} className="meal-log-row">
                 <div className="meal-log-info">
                   <b>
-                    {log.sessionName} ({log.date}){' '}
-                    <span className={`status-pill ${log.result === 'skipped' ? 'stopped' : 'active'}`}>
-                      {log.result}
+                    {log.sessionName} ({log.date})
+                    <span
+                      className={`status-pill ${log.result === 'skipped' ? 'stopped' : 'active'}`}
+                    >
+                      {STATUS_LABEL[log.result] || log.result}
                     </span>
                   </b>
                   <small>
                     Chế độ: {log.recordingMode === 'quick' ? 'Xác nhận nhanh' : `Chi tiết ${log.exercises.length} bài`}
-                    {log.note ? ` · ${log.note}` : ''}
+                    {log.note ? `, ${log.note}` : ''}
                   </small>
                 </div>
                 <button

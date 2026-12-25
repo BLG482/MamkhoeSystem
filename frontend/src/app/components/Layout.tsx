@@ -51,9 +51,9 @@ export function Layout() {
           <div className="header-left">
             <Link to="/" className="brand" aria-label="Mầm Khỏe — về trang chủ">
               <span className="brand-circle">
-                <Leaf size={17} strokeWidth={2.4} />
+                <Leaf size={16} strokeWidth={2.3} />
               </span>
-              <span className="brand-wordmark">MẦM KHỎE</span>
+              <span className="brand-wordmark">Mầm Khỏe</span>
             </Link>
 
             <nav className="desktop-nav" aria-label="Điều hướng chính">
@@ -69,12 +69,12 @@ export function Layout() {
                 {openMenu === 'recommend' && (
                   <div className="dropdown-panel" role="menu">
                     <Link to="/de-xuat/dinh-duong" role="menuitem">
-                      <b>Đề xuất thực đơn ngày</b>
-                      <small>UC-15 · LightGBM + kiểm tra toàn ngày</small>
+                      <b>Thực đơn theo ngày</b>
+                      <small>Ghép bữa theo nhu cầu năng lượng và kiểm tra ràng buộc toàn ngày</small>
                     </Link>
                     <Link to="/de-xuat/tap-luyen" role="menuitem">
-                      <b>Đề xuất lịch tập tuần</b>
-                      <small>UC-22 · Xếp hạng chương trình Boostcamp</small>
+                      <b>Lịch tập theo tuần</b>
+                      <small>Gợi ý lịch tập vừa sức theo dụng cụ và quỹ thời gian của bạn</small>
                     </Link>
                   </div>
                 )}
@@ -100,11 +100,11 @@ export function Layout() {
                   <div className="dropdown-panel" role="menu">
                     <Link to="/nhat-ky/an-uong" role="menuitem">
                       <b>Nhật ký ăn uống</b>
-                      <small>UC-30 · Ghi nhận theo/ngoài kế hoạch</small>
+                      <small>Ghi nhận bữa đã ăn theo kế hoạch hoặc món ăn thêm bên ngoài</small>
                     </Link>
                     <Link to="/nhat-ky/tap-luyen" role="menuitem">
                       <b>Nhật ký tập luyện</b>
-                      <small>UC-35 · Ghi buổi tập, bài & từng hiệp</small>
+                      <small>Xác nhận nhanh buổi tập hoặc ghi chi tiết từng hiệp và mức tạ</small>
                     </Link>
                   </div>
                 )}
@@ -127,7 +127,9 @@ export function Layout() {
               {user?.role === 'admin' && (
                 <NavLink
                   to="/quan-tri"
-                  className={({ isActive }) => (isActive ? 'nav-link active admin-nav-link' : 'nav-link admin-nav-link')}
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active admin-nav-link' : 'nav-link admin-nav-link'
+                  }
                 >
                   <Shield size={14} /> Quản trị
                 </NavLink>
@@ -157,17 +159,17 @@ export function Layout() {
               <div className="auth-actions">
                 <button
                   type="button"
-                  className="btn-pill btn-teal"
-                  onClick={() => setAuthMode('register')}
-                >
-                  ĐĂNG KÝ
-                </button>
-                <button
-                  type="button"
                   className="btn-pill btn-outline"
                   onClick={() => setAuthMode('login')}
                 >
-                  ĐĂNG NHẬP
+                  Đăng nhập
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill btn-forest"
+                  onClick={() => setAuthMode('register')}
+                >
+                  Đăng ký
                 </button>
               </div>
             )}
@@ -179,7 +181,7 @@ export function Layout() {
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(!mobileOpen)}
             >
-              {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
@@ -191,21 +193,11 @@ export function Layout() {
             <Link to="/ke-hoach">Kế hoạch của tôi</Link>
             <Link to="/nhat-ky/an-uong">Nhật ký ăn uống</Link>
             <Link to="/nhat-ky/tap-luyen">Nhật ký tập luyện</Link>
-            <Link to="/tien-do">Tiến độ & Số đo</Link>
-            <Link to="/ho-so">Hồ sơ & Mục tiêu</Link>
+            <Link to="/tien-do">Tiến độ và số đo</Link>
+            <Link to="/ho-so">Hồ sơ và mục tiêu</Link>
             {user?.role === 'admin' && <Link to="/quan-tri">Quản trị hệ thống</Link>}
             {!user ? (
               <div className="mobile-drawer-auth">
-                <button
-                  type="button"
-                  className="btn-pill btn-teal"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    setAuthMode('register');
-                  }}
-                >
-                  ĐĂNG KÝ
-                </button>
                 <button
                   type="button"
                   className="btn-pill btn-outline"
@@ -214,7 +206,17 @@ export function Layout() {
                     setAuthMode('login');
                   }}
                 >
-                  ĐĂNG NHẬP
+                  Đăng nhập
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill btn-forest"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setAuthMode('register');
+                  }}
+                >
+                  Đăng ký
                 </button>
               </div>
             ) : (
@@ -234,13 +236,13 @@ export function Layout() {
         <div className="footer-inner">
           <Link to="/" className="brand footer-brand">
             <span className="brand-circle light">
-              <Leaf size={16} strokeWidth={2.4} />
+              <Leaf size={15} strokeWidth={2.3} />
             </span>
-            <span className="brand-wordmark">MẦM KHỎE</span>
+            <span className="brand-wordmark">Mầm Khỏe</span>
           </Link>
 
           <div className="footer-links">
-            <Link to="/ho-so">Hồ sơ & Mục tiêu</Link>
+            <Link to="/ho-so">Hồ sơ và mục tiêu</Link>
             <Link to="/de-xuat/dinh-duong">Đề xuất dinh dưỡng</Link>
             <Link to="/de-xuat/tap-luyen">Đề xuất bài tập</Link>
             <Link to="/ke-hoach">Kế hoạch</Link>
@@ -248,9 +250,9 @@ export function Layout() {
           </div>
 
           <p className="footer-disclaimer">
-            Không chẩn đoán bệnh hay thay thế tư vấn chuyên môn. Bản đề xuất và việc áp dụng kế hoạch không tự tạo nhật ký đã ăn/đã tập.
+            Hệ thống hỗ trợ tham khảo cho người trưởng thành khỏe mạnh, không chẩn đoán bệnh hay thay thế tư vấn chuyên môn. Việc áp dụng kế hoạch không tự tạo nhật ký ăn uống hoặc tập luyện.
           </p>
-          <span className="footer-copy">© 2026 Mầm Khỏe · Hệ thống thông minh PTIT</span>
+          <span className="footer-copy">© 2026 Mầm Khỏe — Đồ án Phát triển Hệ thống Thông minh</span>
         </div>
       </footer>
 

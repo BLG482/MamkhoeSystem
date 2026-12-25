@@ -1,61 +1,59 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ClipboardCheck,
-  Dumbbell,
-  Layers,
-  Sparkles,
-  UserCheck,
-} from 'lucide-react';
-import {
-  getAppliedPlan,
-  readFoodLogs,
-  readProfile,
-} from '../../data/appStore';
+import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Dumbbell, Layers, Sparkles } from 'lucide-react';
+import { getActiveGoal, getAppliedPlan, readFoodLogs, readProfile } from '../../data/appStore';
+import { fetchSmartInsights, type SmartInsightsResponse } from '../../data/intelligenceApi';
 import { sampleReportNutritionPlan } from '../../data/nutritionEngine';
 import { boostcampPrograms } from '../../data/programs';
-import type { FoodLogRecord, PlanRecord, PlannedMeal, UserProfile } from '../../types';
+import type {
+  FoodLogRecord,
+  NutritionGoalType,
+  PlanRecord,
+  PlannedMeal,
+  UserProfile,
+} from '../../types';
 import { MealCard } from '../components/MealCard';
 import { MealDetailModal } from '../components/MealDetailModal';
 
 const steps = [
   {
     n: '01',
-    icon: <UserCheck size={20} />,
-    title: 'Hồ sơ & Mục tiêu tách biệt',
-    text: 'Lưu tuổi, giới tính công thức, số đo, mức hoạt động và xác nhận phạm vi sức khỏe; quản lý riêng mục tiêu dinh dưỡng & tập luyện.',
+    title: 'Thiết lập hồ sơ và mục tiêu riêng',
+    text: 'Nhập tuổi, chiều cao, cân nặng, mức vận động và xác nhận tình trạng sức khỏe. Mục tiêu ăn uống và tập luyện được quản lý tách biệt.',
   },
   {
     n: '02',
-    icon: <Sparkles size={20} />,
-    title: 'Bản xem trước LightGBM + Kiểm tra',
-    text: 'Mô hình chấm điểm ghép thực đơn ngày & xếp hạng chương trình Boostcamp theo 42 đặc trưng, kiểm tra ràng buộc trước khi hiển thị.',
+    title: 'Xem trước gợi ý phù hợp với thói quen',
+    text: 'Hệ thống cân đối năng lượng cả ngày, lọc lịch tập theo dụng cụ sẵn có và giải thích rõ vì sao đề xuất đó phù hợp với bạn.',
   },
   {
     n: '03',
-    icon: <ClipboardCheck size={20} />,
-    title: 'Áp dụng Snapshot & Ghi nhật ký',
-    text: 'Xác nhận áp dụng tạo bản chụp bất biến; nhật ký ăn uống và từng hiệp tập được ghi riêng, không tự suy từ kế hoạch.',
+    title: 'Áp dụng kế hoạch và ghi nhật ký thực tế',
+    text: 'Khi bạn xác nhận áp dụng, kế hoạch được lưu cố định để theo dõi. Bữa ăn và buổi tập thực tế luôn do bạn tự ghi nhận, không tự đánh dấu thay.',
   },
 ];
 
 const faqs = [
   [
-    'Vì sao Bản xem trước, Kế hoạch đã áp dụng và Nhật ký lại tách riêng?',
-    'Để tránh ghi đè lịch sử khi hồ sơ thay đổi và không coi việc bấm áp dụng kế hoạch là bằng chứng bạn đã ăn hoặc đã tập ngoài thực tế.',
+    'Vì sao bản xem trước, kế hoạch đang áp dụng và nhật ký lại tách riêng?',
+    'Để tránh ghi đè lịch sử khi hồ sơ thay đổi, đồng thời đảm bảo bạn chủ động theo dõi những gì mình thực sự đã ăn và đã tập mỗi ngày.',
   ],
   [
-    'Hệ thống xử lý thế nào khi món tự khai thiếu thông tin dinh dưỡng hoặc chưa có mức tạ?',
-    'Giá trị chưa xác định được lưu là NULL và cảnh báo rõ ràng (ví dụ cận dưới chất xơ đã xác minh), tuyệt đối không gán nhầm thành 0.',
+    'Hệ thống xử lý thế nào khi món ăn thiếu thông tin dinh dưỡng hoặc chưa ghi mức tạ?',
+    'Những mục chưa có số liệu sẽ được ghi là chưa có thông tin và hiển thị lưu ý rõ ràng, tuyệt đối không tự tính nhầm thành 0.',
+  ],
+  [
+    'Hệ thống có tự điều chỉnh gợi ý theo thói quen của tôi không?',
+    'Có. Khi bạn cập nhật cân nặng, nhật ký ăn uống, buổi tập và gửi nhận xét, các lần đề xuất sau sẽ tinh chỉnh nhẹ năng lượng và ưu tiên lựa chọn dễ duy trì hơn.',
   ],
   [
     'Phạm vi hỗ trợ của hệ thống gồm những đối tượng nào?',
-    'Hệ thống hướng tới người trưởng thành khỏe mạnh (≥ 18 tuổi). Không chẩn đoán bệnh, không thay thế tư vấn bác sĩ hoặc phác đồ điều trị.',
+    'Mầm Khỏe hướng tới người trưởng thành khỏe mạnh từ 18 tuổi trở lên. Hệ thống không chẩn đoán bệnh và không thay thế tư vấn bác sĩ hay chuyên gia dinh dưỡng.',
   ],
 ];
+
+const clampPct = (value: number, target: number) =>
+  target > 0 ? Math.min(100, Math.max(4, Math.round((value / target) * 100))) : 0;
 
 export function Home() {
   const [profile, setProfile] = useState<UserProfile>(() => readProfile());
@@ -67,6 +65,7 @@ export function Home() {
   );
   const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
+  const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -79,12 +78,25 @@ export function Home() {
     return () => window.removeEventListener('mamkhoe:store', sync);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const goal = (getActiveGoal('nutrition')?.goalType as NutritionGoalType) || 'lose';
+    fetchSmartInsights(goal).then((res) => {
+      if (active) setInsights(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [profile.updatedAt, foodLogs.length]);
+
   const today = new Date().toISOString().slice(0, 10);
   const activeNutritionData = appliedNutrition?.nutritionPlan;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
   const heroWorkoutProgram = appliedWorkout?.workoutPlan?.selectedProgram || boostcampPrograms[0];
 
-  const getMealLogStatus = (mealKey: string): { label: string; tone: 'default' | 'logged' | 'skipped' | 'preview' } => {
+  const getMealLogStatus = (
+    mealKey: string
+  ): { label: string; tone: 'default' | 'logged' | 'skipped' | 'preview' } => {
     if (!activeNutritionData) {
       return { label: 'Minh họa', tone: 'preview' };
     }
@@ -95,6 +107,8 @@ export function Home() {
       : { label: 'Đã ăn', tone: 'logged' };
   };
 
+  const activeWarnings = (insights?.warnings || []).slice(0, 2);
+
   return (
     <div className="home-page">
       <section className="hero-banner" aria-label="Hệ thống đề xuất thực đơn và lịch tập">
@@ -103,72 +117,146 @@ export function Home() {
 
         <div className="container hero-banner-inner">
           <div className="hero-banner-copy">
-            <span className="hero-pill-tag">HỆ THỐNG ĐỀ XUẤT THÔNG MINH · LIGHTGBM</span>
             <h1>
-              Thực đơn & lịch tập
+              Thực đơn và lịch tập
               <br />
               chuẩn theo hồ sơ bạn
             </h1>
             <p>
-              Kết hợp mô hình LightGBM cùng bộ kiểm tra ràng buộc toàn ngày & chương trình tập Boostcamp, tách bạch giữa bản xem trước, kế hoạch áp dụng và nhật ký thực tế.
+              Gợi ý bữa ăn cân đối dinh dưỡng và lịch tập phù hợp dụng cụ mỗi ngày, đồng thời lắng nghe thói quen để điều chỉnh sát với cơ thể bạn.
             </p>
             <div className="hero-cta-group">
-              <Link to="/de-xuat/dinh-duong" className="btn-pill btn-coral hero-cta-btn">
-                ĐỀ XUẤT THỰC ĐƠN NGÀY
+              <Link to="/de-xuat/dinh-duong" className="btn-pill btn-citrus">
+                Đề xuất thực đơn ngày
               </Link>
               <Link to="/de-xuat/tap-luyen" className="btn-pill btn-hero-ghost">
-                ĐỀ XUẤT LỊCH TẬP TUẦN
+                Đề xuất lịch tập tuần
               </Link>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="hero-status-bar">
-            <div className="hero-status-items">
-              <div>
-                <small>HỒ SƠ CÁ NHÂN</small>
-                <b>
-                  {profile.age} tuổi · {profile.heightCm} cm · {profile.weightKg} kg
-                </b>
-              </div>
-              <div>
-                <small>THỰC ĐƠN ĐANG ÁP DỤNG</small>
-                <b>
-                  {activeNutritionData
-                    ? `${activeNutritionData.totalKcal} kcal (${activeNutritionData.meals.length} bữa)`
-                    : 'Chưa áp dụng kế hoạch'}
-                </b>
-              </div>
-              <div>
-                <small>LỊCH TẬP ĐANG ÁP DỤNG</small>
-                <b>
-                  {appliedWorkout?.workoutPlan
-                    ? `${appliedWorkout.workoutPlan.selectedProgram.name}`
-                    : 'Chưa áp dụng lịch tập'}
-                </b>
-              </div>
-            </div>
-            <Link to={activeNutritionData || appliedWorkout ? '/ke-hoach' : '/ho-so'} className="btn-pill btn-teal">
-              {activeNutritionData || appliedWorkout ? 'MỞ KẾ HOẠCH' : 'THIẾT LẬP HỒ SƠ'}
+      <section className="hero-ledger-bar" aria-label="Trạng thái hồ sơ và kế hoạch hiện tại">
+        <div className="container hero-ledger-inner">
+          <div className="hero-ledger-cell">
+            <span>Hồ sơ hiện tại</span>
+            <b>
+              {profile.age} tuổi, {profile.heightCm} cm, {profile.weightKg} kg
+            </b>
+          </div>
+          <div className="hero-ledger-cell">
+            <span>Thực đơn đang áp dụng</span>
+            <b>
+              {activeNutritionData
+                ? `${activeNutritionData.totalKcal} kcal (${activeNutritionData.meals.length} bữa)`
+                : 'Chưa áp dụng kế hoạch'}
+            </b>
+          </div>
+          <div className="hero-ledger-cell">
+            <span>Lịch tập đang áp dụng</span>
+            <b>
+              {appliedWorkout?.workoutPlan
+                ? appliedWorkout.workoutPlan.selectedProgram.name
+                : 'Chưa áp dụng lịch tập'}
+            </b>
+          </div>
+          <div className="hero-ledger-action">
+            <Link
+              to={activeNutritionData || appliedWorkout ? '/ke-hoach' : '/ho-so'}
+              className="btn-pill btn-forest"
+            >
+              {activeNutritionData || appliedWorkout ? 'Mở kế hoạch' : 'Thiết lập hồ sơ'}
             </Link>
           </div>
         </div>
       </section>
 
+      {insights && (
+        <section className="container home-section insights-home-section">
+          <div className="section-head-row">
+            <div>
+              <h2>Gợi ý theo thói quen của bạn</h2>
+              <p className="section-lead">
+                Nhận định nhanh dựa trên hồ sơ, cân nặng và nhịp sinh hoạt 7 ngày gần đây của bạn.
+              </p>
+            </div>
+            <Link to="/tien-do" className="section-more-link">
+              Xem tiến độ và mô phỏng
+            </Link>
+          </div>
+
+          <div className="insights-band-grid">
+            <article className="persona-card">
+              <div className="persona-card-top">
+                <span className="persona-badge">
+                  <Compass size={14} /> Nhóm thói quen phù hợp
+                </span>
+                <span className="persona-bmi">BMI {insights.persona.bmi}</span>
+              </div>
+              <h3>{insights.persona.label}</h3>
+              <p>{insights.persona.summary}</p>
+              <div className="persona-strategy-box">
+                <Sparkles size={15} />
+                <span>{insights.persona.strategy}</span>
+              </div>
+              <div className="persona-stats-row">
+                <div>
+                  <span>Duy trì ăn uống</span>
+                  <b>{insights.adaptive.nutritionAdherencePct}%</b>
+                </div>
+                <div>
+                  <span>Duy trì tập luyện</span>
+                  <b>{insights.adaptive.workoutAdherencePct}%</b>
+                </div>
+                <div>
+                  <span>Nhóm tương đồng</span>
+                  <b>{insights.persona.peerAdherencePct}% đều đặn</b>
+                </div>
+              </div>
+            </article>
+
+            <div className="warning-stack">
+              {activeWarnings.map((w) => (
+                <article key={w.id} className={`smart-warning-card sev-${w.severity}`}>
+                  <div className="smart-warning-head">
+                    {w.severity === 'info' ? (
+                      <CheckCircle2 size={17} />
+                    ) : (
+                      <AlertTriangle size={17} />
+                    )}
+                    <h3>{w.title}</h3>
+                  </div>
+                  <p>{w.message}</p>
+                  <Link to={w.actionRoute} className="smart-warning-link">
+                    {w.actionLabel} →
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="container home-section">
         <div className="section-head-row">
           <div>
-            <span className="eyebrow-tag">
-              {activeNutritionData ? 'KẾ HOẠCH DINH DƯỠNG ĐANG ÁP DỤNG' : 'MINH HỌA ĐẦU RA THỰC ĐƠN NGÀY (MỤC 5.4.3)'}
-            </span>
             <h2>
-              {activeNutritionData ? 'Thực đơn hôm nay của bạn' : 'Thực đơn mẫu qua bộ kiểm tra toàn ngày'}
+              {activeNutritionData
+                ? 'Thực đơn hôm nay của bạn'
+                : 'Thực đơn mẫu cân đối cả ngày'}
             </h2>
+            <p className="section-lead">
+              {activeNutritionData
+                ? 'Bấm vào từng bữa để xem định lượng thành phần và đối chiếu với tổng dinh dưỡng ngày.'
+                : 'Minh họa cách phân bổ bữa ăn rõ ràng theo từng gram nguyên liệu. Bạn chưa áp dụng kế hoạch này.'}
+            </p>
           </div>
           <Link
             to={activeNutritionData ? '/nhat-ky/an-uong' : '/de-xuat/dinh-duong'}
             className="section-more-link"
           >
-            {activeNutritionData ? 'GHI NHẬT KÝ ĂN UỐNG' : 'ĐỀ XUẤT THỰC ĐƠN CỦA BẠN'} <ArrowRight size={14} />
+            {activeNutritionData ? 'Ghi nhật ký ăn uống' : 'Tạo thực đơn của bạn'}
           </Link>
         </div>
 
@@ -188,46 +276,73 @@ export function Home() {
 
           <article className="target-summary-card">
             <div className="target-summary-head">
-              <span className="food-tag">
-                {activeNutritionData ? 'KIỂM TRA TOÀN NGÀY' : 'BẢN MINH HỌA · CHƯA ÁP DỤNG'}
+              <span className="target-mode-label">
+                {activeNutritionData ? 'Đối chiếu toàn ngày' : 'Bản minh họa'}
               </span>
               <CheckCircle2 size={18} className="target-check-icon" />
             </div>
             <h3>Tổng dinh dưỡng ngày</h3>
             <div className="target-rows">
-              <div>
-                <span>Năng lượng</span>
-                <b>{displayPlan.totalKcal} kcal</b>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Năng lượng</span>
+                  <b>{displayPlan.totalKcal} kcal</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalKcal, displayPlan.targets.kcalMax)}%`,
+                    }}
+                  />
+                </div>
                 <small>
-                  Mục tiêu: {displayPlan.targets.kcalMin}–{displayPlan.targets.kcalMax}
+                  Khoảng mục tiêu: {displayPlan.targets.kcalMin}–{displayPlan.targets.kcalMax} kcal
                 </small>
               </div>
-              <div>
-                <span>Chất đạm</span>
-                <b>{displayPlan.totalProtein} g</b>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Chất đạm</span>
+                  <b>{displayPlan.totalProtein} g</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalProtein, displayPlan.targets.proteinMax)}%`,
+                    }}
+                  />
+                </div>
                 <small>
-                  Mục tiêu: {displayPlan.targets.proteinMin}–{displayPlan.targets.proteinMax} g
+                  Khoảng mục tiêu: {displayPlan.targets.proteinMin}–{displayPlan.targets.proteinMax} g
                 </small>
               </div>
-              <div>
-                <span>Tinh bột / Béo</span>
-                <b>
-                  {displayPlan.totalCarbs}g / {displayPlan.totalFat}g
-                </b>
-                <small>
-                  Natri: {displayPlan.totalSodiumMg} / {displayPlan.targets.sodiumMaxMg} mg
-                </small>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Muối (Natri)</span>
+                  <b>{displayPlan.totalSodiumMg} mg</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalSodiumMg, displayPlan.targets.sodiumMaxMg)}%`,
+                    }}
+                  />
+                </div>
+                <small>Giới hạn tối đa: {displayPlan.targets.sodiumMaxMg} mg</small>
               </div>
-              <div>
-                <span>Cận dưới chất xơ</span>
-                <b>{displayPlan.totalFiberVerifiedMinG} g</b>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Chất xơ đã xác minh</span>
+                  <b>{displayPlan.totalFiberVerifiedMinG} g</b>
+                </div>
                 <small>
-                  {displayPlan.allFiberKnown ? 'Đầy đủ dữ liệu' : 'Có phần chưa rõ (NULL)'}
+                  {displayPlan.allFiberKnown
+                    ? 'Đầy đủ thông tin'
+                    : 'Một số nguyên liệu chưa đủ thông tin xơ'}
                 </small>
               </div>
             </div>
-            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-teal btn-sm target-card-btn">
-              TẠO ĐỀ XUẤT MỚI
+            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-citrus btn-sm target-card-btn">
+              Tạo đề xuất mới
             </Link>
           </article>
         </div>
@@ -237,21 +352,20 @@ export function Home() {
         <div className="container">
           <div className="section-head-row">
             <div>
-              <span className="eyebrow-tag">KIẾN TRÚC NGHIỆP VỤ CHƯƠNG 3</span>
-              <h2>Quy trình tách bạch bản xem trước, kế hoạch & thực tế</h2>
+              <h2>Quy trình từ hồ sơ đến nhật ký thực tế</h2>
+              <p className="section-lead">
+                Ba bước đơn giản giúp kế hoạch luôn rõ ràng và dễ điều chỉnh theo nhịp sống thật của bạn.
+              </p>
             </div>
             <Link to="/ho-so" className="section-more-link">
-              CẬP NHẬT HỒ SƠ <ArrowRight size={14} />
+              Cập nhật hồ sơ
             </Link>
           </div>
 
-          <div className="steps-grid-3">
+          <div className="steps-rail">
             {steps.map((step) => (
-              <article key={step.n} className="step-card">
-                <div className="step-card-top">
-                  <span className="step-num">{step.n}</span>
-                  <span className="step-icon-badge">{step.icon}</span>
-                </div>
+              <article key={step.n} className="step-rail-item">
+                <span className="step-num">{step.n}</span>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </article>
@@ -263,54 +377,60 @@ export function Home() {
       <section className="container home-section">
         <div className="section-head-row">
           <div>
-            <span className="eyebrow-tag">
-              {appliedWorkout ? 'LỊCH TẬP ĐANG ÁP DỤNG' : 'MINH HỌA ĐẦU RA BÀI TẬP (MỤC 5.3 · BOOSTCAMP)'}
-            </span>
             <h2>
               {heroWorkoutProgram.name} ({heroWorkoutProgram.daysPerWeek} buổi/tuần)
             </h2>
+            <p className="section-lead">
+              {appliedWorkout
+                ? 'Lịch tập tuần bạn đang áp dụng trong kế hoạch chính thức.'
+                : 'Minh họa một lịch tập cân đối theo nhóm cơ và khớp hoàn toàn với dụng cụ sẵn có.'}
+            </p>
           </div>
           <Link to="/de-xuat/tap-luyen" className="section-more-link">
-            XẾP HẠNG CHƯƠNG TRÌNH <ArrowRight size={14} />
+            Chọn lịch tập của bạn
           </Link>
         </div>
 
-        <div className="workout-preview-meta">
+        <div className="workout-meta-strip">
           <span>
-            <Dumbbell size={14} /> {heroWorkoutProgram.equipment} · {heroWorkoutProgram.avgExercisesPerSession} bài/buổi
+            <Dumbbell size={15} /> {heroWorkoutProgram.equipment}
           </span>
           <span>
-            <Layers size={14} /> {heroWorkoutProgram.avgSetsPerSession} hiệp/buổi · ~{heroWorkoutProgram.estimatedMinutes} phút
+            <Layers size={15} /> {heroWorkoutProgram.avgExercisesPerSession} bài/buổi, trung bình{' '}
+            {heroWorkoutProgram.avgSetsPerSession} hiệp
           </span>
-          <span>Độ tinh khiết dụng cụ: {heroWorkoutProgram.equipmentPurityPct}% · Bài đa khớp: {heroWorkoutProgram.compoundPct}%</span>
+          <span>Thời lượng dự kiến: khoảng {heroWorkoutProgram.estimatedMinutes} phút/buổi</span>
+          <span>Độ khớp dụng cụ: {heroWorkoutProgram.equipmentPurityPct}%</span>
         </div>
 
         <div className="steps-grid-3">
           {heroWorkoutProgram.sessions.slice(0, 3).map((session, idx) => {
             const coverImg =
               session.image ||
-              ['/images/workout-push.svg', '/images/workout-pull.svg', '/images/workout-legs.svg'][idx % 3];
+              ['/images/workout-push.svg', '/images/workout-pull.svg', '/images/workout-legs.svg'][
+                idx % 3
+              ];
             return (
-            <article key={session.sessionKey} className="step-card session-preview-card">
-              <div className="session-card-cover">
-                <img src={coverImg} alt={session.name} loading="lazy" />
-              </div>
-              <div className="step-card-top">
-                <span className="food-tag">{session.dayLabel}</span>
-                <span className="food-time">~{session.estimatedDurationMinutes} phút</span>
-              </div>
-              <h3>{session.name}</h3>
-              <ul className="session-ex-list">
-                {session.exercises.map((ex) => (
-                  <li key={ex.exerciseKey}>
-                    <span>{ex.name}</span>
-                    <b>
-                      {ex.sets} × {ex.repsText}
-                    </b>
-                  </li>
-                ))}
-              </ul>
-            </article>
+              <article key={session.sessionKey} className="session-preview-card">
+                <div className="session-card-cover">
+                  <img src={coverImg} alt={session.name} loading="lazy" />
+                </div>
+                <div className="session-card-meta">
+                  <span className="food-tag">{session.dayLabel}</span>
+                  <span className="food-time">~{session.estimatedDurationMinutes} phút</span>
+                </div>
+                <h3>{session.name}</h3>
+                <ul className="session-ex-list">
+                  {session.exercises.map((ex) => (
+                    <li key={ex.exerciseKey}>
+                      <span>{ex.name}</span>
+                      <b>
+                        {ex.sets} × {ex.repsText}
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              </article>
             );
           })}
         </div>
@@ -319,10 +439,9 @@ export function Home() {
       <section className="container faq-block">
         <div className="faq-grid">
           <div className="faq-left">
-            <span className="eyebrow-tag">NGUYÊN TẮC HỆ THỐNG</span>
-            <h2>Lưu ý về dữ liệu và phạm vi hỗ trợ</h2>
+            <h2>Câu hỏi thường gặp</h2>
             <p>
-              Thiết kế tuân thủ chặt chẽ các ràng buộc toàn vẹn từ cơ sở dữ liệu 17 bảng và quy trình kiểm chứng của hai bộ xử lý thông minh.
+              Những nguyên tắc giúp gợi ý dinh dưỡng và lịch tập luôn minh bạch, an toàn và sát với thói quen hằng ngày.
             </p>
           </div>
 
@@ -342,15 +461,16 @@ export function Home() {
 
       <section className="cta-band">
         <div className="container cta-band-inner">
-          <span className="hero-pill-tag">SẴN SÀNG THỬ NGHIỆM</span>
           <h2>Bắt đầu từ hồ sơ cá nhân của bạn</h2>
-          <p>Thiết lập thông số cơ thể, mục tiêu dinh dưỡng – tập luyện và nhận bản xem trước được kiểm tra ràng buộc.</p>
+          <p>
+            Thiết lập thông số cơ thể, mục tiêu dinh dưỡng và tập luyện để nhận kế hoạch phù hợp ngay hôm nay.
+          </p>
           <div className="cta-band-actions">
-            <Link to="/ho-so" className="btn-pill btn-coral">
-              THIẾT LẬP HỒ SƠ & MỤC TIÊU
+            <Link to="/ho-so" className="btn-pill btn-citrus">
+              Thiết lập hồ sơ và mục tiêu
             </Link>
             <Link to="/ke-hoach" className="btn-pill btn-hero-ghost">
-              XEM KẾ HOẠCH CỦA TÔI
+              Xem kế hoạch của tôi
             </Link>
           </div>
         </div>
