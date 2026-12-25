@@ -470,3 +470,223 @@
 .mk-form .request-grid + .mk-option {
   margin-top: 20px;
 }
+.mk-v3-banner {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 14px;
+}
+.mk-v3-banner strong {
+  display: block;
+  color: var(--teal-dark);
+  font-size: 0.9rem;
+}
+.mk-v3-banner small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.mk-ai-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin-top: 12px;
+}
+.mk-ai-stat {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.mk-ai-stat small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-bottom: 4px;
+}
+.mk-retrain-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 14px 0;
+}
+.mk-retrain-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mk-retrain-controls input[type='number'] {
+  width: 130px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mk-retrain-controls label.checkbox-row {
+  flex-direction: row;
+  align-items: center;
+  padding-bottom: 8px;
+}
+.mk-ex-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mk-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 0.82rem;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.mk-swap:hover {
+  border-color: var(--teal);
+  background: var(--paper);
+}
+.wr-swap-dialog {
+  width: 520px;
+}
+.wr-swap-body {
+  padding: 24px;
+}
+.wr-swap-sub {
+  margin: -8px 0 14px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.wr-swap-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.wr-swap-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--teal);
+  padding: 14px 0;
+}
+@keyframes mk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.wr-swap-loading .spin {
+  animation: mk-spin 0.9s linear infinite;
+}
+.wr-swap-error {
+  color: #9a3617;
+  font-size: 0.86rem;
+}
+.wr-swap-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.wr-swap-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.wr-swap-info {
+  min-width: 0;
+}
+.wr-swap-info strong {
+  display: block;
+  font-size: 0.94rem;
+  margin-top: 4px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.wr-swap-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.wr-swap-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wr-swap-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.wr-swap-badge.top {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+.wr-swap-tag {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.wr-swap-item .btn-pill {
+  width: auto;
+  margin-top: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.wr-swap-foot {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .mk-swap {
+    padding: 4px 8px;
+    font-size: 0.77rem;
+  }
+  .mk-swap svg {
+    display: none;
+  }
+  .wr-swap-body {
+    padding: 18px;
+  }
+  .wr-swap-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wr-swap-item .btn-pill {
+    width: 100%;
+  }
+}

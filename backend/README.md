@@ -27,7 +27,7 @@ if (!(Test-Path .venv)) { python -m venv .venv }
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Trong backend/.env, kiểm tra MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE và WORKOUT_USER_SECRET. Đặt WORKOUT_AI_ROOT trỏ tới thư mục tin cậy chứa src, models/v1, config và Data của Workout AI. Dịch vụ nạp mã Python từ thư mục đó khi khởi động. WORKOUT_AI_URL mặc định trong .env.example là http://127.0.0.1:8001/recommend.
+Trong backend/.env, kiểm tra MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE và WORKOUT_USER_SECRET. Đặt `WORKOUT_AI_ROOT=E:/workout-AI`, `WORKOUT_MODEL_DIR=models/v3_feedback` và `WORKOUT_DECAY_RATE=0.5`. Dịch vụ nạp mô hình LightGBM **V3 Feedback (`v3.0-feedback`, 32 đặc trưng)** từ thư mục đó khi khởi động. `WORKOUT_AI_URL` mặc định trong `.env.example` là `http://127.0.0.1:8001/recommend`.
 
 Mở hai cửa sổ PowerShell tại backend và chạy mỗi lệnh trong một cửa sổ. Giữ dịch vụ AI trên loopback vì xác thực người dùng nằm ở cổng 8000.
 
@@ -36,10 +36,10 @@ Mở hai cửa sổ PowerShell tại backend và chạy mỗi lệnh trong một
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- [Kiểm tra model](http://127.0.0.1:8001/health) trả phiên bản model và số bài tập. Có thể thử JSON tuần ở [mục 3](docs/health-ai.md) tại [Swagger Workout AI](http://127.0.0.1:8001/docs) khi chưa có MySQL.
-- [Swagger backend](http://127.0.0.1:8000/docs) dùng phiên đăng nhập. Lưu hồ sơ, số đo, mục tiêu workout và hồ sơ tập trước khi POST /api/recommendations/workout.
-- Lịch trả về có sessions, ngày nghỉ trong validation_snapshot.rest_dates và chi tiết từng bài tại detail_snapshot. Thời lượng là ước tính theo mẫu. Model được huấn luyện bằng dữ liệu mô phỏng.
-- Chạy `.\.venv\Scripts\python.exe -m pytest -q tests/test_weekly.py` để thử HTTP thật trên cổng tạm và kiểm tra ghi SQLite. Bộ test này sẽ bỏ qua nếu chưa có file model.
+- [Kiểm tra model V3](http://127.0.0.1:8001/health) trả phiên bản model (`v3.0-feedback` hoặc bản live sau retrain), số đặc trưng (`32`), cờ học lịch sử phản hồi và trạng thái zero-shot catalog. [Báo cáo 3 tiêu chí](http://127.0.0.1:8001/metrics) trả toàn bộ chỉ số AI vs Rule, 4 kịch bản Drift, Feedback Loop và lịch sử retrain trực tiếp.
+- [Swagger backend](http://127.0.0.1:8000/docs) dùng phiên đăng nhập. Khi người dùng đã đánh giá bài tập (`exercise_feedback`), backend tự động nạp lịch sử đó (ẩn danh bằng HMAC, kèm Time-Decay) truyền sang `workout_service` để buổi tập mới thích nghi ngay.
+- Tài khoản Quản trị viên (`admin@mamkhoe.vn` / `Admin@123`) có thể mở `/quan-tri` → tab **AI V3 & 3 Tiêu chí** để xem số liệu 3 tiêu chí, tải lại catalog zero-shot (`POST /api/admin/ai/reload`), hoặc kích hoạt **Retrain từ phản hồi thật trong MySQL** (`POST /api/admin/ai/retrain`, chỉ lấy user bật `training_consent = 1`, tự kiểm chứng Cold-start Retention trước khi nạp nóng) và khôi phục về `v3.0-feedback` (`POST /api/admin/ai/rollback`).
+- Chạy `.\.venv\Scripts\python.exe -m pytest -q tests/test_weekly.py` để kiểm thử HTTP thật gồm cả vòng lặp thích nghi phản hồi và retrain. Bộ test này sẽ bỏ qua nếu chưa có file model V3.
 
 ## 3. Kiểm tra đầu vào AI
 

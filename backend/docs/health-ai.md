@@ -66,6 +66,8 @@ Tiền tố /api. Dùng Bearer session. Lấy account_id từ phiên cho mọi t
 | PUT /feedback/meals/{planned_meal_id} | {"rating":4,"portion_rating":"enough","would_repeat":true} |
 | PUT /feedback/exercises/{planned_exercise_id} | {"outcome":"completed","rating":3,"difficulty":4,"fatigue":3,"would_repeat":false} |
 | POST /events | client_event_key và request_id dạng UUID, plan_id bắt buộc, event_type (displayed, rejected, regenerated), occurred_at ISO 8601 có múi giờ, event_data dạng {"position":1} |
+| GET /admin/ai/status | Chỉ admin: trạng thái model V3 đang chạy, chỉ số 3 tiêu chí, số lượng phản hồi đã đồng ý huấn luyện từ MySQL và lịch sử retrain |
+| POST /admin/ai/retrain, /reload, /rollback | Chỉ admin: huấn luyện lại model V3 (`v3.0-feedback`) từ phản hồi có đồng ý, tải lại danh mục bài tập zero-shot hoặc quay lại `models/v3_feedback` |
 
 GET hồ sơ chưa tạo trả 404, danh sách rỗng trả 200. PUT trả 200 kèm bản đã lưu. POST sự kiện mới trả 201 và event_id. Trùng khóa cùng nội dung trả lại ID cũ, khác nội dung trả 409. Lỗi nghiệp vụ trả detail dạng chuỗi, lỗi validation trả danh sách theo FastAPI. Thiếu phiên trả 401, tài nguyên ngoài tài khoản trả 404, sai dữ liệu trả 422.
 
@@ -77,10 +79,10 @@ Ví dụ POST /api/recommendations/nutrition sau khi lưu /nutrition/profile và
 {"target_date":"2026-12-23","healthy_adult_confirmed":true,"pregnant_or_breastfeeding":false,"eating_disorder_or_unexplained_weight_change":false}
 ```
 
-Ví dụ POST /api/recommendations/workout sau khi lưu /workout/profile và /profile.
+Ví dụ POST /api/recommendations/workout sau khi lưu /workout/profile và /profile (`fatigue` tùy chọn 1–5, mặc định 3).
 
 ```json
-{"period_start":"2026-12-23","week_index":1}
+{"period_start":"2026-12-23","week_index":1,"fatigue":3}
 ```
 
 client_request_key là UUID tùy chọn. Khi bỏ qua, server tự cấp khóa cho từng lần gọi. Dùng cùng khóa và body để nhận kết quả đã lưu. Khóa cũ trước khi nâng cấp trả 409 nếu không có body đối chiếu. Input bị từ chối trước khi gọi AI trả 422, không ghi yêu cầu. ID số đo và body của client nằm trong snapshot nội bộ, không gửi sang model.
@@ -122,7 +124,8 @@ Tính tuổi từ ngày sinh tại ngày bắt đầu. Cả hai AI giới hạn 
   },
   "context": {
     "request_id": "demo-session-1", "week_index": 1, "period_start": "2026-12-23",
-    "exclude_exercise_ids": [], "require_description": false
+    "exclude_exercise_ids": [], "require_description": false,
+    "fatigue": 3, "decay_rate": 0.5, "current_session_idx": 0, "user_logs": []
   }
 }
 ```

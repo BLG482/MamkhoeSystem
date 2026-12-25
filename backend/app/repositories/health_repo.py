@@ -10,6 +10,11 @@ ITEMS = {
     ExerciseFeedback: ("exercise", "planned_exercises i JOIN planned_sessions s "
                        "ON s.planned_session_id=i.planned_session_id", "s.plan_id"),
 }
+NEGATIVE_SKIP_REASONS = {
+    "Không thích bài này",
+    "Quá khó",
+    "Không thoải mái khi tập",
+}
 
 
 def utcnow():
@@ -126,3 +131,180 @@ def insert_event(cur, uid, key, request_id, plan_id, event_type, occurred_at, ev
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                 (uid, key, request_id, plan_id, event_type, occurred_at, json.dumps(event_data), item_code))
     return cur.lastrowid
+
+
+def _parse_json(value):
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _feedback_row_to_v3_log(row: dict, user_id: str, session_idx: int) -> dict | None:
+    snap = _parse_json(row.get("detail_snapshot"))
+    body_group = snap.get("body_group")
+    body_part = snap.get("body_part")
+    equipment = snap.get("equipment")
+    exercise_type = snap.get("exercise_type")
+    ex_id = row.get("source_exercise_ref")
+    if not all((ex_id, body_group, body_part, equipment, exercise_type)):
+        return None
+
+    outcome = row.get("outcome")
+    rating = row.get("rating")
+    fatigue = row.get("fatigue")
+    skip_reason = row.get("skip_reason")
+    would_repeat = row.get("would_repeat")
+    if would_repeat is not None:
+        would_repeat = bool(would_repeat)
+
+    completed = 1 if outcome == "completed" else 0
+    skipped = 1 if outcome == "skipped" else 0
+
+    if outcome == "skipped":
+        if skip_reason in NEGATIVE_SKIP_REASONS or would_repeat is False:
+            satisfaction = 1.0
+            post_fatigue = 4.0
+        else:
+            satisfaction = 3.0
+            post_fatigue = 3.0
+    else:
+        if rating is not None:
+            satisfaction = float(rating)
+        elif would_repeat is True:
+            satisfaction = 4.0
+        elif would_repeat is False:
+            satisfaction = 2.0
+        else:
+            satisfaction = 3.5
+        post_fatigue = float(fatigue) if fatigue is not None else 3.0
+
+    return {
+        "user_id": user_id,
+        "session_idx": session_idx,
+        "exercise_id": str(ex_id),
+        "body_group": str(body_group),
+        "body_part": str(body_part),
+        "equipment": str(equipment),
+        "exercise_type": str(exercise_type),
+        "completed": completed,
+        "skipped": skipped,
+        "post_fatigue": max(1.0, min(5.0, post_fatigue)),
+        "satisfaction": max(1.0, min(5.0, satisfaction)),
+    }
+
+
+def workout_feedback_logs(cur, uid: int, user_alias: str) -> tuple[list[dict], int]:
+    """Load strictly causal prior workout exercise feedback for one user (pseudonymous)."""
+    if cur is None:
+        return [], 0
+    cur.execute(
+        """
+        SELECT f.feedback_id, f.outcome, f.rating, f.fatigue, f.skip_reason, f.would_repeat,
+               s.session_key, e.source_exercise_ref, e.detail_snapshot
+        FROM exercise_feedback f
+        JOIN planned_exercises e ON e.planned_exercise_id = f.planned_exercise_id
+        JOIN planned_sessions s ON s.planned_session_id = e.planned_session_id
+        JOIN plans p ON p.plan_id = s.plan_id AND p.account_id = f.account_id
+        WHERE f.account_id = %s
+          AND p.domain = 'workout'
+          AND e.source_exercise_ref IS NOT NULL
+          AND f.outcome IS NOT NULL
+        ORDER BY s.scheduled_date ASC, p.plan_id ASC, s.session_order ASC,
+                 f.updated_at ASC, f.feedback_id ASC
+        """,
+        (uid,),
+    )
+    rows = cur.fetchall()
+    session_order: dict[str, int] = {}
+    logs: list[dict] = []
+    for row in rows:
+        skey = row["session_key"]
+        if skey not in session_order:
+            session_order[skey] = len(session_order)
+        item = _feedback_row_to_v3_log(row, user_alias, session_order[skey])
+        if item is not None:
+            logs.append(item)
+    return logs, len(session_order)
+
+
+def consented_retrain_feedback(cur) -> list[dict]:
+    """Extract anonymized, consented workout feedback rows for closed-loop retraining.
+
+    Never reads email, display_name, or free-text comments.
+    """
+    cur.execute(
+        """
+        SELECT f.feedback_id, f.account_id, f.outcome, f.rating, f.fatigue, f.skip_reason,
+               f.would_repeat, p.plan_id, s.session_key,
+               e.source_exercise_ref, e.detail_snapshot, r.input_snapshot
+        FROM exercise_feedback f
+        JOIN user_profiles u ON u.account_id = f.account_id
+        JOIN planned_exercises e ON e.planned_exercise_id = f.planned_exercise_id
+        JOIN planned_sessions s ON s.planned_session_id = e.planned_session_id
+        JOIN plans p ON p.plan_id = s.plan_id AND p.account_id = f.account_id
+        JOIN recommendation_requests r ON r.request_id = p.request_id AND r.account_id = f.account_id
+        WHERE u.training_consent = 1
+          AND u.consent_updated_at IS NOT NULL
+          AND f.updated_at >= u.consent_updated_at
+          AND p.domain = 'workout'
+          AND p.applied_at IS NOT NULL
+          AND f.updated_at >= p.applied_at
+          AND e.source_exercise_ref IS NOT NULL
+          AND f.outcome IS NOT NULL
+        ORDER BY f.account_id ASC, s.scheduled_date ASC, p.plan_id ASC,
+                 s.session_order ASC, f.updated_at ASC, f.feedback_id ASC
+        """
+    )
+    rows = cur.fetchall()
+    user_sessions: dict[str, dict[str, int]] = {}
+    items: list[dict] = []
+    for row in rows:
+        req_snap = _parse_json(row.get("input_snapshot"))
+        ai_req = req_snap.get("ai") if isinstance(req_snap.get("ai"), dict) else {}
+        ai_profile = ai_req.get("profile") if isinstance(ai_req.get("profile"), dict) else None
+        ai_ctx = ai_req.get("context") if isinstance(ai_req.get("context"), dict) else {}
+        if not ai_profile or not ai_profile.get("user_id"):
+            continue
+        # Only include rows whose snapshot matches V3 profile shape (age, gender, goal, etc.).
+        if "age" not in ai_profile or "gender" not in ai_profile or "activity_level" not in ai_profile:
+            continue
+        user_id = str(ai_profile["user_id"])
+        sessions_map = user_sessions.setdefault(user_id, {})
+        skey = row["session_key"]
+        if skey not in sessions_map:
+            sessions_map[skey] = len(sessions_map)
+        base = _feedback_row_to_v3_log(row, user_id, sessions_map[skey])
+        if base is None:
+            continue
+        base["plan_id"] = int(row["plan_id"])
+        base["context_fatigue"] = int(ai_ctx.get("fatigue", 3))
+        base["profile"] = ai_profile
+        items.append(base)
+    return items
+
+
+def feedback_consent_summary(cur) -> dict:
+    """Summarize total and consent-eligible workout feedback rows for the Admin AI dashboard."""
+    cur.execute(
+        """
+        SELECT COUNT(*) AS total_rows
+        FROM exercise_feedback f
+        JOIN planned_exercises e ON e.planned_exercise_id = f.planned_exercise_id
+        JOIN planned_sessions s ON s.planned_session_id = e.planned_session_id
+        JOIN plans p ON p.plan_id = s.plan_id AND p.account_id = f.account_id
+        WHERE p.domain = 'workout' AND f.outcome IS NOT NULL
+        """
+    )
+    total_rows = int((cur.fetchone() or {}).get("total_rows", 0))
+    eligible = consented_retrain_feedback(cur)
+    users = {item["user_id"] for item in eligible}
+    sessions = {(item["user_id"], item["session_idx"]) for item in eligible}
+    return {
+        "total_workout_feedback_rows": total_rows,
+        "consented_eligible_rows": len(eligible),
+        "consented_users": len(users),
+        "consented_sessions": len(sessions),
+    }

@@ -1,7 +1,8 @@
 import { ExerciseRatingDialog, type Exercise } from './ExerciseRatingDialog';
+import { ExerciseSwapDialog } from './ExerciseSwapDialog';
 import type { ExerciseRating } from '../../api/health';
 import { useEffect, useState } from 'react';
-import { CalendarDays, Dumbbell, Check, Star, ChevronDown } from 'lucide-react';
+import { CalendarDays, Dumbbell, Check, Star, ChevronDown, RefreshCw } from 'lucide-react';
 import {
   api,
   getWeek,
@@ -167,9 +168,11 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
   const [confirm, setConfirm] = useState(false);
   const current = days[day].workout;
   const [editing, setEditing] = useState<Exercise>();
+  const [swapping, setSwapping] = useState<Exercise>();
   const [ratings, setRatings] = useState<Record<number, ExerciseRating>>({});
   const [notice, setNotice] = useState('');
   const applied = plan.status === 'applied';
+  const canSwap = plan.status === 'preview' || plan.status === 'applied';
   async function change() {
     setPending(true);
     setError('');
@@ -196,6 +199,21 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
         </h2>
         <span>{status[plan.status]}</span>
       </header>
+      {plan.validation_snapshot?.model_version && (
+        <div className="mk-v3-banner">
+          <strong>
+            Workout AI {plan.validation_snapshot.model_version}
+            {plan.validation_snapshot.adaptation_mode === 'personalized_with_feedback'
+              ? ` · Đã cá nhân hóa từ ${plan.validation_snapshot.feedback_history_sessions ?? 0} buổi phản hồi (${plan.validation_snapshot.feedback_history_rows ?? 0} lượt đánh giá)`
+              : ' · Chế độ người mới (Cold-start)'}
+          </strong>
+          <small>
+            {plan.validation_snapshot.adaptation_mode === 'personalized_with_feedback'
+              ? `Áp dụng Time-Decay (${plan.validation_snapshot.decay_rate ?? 0.5}) để ưu tiên phản hồi gần nhất và thích ứng khi sở thích thay đổi.`
+              : 'Áp dụng lịch và đánh giá từng bài sau khi tập để AI tự học sở thích và tối ưu các tuần kế tiếp.'}
+          </small>
+        </div>
+      )}
       <div className="mk-days">
         {days.map(({ date, workout }, i) => (
           <button
@@ -224,6 +242,9 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
           {current.exercises.map((ex, i) => {
             const feedback = ratings[ex.planned_exercise_id] ?? ex.feedback;
             const equipment = ex.detail_snapshot?.equipment;
+            const equipmentLabel =
+              ex.detail_snapshot?.equipment_vi || (equipment ? gear[equipment] || equipment : '');
+            const partLabel = ex.detail_snapshot?.body_part_vi;
             const reps = ex.reps_min === ex.reps_max ? ex.reps_min : ex.reps_min + '–' + ex.reps_max;
             return (
               <div className="mk-exercise" key={ex.planned_exercise_id}>
@@ -233,28 +254,44 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
                   <p>
                     {ex.sets} hiệp ×{' '}
                     {ex.prescription_type === 'duration' ? ex.duration_seconds + ' giây' : reps + ' lần'}{' '}
-                    {equipment && equipment !== 'Body Only' && ' · ' + (gear[equipment] || equipment)}
+                    {partLabel && ' · ' + partLabel}
+                    {equipment && equipment !== 'Body Only' && ' · ' + equipmentLabel}
                     {' · Nghỉ '}
                     {ex.rest_seconds} giây
                   </p>
                 </div>
-                {applied && (
-                  <button
-                    className="mk-rate"
-                    type="button"
-                    data-rated={!!feedback}
-                    aria-label={(feedback ? 'Sửa đánh giá ' : 'Đánh giá ') + ex.exercise_name}
-                    onClick={() => setEditing({ ...ex, feedback })}
-                  >
-                    {feedback ? <Check size={15} /> : <Star size={15} />}
-                    {feedback
-                      ? feedback.outcome === 'skipped'
-                        ? 'Đã bỏ qua'
-                        : feedback.rating
-                          ? feedback.rating + ' / 5'
-                          : 'Đã lưu'
-                      : 'Đánh giá'}
-                  </button>
+                {(canSwap || applied) && (
+                  <div className="mk-ex-actions">
+                    {canSwap && (
+                      <button
+                        className="mk-swap"
+                        type="button"
+                        aria-label={'Đổi bài ' + ex.exercise_name}
+                        onClick={() => setSwapping({ ...ex, feedback })}
+                      >
+                        <RefreshCw size={14} />
+                        Đổi bài
+                      </button>
+                    )}
+                    {applied && (
+                      <button
+                        className="mk-rate"
+                        type="button"
+                        data-rated={!!feedback}
+                        aria-label={(feedback ? 'Sửa đánh giá ' : 'Đánh giá ') + ex.exercise_name}
+                        onClick={() => setEditing({ ...ex, feedback })}
+                      >
+                        {feedback ? <Check size={15} /> : <Star size={15} />}
+                        {feedback
+                          ? feedback.outcome === 'skipped'
+                            ? 'Đã bỏ qua'
+                            : feedback.rating
+                              ? feedback.rating + ' / 5'
+                              : 'Đã lưu'
+                          : 'Đánh giá'}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             );
@@ -271,6 +308,25 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
             setRatings((old) => ({ ...old, [editing.planned_exercise_id]: value }));
             setNotice('Đã lưu đánh giá cho ' + editing.exercise_name + '.');
             setEditing(undefined);
+          }}
+        />
+      )}
+      {swapping && (
+        <ExerciseSwapDialog
+          plan={plan}
+          exercise={swapping}
+          gearMap={gear}
+          hasFeedback={!!(ratings[swapping.planned_exercise_id] ?? swapping.feedback)}
+          close={() => setSwapping(undefined)}
+          swapped={(updatedPlan, fromName, toName) => {
+            setRatings((old) => {
+              const next = { ...old };
+              delete next[swapping.planned_exercise_id];
+              return next;
+            });
+            setSwapping(undefined);
+            setNotice(`Đã đổi bài ${fromName} → ${toName}.`);
+            onChange(updatedPlan);
           }}
         />
       )}
@@ -385,7 +441,16 @@ export function SavedWeeks({ tab }: { tab: 'applied' | 'history' | 'preview' }) 
           </select>
         </label>
       )}
-      <WeekView key={plan.plan_id} plan={plan} onChange={() => setRefresh((v) => v + 1)} />
+      <WeekView
+        key={plan.plan_id}
+        plan={plan}
+        onChange={(next) => {
+          setPlan(next);
+          if ((tab === 'applied' && next.status !== 'applied') || (tab === 'preview' && next.status !== 'preview')) {
+            setRefresh((v) => v + 1);
+          }
+        }}
+      />
     </>
   );
 }

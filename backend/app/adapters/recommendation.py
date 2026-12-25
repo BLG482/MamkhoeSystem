@@ -90,7 +90,22 @@ def nutrition(profile, values, goal, saved, preferences, req):
     return {"profile": result, **prefs.model_dump()}
 
 
-def workout(profile, values, goal, saved, uid, secret, request_id, week_index, period_start):
+def workout(
+    profile,
+    values,
+    goal,
+    saved,
+    uid,
+    secret,
+    request_id,
+    week_index,
+    period_start,
+    *,
+    fatigue: int = 3,
+    user_logs: list[dict] | None = None,
+    current_session_idx: int = 0,
+    decay_rate: float = 0.5,
+):
     if not saved:
         invalid("workout/profile")
     target = WORKOUT_GOALS.get((goal or {}).get("goal_type"))
@@ -109,6 +124,15 @@ def workout(profile, values, goal, saved, uid, secret, request_id, week_index, p
     result = {k: values[k] for k in ("age", "height_cm", "weight_kg")}
     result.update(settings, user_id=alias, goal=target, gender=profile["sex_for_equation"],
                   activity_level=ACTIVITY[profile["activity_level"]])
-    context = dict(request_id=request_id, week_index=week_index, period_start=period_start.isoformat(),
-                   exclude_exercise_ids=[], require_description=False)
+    context = dict(
+        request_id=request_id,
+        week_index=week_index,
+        period_start=period_start.isoformat(),
+        exclude_exercise_ids=[],
+        require_description=False,
+        fatigue=fatigue,
+        decay_rate=decay_rate,
+        current_session_idx=current_session_idx,
+        user_logs=list(user_logs or []),
+    )
     return {"profile": result, "context": context}

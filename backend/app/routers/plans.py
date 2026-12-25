@@ -6,6 +6,7 @@ from app.schemas.recommendation import (
     NutritionRecommendRequest,
     PlanActionRequest,
     PlanFeedbackRequest,
+    SwapExerciseRequest,
     WorkoutRecommendRequest,
 )
 from app.services import recommendation_service
@@ -60,3 +61,26 @@ def upsert_feedback(
     plan_id: int, req: PlanFeedbackRequest, current_user: dict = Depends(get_current_user)
 ):
     return recommendation_service.upsert_feedback(current_user["account_id"], plan_id, req)
+
+
+@router.get("/plans/{plan_id}/exercises/{planned_exercise_id}/swap-options")
+def get_exercise_swap_options(
+    plan_id: int,
+    planned_exercise_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    return recommendation_service.get_swap_options(
+        current_user["account_id"], plan_id, planned_exercise_id
+    )
+
+
+@router.post("/plans/{plan_id}/exercises/{planned_exercise_id}/swap")
+def swap_planned_exercise(
+    plan_id: int,
+    planned_exercise_id: int,
+    req: SwapExerciseRequest = SwapExerciseRequest(),
+    current_user: dict = Depends(get_current_user),
+):
+    return recommendation_service.swap_planned_exercise(
+        current_user["account_id"], plan_id, planned_exercise_id, req
+    )

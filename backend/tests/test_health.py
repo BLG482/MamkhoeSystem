@@ -145,3 +145,68 @@ def test_event_retry(api):
     assert client.post("/api/events", json=body).status_code == 409
     user["account_id"] = 2
     assert client.post("/api/events", json=body).status_code == 404
+
+
+def test_workout_feedback_logs_and_consent_privacy():
+    import json
+    from app.repositories import health_repo
+
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE user_profiles(account_id PRIMARY KEY, training_consent, consent_updated_at);
+        CREATE TABLE recommendation_requests(request_id PRIMARY KEY, account_id, input_snapshot);
+        CREATE TABLE plans(plan_id PRIMARY KEY, account_id, request_id, domain, applied_at);
+        CREATE TABLE planned_sessions(planned_session_id PRIMARY KEY, plan_id, session_key, scheduled_date, session_order);
+        CREATE TABLE planned_exercises(planned_exercise_id PRIMARY KEY, planned_session_id, source_exercise_ref, detail_snapshot);
+        CREATE TABLE exercise_feedback(feedback_id INTEGER PRIMARY KEY, account_id, planned_exercise_id,
+            outcome, rating, fatigue, skip_reason, would_repeat, comment, created_at, updated_at);
+    """)
+    db.row_factory = lambda cur, values: dict(zip((c[0] for c in cur.description), values))
+    cur = db.cursor(Cursor)
+
+    snap_req = json.dumps({
+        "ai": {
+            "profile": {
+                "user_id": "alias_u1", "age": 25, "gender": "male", "height_cm": 175, "weight_kg": 70,
+                "goal": "muscle_gain", "activity_level": "moderate", "experience_level": "Beginner",
+                "days_per_week": 3, "minutes_per_session": 45, "available_equipment": ["Dumbbell"],
+                "preferred_equipment": [], "preferred_body_groups": [], "injuries": [],
+            },
+            "context": {"fatigue": 2},
+        }
+    })
+    ex_snap = json.dumps({"body_group": "Chest", "body_part": "Chest", "equipment": "Body Only", "exercise_type": "Strength"})
+    db.execute("INSERT INTO user_profiles VALUES(1, 1, '2026-01-01 00:00:00')")
+    db.execute("INSERT INTO recommendation_requests VALUES('r1', 1, ?)", (snap_req,))
+    db.execute("INSERT INTO plans VALUES(10, 1, 'r1', 'workout', '2026-01-01 01:00:00')")
+    db.execute("INSERT INTO planned_sessions VALUES(100, 10, 's1', '2026-01-02', 1)")
+    db.execute("INSERT INTO planned_exercises VALUES(1000, 100, 'megagym_000962', ?)", (ex_snap,))
+    db.execute("INSERT INTO planned_exercises VALUES(1001, 100, 'megagym_000976', ?)", (ex_snap,))
+    db.execute(
+        "INSERT INTO exercise_feedback VALUES(1, 1, 1000, 'skipped', NULL, NULL, 'Không thích bài này', 0, 'private note', '2026-01-02 10:00:00', '2026-01-02 10:00:00')"
+    )
+    db.execute(
+        "INSERT INTO exercise_feedback VALUES(2, 1, 1001, 'completed', 5, 2, NULL, 1, 'great', '2026-01-02 10:05:00', '2026-01-02 10:05:00')"
+    )
+
+    logs, next_idx = health_repo.workout_feedback_logs(cur, 1, "alias_u1")
+    assert next_idx == 1
+    assert len(logs) == 2
+    assert logs[0]["skipped"] == 1 and logs[0]["satisfaction"] == 1.0
+    assert logs[1]["completed"] == 1 and logs[1]["satisfaction"] == 5.0
+    assert all("comment" not in item for item in logs)
+
+    eligible = health_repo.consented_retrain_feedback(cur)
+    assert len(eligible) == 2
+    summary = health_repo.feedback_consent_summary(cur)
+    assert summary == {
+        "total_workout_feedback_rows": 2,
+        "consented_eligible_rows": 2,
+        "consented_users": 1,
+        "consented_sessions": 1,
+    }
+
+    # Withdrawing consent immediately excludes rows from retrain export.
+    db.execute("UPDATE user_profiles SET training_consent=0 WHERE account_id=1")
+    assert health_repo.consented_retrain_feedback(cur) == []
+    db.close()
