@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { Layout } from './components/Layout';
 import { Home } from './pages/Home';
 import { ProfileGoals } from './pages/ProfileGoals';
+import { NutritionDemo } from './pages/NutritionDemo';
 import { NutritionRecommend } from './pages/NutritionRecommend';
 import { WorkoutRecommend } from './pages/WorkoutRecommend';
 import { MyPlans } from './pages/MyPlans';
@@ -18,6 +19,7 @@ const router = createBrowserRouter([
       { index: true, Component: Home },
       { path: 'ho-so', Component: ProfileGoals },
       { path: 'khao-sat', Component: () => <Navigate to="/ho-so" replace /> },
+      { path: 'demo/dinh-duong', Component: NutritionDemo },
       { path: 'de-xuat/dinh-duong', Component: NutritionRecommend },
       { path: 'de-xuat/tap-luyen', Component: WorkoutRecommend },
       { path: 'bai-tap', Component: () => <Navigate to="/de-xuat/tap-luyen" replace /> },

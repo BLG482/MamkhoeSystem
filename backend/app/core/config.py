@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     WORKOUT_RETRAIN_TIMEOUT_SECONDS: float = 120.0
     WORKOUT_DECAY_RATE: float = 0.5
     NUTRITION_AI_URL: str = ""
+    NUTRITION_AI_TIMEOUT_SECONDS: float = 90.0
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
 

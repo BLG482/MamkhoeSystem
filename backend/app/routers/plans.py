@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends
 from app.core.deps import get_current_user
 from app.schemas.recommendation import (
     NutritionRecommendRequest,
+    NutritionChoiceRequest,
+    NutritionSwapRequest,
     PlanActionRequest,
     PlanFeedbackRequest,
     SwapExerciseRequest,
@@ -19,6 +21,21 @@ def recommend_nutrition(
     req: NutritionRecommendRequest, current_user: dict = Depends(get_current_user)
 ):
     return recommendation_service.request_nutrition_plan(current_user["account_id"], req)
+
+
+@router.post("/recommendations/nutrition/choice")
+def nutrition_choice(req: NutritionChoiceRequest, current_user: dict = Depends(get_current_user)):
+    return recommendation_service.nutrition_choice(current_user["account_id"], req)
+
+
+@router.post("/recommendations/nutrition/{plan_id}/swap")
+def swap_nutrition(plan_id: int, req: NutritionSwapRequest, current_user: dict = Depends(get_current_user)):
+    return recommendation_service.swap_nutrition(current_user["account_id"], plan_id, req)
+
+
+@router.get("/recommendations/nutrition/catalog")
+def nutrition_catalog(current_user: dict = Depends(get_current_user)):
+    return recommendation_service.nutrition_catalog()
 
 
 @router.post("/recommendations/workout")

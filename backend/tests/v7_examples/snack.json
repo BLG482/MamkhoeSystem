@@ -1,0 +1,51 @@
+{
+  "request": {
+    "profile": {
+      "age": 42,
+      "sex_for_equation": "female",
+      "height_cm": 152,
+      "weight_kg": 66.2,
+      "goal": "gain_muscle",
+      "activity_category": "very_active",
+      "resistance_training": true,
+      "healthy_adult_confirmed": true,
+      "pregnant_or_breastfeeding": false,
+      "eating_disorder_or_unexplained_weight_change": false
+    },
+    "liked_items": [
+      "food:22086",
+      "food:49667"
+    ],
+    "excluded_items": [
+      "food:209004",
+      "food:5304"
+    ]
+  },
+  "id": "995201/TC1-24",
+  "v6": {
+    "ids": [
+      15960887,
+      16731908,
+      42918628,
+      42586952,
+      14554525
+    ],
+    "likes": [
+      "food:49667"
+    ],
+    "gap": 62.1875
+  },
+  "v7": {
+    "ids": [
+      41687396,
+      42588124,
+      42286359,
+      16730093,
+      41686939
+    ],
+    "likes": [
+      "food:49667"
+    ],
+    "gap": 0
+  }
+}

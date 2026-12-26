@@ -1,8 +1,8 @@
 from datetime import date
-from typing import Optional
+from typing import Optional, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from app.schemas.health import Input, Nutrition
 
@@ -10,6 +10,9 @@ from app.schemas.health import Input, Nutrition
 class NutritionRecommendRequest(Nutrition):
     client_request_key: UUID | None = None
     target_date: date
+    use_learned: StrictBool = False
+    blind_evaluation: StrictBool = False
+    preference_shift: StrictBool = False
 
 
 class WorkoutRecommendRequest(Input):
@@ -32,3 +35,16 @@ class SwapExerciseRequest(Input):
     replacement_exercise_id: Optional[str] = Field(default=None, min_length=1, max_length=200)
     exclude_exercise_ids: list[str] = Field(default_factory=list, max_length=50)
     expected_row_version: Optional[int] = None
+
+
+class NutritionChoiceRequest(Input):
+    request_id: UUID
+    a: int
+    b: int
+    choice: Literal["A", "B", "TIE", "NEITHER", "SKIP"]
+
+
+class NutritionSwapRequest(Input):
+    expected_row_version: int
+    a: int
+    b: int
