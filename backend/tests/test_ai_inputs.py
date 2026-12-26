@@ -162,3 +162,153 @@ def test_request_to_http_and_replay(monkeypatch, domain, success):
     assert len(saved) == len(calls) == 1
     assert calls[0] == saved[0]["input_snapshot"]["ai"]
     assert "measurement_ids" not in calls[0] and "email" not in calls[0]["profile"]
+
+
+def test_plan_exercise_swap_endpoints(monkeypatch):
+    import httpx
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "WORKOUT_USER_SECRET", "test-only")
+    monkeypatch.setattr(settings, "WORKOUT_AI_URL", "https://example.invalid/recommend")
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: {"account_id": 1})
+    monkeypatch.setattr(service, "db_connection", lambda: nullcontext(None))
+    monkeypatch.setattr(service, "db_transaction", lambda: nullcontext(None))
+    monkeypatch.setattr(service.profile_repo, "get_profile", lambda *_: PROFILE)
+    monkeypatch.setattr(service.profile_repo, "list_measurements", lambda *_: ROWS)
+    monkeypatch.setattr(service.profile_repo, "get_active_goal", lambda *_: dict(goal_id=1, goal_type="lose_weight"))
+    monkeypatch.setattr(service.health_repo, "profile", lambda *_: WORKOUT)
+    monkeypatch.setattr(service.health_repo, "lock_owner", lambda *_: True)
+
+    state = {"status": "preview", "row_version": 2, "replaced": None, "events": []}
+    req_id = str(uuid4())
+    old_ex_key = str(uuid4())
+
+    def fake_ctx(_cur, _uid, plan_id, ex_id):
+        if plan_id != 7 or ex_id != 101:
+            return None
+        target = {
+            "planned_exercise_id": 101,
+            "planned_session_id": 10,
+            "exercise_key": old_ex_key,
+            "exercise_order": 1,
+            "source_exercise_ref": "ex_old",
+            "exercise_name": "Old Pushup",
+            "prescription_type": "reps",
+            "sets": 3,
+            "reps_min": 12,
+            "reps_max": 12,
+            "duration_seconds": None,
+            "rest_seconds": 60,
+            "detail_snapshot": {
+                "body_group": "Chest",
+                "body_part": "Chest",
+                "equipment": "Body Only",
+                "movement_pattern": "chest_pushup",
+                "prescription": {"estimated_seconds": 270},
+            },
+            "session_key": str(uuid4()),
+            "session_order": 1,
+            "session_name": "Ngực",
+            "scheduled_date": DAY,
+            "estimated_duration_minutes": 25,
+            "plan_id": 7,
+            "request_id": req_id,
+            "domain": "workout",
+            "plan_status": state["status"],
+            "period_start": DAY,
+            "program_week_index": 1,
+            "row_version": state["row_version"],
+            "validation_snapshot": {"sessions": [{"warmup_seconds": 300, "cooldown_seconds": 300}]},
+            "request_input_snapshot": {"ai": {"context": {"fatigue": 3}}},
+        }
+        return {
+            "target": target,
+            "session_exercises": [target],
+            "week_exercise_refs": ["ex_old", "ex_day2"],
+        }
+
+    def fake_replace(_cur, plan_id, session_id, ex_id, new_ex, minutes):
+        state["replaced"] = (plan_id, session_id, ex_id, new_ex["source_exercise_ref"], minutes)
+        state["row_version"] += 1
+
+    monkeypatch.setattr(service.plan_repo, "get_planned_exercise_context", fake_ctx)
+    monkeypatch.setattr(service.plan_repo, "replace_planned_exercise", fake_replace)
+    monkeypatch.setattr(
+        service.plan_repo,
+        "get_plan_detail",
+        lambda *_: {"plan_id": 7, "row_version": state["row_version"], "status": state["status"]},
+    )
+    monkeypatch.setattr(
+        service.health_repo,
+        "insert_event",
+        lambda _cur, *args, **kwargs: state["events"].append(kwargs),
+    )
+
+    alt = {
+        "exercise_key": str(uuid4()),
+        "exercise_order": 1,
+        "source_exercise_ref": "ex_new",
+        "exercise_name": "Incline Pushup",
+        "prescription_type": "reps",
+        "sets": 3,
+        "reps_min": 12,
+        "reps_max": 12,
+        "duration_seconds": None,
+        "rest_seconds": 60,
+        "detail_snapshot": {
+            "body_group": "Chest",
+            "body_group_vi": "Ngực",
+            "body_part": "Chest",
+            "body_part_vi": "Ngực",
+            "equipment": "Body Only",
+            "equipment_vi": "Không dụng cụ",
+            "prescription": {"estimated_seconds": 300},
+        },
+    }
+
+    def post(self, url, json):
+        assert url == "https://example.invalid/swap"
+        assert json["context"]["replace_exercise_id"] == "ex_old"
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "status": "swapped",
+                "model_version": "v3.0-feedback",
+                "body_group": "Chest",
+                "body_group_vi": "Ngực",
+                "replacement": alt,
+                "alternatives": [alt],
+                "cycled_reset": False,
+                "total_eligible": 4,
+                "error_message": None,
+            },
+        )
+
+    with TestClient(app) as client:
+        monkeypatch.setattr(httpx.Client, "post", post)
+        opts = client.get("/api/plans/7/exercises/101/swap-options")
+        assert opts.status_code == 200
+        assert opts.json()["alternatives"][0]["source_exercise_ref"] == "ex_new"
+
+        stale = client.request(
+            "POST",
+            "/api/plans/7/exercises/101/swap",
+            json={"replacement_exercise_id": "ex_new", "expected_row_version": 1},
+        )
+        assert stale.status_code == 409
+
+        ok = client.request(
+            "POST",
+            "/api/plans/7/exercises/101/swap",
+            json={"replacement_exercise_id": "ex_new", "expected_row_version": 2},
+        )
+        assert ok.status_code == 200
+        assert ok.json()["swapped_to"] == "Incline Pushup"
+        assert state["replaced"] == (7, 10, 101, "ex_new", 15)
+        assert state["events"][0]["event_type"] == "regenerated"
+
+        state["status"] = "stopped"
+        stopped = client.request("POST", "/api/plans/7/exercises/101/swap", json={})
+        assert stopped.status_code == 400

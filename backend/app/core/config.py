@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     # Optional external HTTP endpoints for the 2 teammate AI recommendation services.
     # Missing URLs disable real plan generation.
     AI_TIMEOUT_SECONDS: float = 15.0
+    WORKOUT_RETRAIN_TIMEOUT_SECONDS: float = 120.0
+    WORKOUT_DECAY_RATE: float = 0.5
     NUTRITION_AI_URL: str = ""
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
@@ -24,6 +26,13 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def workout_ai_base_url(self) -> str:
+        url = self.WORKOUT_AI_URL.rstrip("/")
+        if url.endswith("/recommend"):
+            return url[: -len("/recommend")]
+        return url
 
 
 @lru_cache

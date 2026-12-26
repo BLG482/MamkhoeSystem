@@ -218,7 +218,8 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
           client_request_key: crypto.randomUUID(),
           period_start: start,
           week_index: Number(value('week')),
-        }
+          fatigue: Number(value('fatigue') || 3),
+        },
       );
       if (!result.plan) {
         throw new Error(result.error_message || 'Chưa thể ghép lịch với các lựa chọn này.');
@@ -341,6 +342,16 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
                       setSettings({ ...settings, minutes_per_session: +e.target.value })
                     }
                   />
+                </label>
+                <label>
+                  Mức mệt hiện tại (1–5)
+                  <select name="fatigue" defaultValue="3">
+                    <option value="1">1 — Rất sung sức</option>
+                    <option value="2">2 — Khỏe, thoải mái</option>
+                    <option value="3">3 — Bình thường</option>
+                    <option value="4">4 — Hơi mệt</option>
+                    <option value="5">5 — Rất mệt (ưu tiên nhẹ tải)</option>
+                  </select>
                 </label>
               </div>
               <details className="mk-option">

@@ -1,8 +1,10 @@
-from datetime import timedelta
+from datetime import date, timedelta
 import json
+from math import ceil
 import uuid
 
 from fastapi import HTTPException, status
+import httpx
 
 from app.adapters import recommendation as adapter
 from app.core.config import get_settings
@@ -12,7 +14,11 @@ from app.processors import NutritionProcessor, WorkoutProcessor
 from app.repositories import health_repo, plan_repo, profile_repo
 from app.schemas.health import Nutrition, Workout
 from app.schemas.recommendation import (
-    NutritionRecommendRequest, PlanActionRequest, PlanFeedbackRequest, WorkoutRecommendRequest,
+    NutritionRecommendRequest,
+    PlanActionRequest,
+    PlanFeedbackRequest,
+    SwapExerciseRequest,
+    WorkoutRecommendRequest,
 )
 
 
@@ -61,8 +67,25 @@ def _request(uid, req, domain):
         if food:
             payload = adapter.nutrition(profile, values, goal, saved, health_repo.preferences(cur, uid), req)
         else:
-            payload = adapter.workout(profile, values, goal, saved, uid, get_settings().WORKOUT_USER_SECRET,
-                                      request_id, req.week_index, start)
+            settings = get_settings()
+            payload = adapter.workout(
+                profile,
+                values,
+                goal,
+                saved,
+                uid,
+                settings.WORKOUT_USER_SECRET,
+                request_id,
+                req.week_index,
+                start,
+                fatigue=req.fatigue,
+                decay_rate=settings.WORKOUT_DECAY_RATE,
+            )
+            user_logs, next_session_idx = health_repo.workout_feedback_logs(
+                cur, uid, payload["profile"]["user_id"]
+            )
+            payload["context"]["user_logs"] = user_logs
+            payload["context"]["current_session_idx"] = next_session_idx
 
     processor = nutrition_processor if food else workout_processor
     output = processor.recommend(payload)
@@ -171,3 +194,276 @@ def upsert_feedback(account_id: int, plan_id: int, req: PlanFeedbackRequest) -> 
         feedback = plan_repo.upsert_plan_feedback(cur, account_id, plan_id, req.rating, req.comment)
     analysis = classify_feedback(req.comment, req.rating)
     return {**feedback, "analysis": analysis}
+
+
+def _exercise_seconds(ex: dict) -> int:
+    snap = ex.get("detail_snapshot") or {}
+    rx = snap.get("prescription") if isinstance(snap, dict) else None
+    if isinstance(rx, dict) and isinstance(rx.get("estimated_seconds"), (int, float)):
+        return int(rx["estimated_seconds"])
+    sets = int(ex.get("sets") or 3)
+    rest = int(ex.get("rest_seconds") or 60)
+    if ex.get("prescription_type") == "duration":
+        work = int(ex.get("duration_seconds") or 30)
+    else:
+        work = int(ex.get("reps_max") or ex.get("reps_min") or 10) * 3
+    return max(120, sets * work + max(0, sets - 1) * rest + 30)
+
+
+def _session_duration_minutes(
+    validation_snapshot: dict | None,
+    session_order: int,
+    session_exercises: list[dict],
+    replaced_id: int,
+    new_ex: dict,
+) -> int:
+    warmup_s, cooldown_s = 300, 300
+    if isinstance(validation_snapshot, dict):
+        audit_list = validation_snapshot.get("sessions")
+        if isinstance(audit_list, list) and 0 < session_order <= len(audit_list):
+            entry = audit_list[session_order - 1]
+            if isinstance(entry, dict):
+                warmup_s = int(entry.get("warmup_seconds", 300))
+                cooldown_s = int(entry.get("cooldown_seconds", 300))
+    total = warmup_s + cooldown_s + _exercise_seconds(new_ex)
+    for ex in session_exercises:
+        if ex["planned_exercise_id"] != replaced_id:
+            total += _exercise_seconds(ex)
+    return max(1, ceil(total / 60))
+
+
+def _load_swap_ai_payload(
+    cur,
+    account_id: int,
+    plan_id: int,
+    planned_exercise_id: int,
+    *,
+    require_mutable: bool,
+    expected_row_version: int | None = None,
+    preferred_exercise_id: str | None = None,
+    exclude_exercise_ids: list[str] | None = None,
+) -> tuple[dict, dict]:
+    ctx = plan_repo.get_planned_exercise_context(cur, account_id, plan_id, planned_exercise_id)
+    if not ctx:
+        raise HTTPException(status_code=404, detail="Không tìm thấy bài tập trong kế hoạch của bạn.")
+    target = ctx["target"]
+    if target["domain"] != "workout":
+        raise HTTPException(status_code=400, detail="Chỉ hỗ trợ đổi bài đối với kế hoạch tập luyện.")
+    if require_mutable and target["plan_status"] not in ("preview", "applied"):
+        raise HTTPException(
+            status_code=400,
+            detail="Chỉ có thể đổi bài trên bản xem trước hoặc lịch tập đang áp dụng.",
+        )
+    if expected_row_version is not None and target["row_version"] != expected_row_version:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Kế hoạch đã thay đổi ở phiên khác (xung đột row_version).",
+        )
+    if not target.get("source_exercise_ref"):
+        raise HTTPException(status_code=400, detail="Bài tập này không có mã nguồn để AI tìm bài thay thế.")
+
+    settings = get_settings()
+    req_snap = target.get("request_input_snapshot") or {}
+    snap_ai = req_snap.get("ai") if isinstance(req_snap, dict) else {}
+    snap_profile = snap_ai.get("profile") if isinstance(snap_ai, dict) else None
+    snap_ctx = snap_ai.get("context") if isinstance(snap_ai, dict) else {}
+
+    period_start = target.get("period_start") or date.today()
+    if isinstance(period_start, str):
+        period_start = date.fromisoformat(period_start)
+
+    ai_profile = None
+    try:
+        profile = profile_repo.get_profile(cur, account_id)
+        values, _ = adapter.measurements(profile, profile_repo.list_measurements(cur, account_id), period_start)
+        goal = profile_repo.get_active_goal(cur, account_id, "workout")
+        saved = health_repo.profile(cur, account_id, Workout)
+        built = adapter.workout(
+            profile,
+            values,
+            goal,
+            saved,
+            account_id,
+            settings.WORKOUT_USER_SECRET,
+            str(uuid.uuid4()),
+            int(target.get("program_week_index") or 1),
+            period_start,
+            fatigue=int(snap_ctx.get("fatigue", 3)),
+            decay_rate=settings.WORKOUT_DECAY_RATE,
+        )
+        ai_profile = built["profile"]
+    except HTTPException:
+        if isinstance(snap_profile, dict) and snap_profile.get("user_id"):
+            ai_profile = snap_profile
+        else:
+            raise
+
+    user_logs, next_session_idx = health_repo.workout_feedback_logs(
+        cur, account_id, str(ai_profile["user_id"])
+    )
+    detail = target.get("detail_snapshot") or {}
+    target_group = detail.get("body_group") or ""
+    target_part = detail.get("body_part")
+    session_exercises = ctx["session_exercises"]
+    session_ids = [
+        e["source_exercise_ref"]
+        for e in session_exercises
+        if e.get("source_exercise_ref")
+    ]
+    session_patterns = [
+        e["detail_snapshot"].get("movement_pattern")
+        for e in session_exercises
+        if e["planned_exercise_id"] != planned_exercise_id
+        and isinstance(e.get("detail_snapshot"), dict)
+        and e["detail_snapshot"].get("movement_pattern")
+    ]
+
+    swap_payload = {
+        "profile": ai_profile,
+        "context": {
+            "request_id": f"swap-{uuid.uuid4()}",
+            "target_body_group": target_group or (target_part or "Chest"),
+            "target_body_part": target_part,
+            "replace_exercise_id": str(target["source_exercise_ref"]),
+            "exercise_order": int(target["exercise_order"]),
+            "session_exercise_ids": session_ids,
+            "week_exercise_ids": ctx["week_exercise_refs"],
+            "exclude_exercise_ids": list(exclude_exercise_ids or []),
+            "session_movement_patterns": session_patterns,
+            "preferred_exercise_id": preferred_exercise_id,
+            "fatigue": int(snap_ctx.get("fatigue", 3)),
+            "decay_rate": settings.WORKOUT_DECAY_RATE,
+            "current_session_idx": next_session_idx,
+            "user_logs": user_logs,
+            "require_description": False,
+            "max_alternatives": 5,
+        },
+    }
+    return ctx, swap_payload
+
+
+def _call_workout_swap(payload: dict) -> dict:
+    settings = get_settings()
+    base = settings.workout_ai_base_url
+    if not base:
+        raise HTTPException(503, "Chưa cấu hình WORKOUT_AI_URL.")
+    try:
+        with httpx.Client(timeout=settings.AI_TIMEOUT_SECONDS) as client:
+            resp = client.post(f"{base}/swap", json=payload)
+            resp.raise_for_status()
+            return resp.json()
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, "Hết thời gian chờ AI tìm bài tập thay thế.") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "Dịch vụ Workout AI V3 chưa sẵn sàng để đổi bài tập.") from exc
+
+
+def get_swap_options(account_id: int, plan_id: int, planned_exercise_id: int) -> dict:
+    with db_connection() as cur:
+        ctx, payload = _load_swap_ai_payload(
+            cur,
+            account_id,
+            plan_id,
+            planned_exercise_id,
+            require_mutable=True,
+        )
+    ai_res = _call_workout_swap(payload)
+    target = ctx["target"]
+    return {
+        "planned_exercise_id": planned_exercise_id,
+        "current_exercise_name": target["exercise_name"],
+        "current_exercise_ref": target["source_exercise_ref"],
+        "body_group": ai_res.get("body_group"),
+        "body_group_vi": ai_res.get("body_group_vi"),
+        "model_version": ai_res.get("model_version"),
+        "status": ai_res.get("status"),
+        "alternatives": ai_res.get("alternatives", []),
+        "total_eligible": ai_res.get("total_eligible", 0),
+        "error_message": ai_res.get("error_message"),
+    }
+
+
+def swap_planned_exercise(
+    account_id: int,
+    plan_id: int,
+    planned_exercise_id: int,
+    req: SwapExerciseRequest,
+) -> dict:
+    with db_connection() as cur:
+        ctx, payload = _load_swap_ai_payload(
+            cur,
+            account_id,
+            plan_id,
+            planned_exercise_id,
+            require_mutable=True,
+            expected_row_version=req.expected_row_version,
+            preferred_exercise_id=req.replacement_exercise_id,
+            exclude_exercise_ids=req.exclude_exercise_ids,
+        )
+
+    ai_res = _call_workout_swap(payload)
+    if ai_res.get("status") != "swapped" or not ai_res.get("replacement"):
+        raise HTTPException(
+            status_code=400,
+            detail=ai_res.get("error_message")
+            or "Không tìm được bài tập thay thế phù hợp với điều kiện hiện tại.",
+        )
+    replacement = ai_res["replacement"]
+
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
+        fresh = plan_repo.get_planned_exercise_context(cur, account_id, plan_id, planned_exercise_id)
+        if not fresh:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bài tập trong kế hoạch.")
+        target = fresh["target"]
+        if target["plan_status"] not in ("preview", "applied"):
+            raise HTTPException(
+                status_code=400,
+                detail="Chỉ có thể đổi bài trên bản xem trước hoặc lịch tập đang áp dụng.",
+            )
+        if req.expected_row_version is not None and target["row_version"] != req.expected_row_version:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Kế hoạch đã thay đổi ở phiên khác (xung đột row_version).",
+            )
+        new_minutes = _session_duration_minutes(
+            target.get("validation_snapshot"),
+            int(target["session_order"]),
+            fresh["session_exercises"],
+            planned_exercise_id,
+            replacement,
+        )
+        plan_repo.replace_planned_exercise(
+            cur,
+            plan_id,
+            int(target["planned_session_id"]),
+            planned_exercise_id,
+            replacement,
+            new_minutes,
+        )
+        if target.get("request_id"):
+            health_repo.insert_event(
+                cur,
+                account_id,
+                str(uuid.uuid4()),
+                request_id=target["request_id"],
+                plan_id=plan_id,
+                event_type="regenerated",
+                occurred_at=health_repo.utcnow(),
+                event_data={
+                    "action": "exercise_swapped",
+                    "swapped_from": target.get("source_exercise_ref"),
+                    "swapped_to": replacement.get("source_exercise_ref"),
+                    "body_group": ai_res.get("body_group"),
+                },
+                item_code=target.get("exercise_key"),
+            )
+        updated_plan = plan_repo.get_plan_detail(cur, account_id, plan_id)
+
+    return {
+        "swapped_from": ctx["target"]["exercise_name"],
+        "swapped_to": replacement["exercise_name"],
+        "model_version": ai_res.get("model_version"),
+        "cycled_reset": bool(ai_res.get("cycled_reset")),
+        "plan": updated_plan,
+    }

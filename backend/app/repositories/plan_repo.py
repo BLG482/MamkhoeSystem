@@ -210,10 +210,130 @@ def get_plan_by_id(cur: DictCursor, account_id: int, plan_id: int) -> Optional[d
     return cur.fetchone()
 
 
+def get_planned_exercise_context(
+    cur: DictCursor, account_id: int, plan_id: int, planned_exercise_id: int
+) -> Optional[dict]:
+    cur.execute(
+        """
+        SELECT e.*, s.planned_session_id, s.session_key, s.session_order, s.session_name,
+               s.scheduled_date, s.estimated_duration_minutes,
+               p.plan_id, p.request_id, p.domain, p.status AS plan_status,
+               p.period_start, p.program_week_index, p.row_version, p.validation_snapshot,
+               r.input_snapshot AS request_input_snapshot
+        FROM planned_exercises e
+        JOIN planned_sessions s ON s.planned_session_id = e.planned_session_id
+        JOIN plans p ON p.plan_id = s.plan_id
+        LEFT JOIN recommendation_requests r ON r.request_id = p.request_id AND r.account_id = p.account_id
+        WHERE p.account_id = %s AND p.plan_id = %s AND e.planned_exercise_id = %s
+        """,
+        (account_id, plan_id, planned_exercise_id),
+    )
+    target = cur.fetchone()
+    if not target:
+        return None
+    for json_col in ("detail_snapshot", "validation_snapshot", "request_input_snapshot"):
+        if isinstance(target.get(json_col), str):
+            try:
+                target[json_col] = json.loads(target[json_col])
+            except ValueError:
+                target[json_col] = {}
+
+    cur.execute(
+        """
+        SELECT planned_exercise_id, exercise_key, exercise_order, source_exercise_ref,
+               exercise_name, prescription_type, sets, reps_min, reps_max,
+               duration_seconds, rest_seconds, detail_snapshot
+        FROM planned_exercises
+        WHERE planned_session_id = %s
+        ORDER BY exercise_order ASC
+        """,
+        (target["planned_session_id"],),
+    )
+    session_exercises = list(cur.fetchall())
+    for row in session_exercises:
+        if isinstance(row.get("detail_snapshot"), str):
+            try:
+                row["detail_snapshot"] = json.loads(row["detail_snapshot"])
+            except ValueError:
+                row["detail_snapshot"] = {}
+
+    cur.execute(
+        """
+        SELECT e.source_exercise_ref
+        FROM planned_exercises e
+        JOIN planned_sessions s ON s.planned_session_id = e.planned_session_id
+        WHERE s.plan_id = %s AND e.source_exercise_ref IS NOT NULL
+        """,
+        (plan_id,),
+    )
+    week_refs = [r["source_exercise_ref"] for r in cur.fetchall() if r.get("source_exercise_ref")]
+    return {
+        "target": target,
+        "session_exercises": session_exercises,
+        "week_exercise_refs": week_refs,
+    }
+
+
+def replace_planned_exercise(
+    cur: DictCursor,
+    plan_id: int,
+    planned_session_id: int,
+    planned_exercise_id: int,
+    new_ex: dict,
+    estimated_duration_minutes: int,
+) -> None:
+    cur.execute(
+        "DELETE FROM exercise_feedback WHERE planned_exercise_id = %s",
+        (planned_exercise_id,),
+    )
+    cur.execute(
+        """
+        UPDATE planned_exercises
+        SET exercise_key = %s,
+            source_exercise_ref = %s,
+            exercise_name = %s,
+            prescription_type = %s,
+            sets = %s,
+            reps_min = %s,
+            reps_max = %s,
+            duration_seconds = %s,
+            rest_seconds = %s,
+            weight_kg = NULL,
+            detail_snapshot = %s
+        WHERE planned_exercise_id = %s
+        """,
+        (
+            new_ex["exercise_key"],
+            new_ex.get("source_exercise_ref"),
+            new_ex["exercise_name"],
+            new_ex["prescription_type"],
+            new_ex["sets"],
+            new_ex.get("reps_min"),
+            new_ex.get("reps_max"),
+            new_ex.get("duration_seconds"),
+            new_ex.get("rest_seconds"),
+            json.dumps(new_ex["detail_snapshot"], ensure_ascii=False)
+            if new_ex.get("detail_snapshot") is not None
+            else None,
+            planned_exercise_id,
+        ),
+    )
+    cur.execute(
+        "UPDATE planned_sessions SET estimated_duration_minutes = %s WHERE planned_session_id = %s",
+        (estimated_duration_minutes, planned_session_id),
+    )
+    cur.execute(
+        "UPDATE plans SET row_version = row_version + 1 WHERE plan_id = %s",
+        (plan_id,),
+    )
+
+
 def get_plan_detail(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
     plan = get_plan_by_id(cur, account_id, plan_id)
     if not plan:
         return None
+    if isinstance(plan.get("validation_snapshot"), str):
+        plan["validation_snapshot"] = json.loads(plan["validation_snapshot"])
     if plan["domain"] == "nutrition":
         cur.execute(
             "SELECT * FROM planned_meals WHERE plan_id = %s ORDER BY planned_meal_id ASC",
