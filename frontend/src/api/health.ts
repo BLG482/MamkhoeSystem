@@ -30,7 +30,7 @@ export async function api<T>(
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(path.startsWith('/recommendations/nutrition') ? 120000 : 30000),
   }).catch(() => {
     throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
   });
@@ -44,6 +44,8 @@ export async function api<T>(
       MEASUREMENT_CONFIRMATION_REQUIRED: 'Vui lòng xác nhận lại chiều cao và cân nặng.',
       UNSUPPORTED_WORKOUT_GOAL: 'Hãy chọn mục tiêu tập luyện.',
     };
+    if (detail?.code === 'INVALID_PROFILE' && detail?.field === 'resistance_training')
+      throw new Error('Vui lòng chọn Có hoặc Không ở mục Tập kháng lực.');
     if (response.status === 503 || response.status >= 500)
       throw new Error('Máy chủ chưa sẵn sàng. Hãy thử lại sau.');
     throw new Error(
@@ -135,6 +137,7 @@ export type Bundle = {
     date_of_birth: string;
     sex_for_equation: string;
     activity_level: string;
+    resistance_training?: boolean | null;
     training_consent: boolean;
     row_version: number;
   } | null;

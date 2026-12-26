@@ -274,6 +274,29 @@ def list_plans(cur: DictCursor, account_id: int, domain: Optional[str] = None) -
     return list(cur.fetchall())
 
 
+def recent_nutrition_days(cur: DictCursor, account_id: int, start) -> list[list[int]]:
+    """Latest applied revision per date, newest first. A plan is not an eating log."""
+    cur.execute("""
+        WITH ranked AS (
+            SELECT plan_id, period_start, ROW_NUMBER() OVER (
+                PARTITION BY period_start ORDER BY applied_at DESC, plan_id DESC
+            ) AS rn
+            FROM plans
+            WHERE account_id = %s AND domain = 'nutrition' AND applied_at IS NOT NULL
+              AND period_start >= DATE_SUB(%s, INTERVAL 3 DAY) AND period_start < %s
+        )
+        SELECT r.plan_id, m.source_meal_ref FROM ranked r
+        JOIN planned_meals m ON m.plan_id = r.plan_id
+        WHERE r.rn = 1 ORDER BY r.period_start DESC, m.planned_meal_id
+    """, (account_id, start, start))
+    days = {}
+    for row in cur.fetchall():
+        ref = str(row["source_meal_ref"])
+        if ref.isdecimal():
+            days.setdefault(row["plan_id"], []).append(int(ref))
+    return list(days.values())
+
+
 def replace_current_plans_in_domain(cur: DictCursor, account_id: int, domain: str) -> None:
     cur.execute(
         """

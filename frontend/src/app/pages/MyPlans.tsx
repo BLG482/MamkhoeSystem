@@ -1,4 +1,5 @@
 import { SavedWeeks } from '../components/WorkoutWeek';
+import { SavedNutrition } from '../components/SavedNutrition';
 import { session } from '../../api/health';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -28,7 +29,7 @@ export function MyPlans() {
     return () => window.removeEventListener('mamkhoe:store', sync);
   }, []);
 
-  const local = session() ? plans.filter(p=>p.domain==='nutrition') : plans;
+  const local = session() ? [] : plans;
   const appliedPlans = local.filter((p) => p.status === 'applied');
   const previewPlans = local.filter((p) => p.status === 'preview');
   const historyPlans = local.filter((p) => p.status === 'replaced' || p.status === 'stopped');
@@ -92,6 +93,7 @@ export function MyPlans() {
       </div>
 
       <SavedWeeks key={tab} tab={tab}/>
+      <SavedNutrition key={'nutrition-'+tab} tab={tab}/>
       {tab === 'applied' && (
         <div className="stack-col">
           {appliedPlans.length === 0 ? session() ? null : (

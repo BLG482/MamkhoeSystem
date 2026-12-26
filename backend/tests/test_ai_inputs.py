@@ -110,11 +110,12 @@ def test_request_to_http_and_replay(monkeypatch, domain, success):
     monkeypatch.setattr(settings, domain.upper() + "_AI_URL", "https://example.invalid/test")
     monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: {"account_id": 1})
     monkeypatch.setattr(service, "db_transaction", lambda: nullcontext(None))
-    monkeypatch.setattr(service.profile_repo, "get_profile", lambda *_: PROFILE)
+    monkeypatch.setattr(service.profile_repo, "get_profile", lambda *_: {**PROFILE, "training_consent": domain == "nutrition"})
     monkeypatch.setattr(service.profile_repo, "list_measurements", lambda *_: ROWS)
     monkeypatch.setattr(service.profile_repo, "get_active_goal", lambda *_: dict(goal_id=1, goal_type="lose_weight"))
     monkeypatch.setattr(service.health_repo, "profile", lambda *_: FLAGS if domain == "nutrition" else WORKOUT)
     monkeypatch.setattr(service.health_repo, "preferences", lambda *_: PREFS)
+    monkeypatch.setattr(service.plan_repo, "recent_nutrition_days", lambda *_: [[12, 34, 56]])
     monkeypatch.setattr(service.health_repo, "lock_owner", lambda *_: True)
     saved = []
     calls = []
@@ -161,4 +162,30 @@ def test_request_to_http_and_replay(monkeypatch, domain, success):
         assert client.request("POST", path, json=body).status_code == 409
     assert len(saved) == len(calls) == 1
     assert calls[0] == saved[0]["input_snapshot"]["ai"]
+    if domain == "nutrition":
+        assert calls[0]["context"]["account_id"] == "1"
+        assert calls[0]["recent_days"] == [[12, 34, 56]]
+        assert calls[0]["context"]["training_consent"] is True
+        assert calls[0]["context"]["request_id"] == saved[0]["request_id"]
     assert "measurement_ids" not in calls[0] and "email" not in calls[0]["profile"]
+
+
+def test_nutrition_choice_owner_and_consent(monkeypatch):
+    import httpx
+    from app.core.config import get_settings
+    monkeypatch.setattr(get_settings(), "NUTRITION_AI_URL", "http://example.invalid/recommend")
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: {"account_id": 17})
+    monkeypatch.setattr(service, "db_connection", lambda: nullcontext(None))
+    monkeypatch.setattr(service.profile_repo, "get_profile", lambda *_: {"training_consent": False})
+    body={"request_id":str(uuid4()),"a":1,"b":2,"choice":"B"}
+    with TestClient(app) as client:
+        url="/api/recommendations/nutrition/choice"
+        assert client.post(url,json=body).status_code==403
+        monkeypatch.setattr(service.profile_repo, "get_profile", lambda *_: {"training_consent": True})
+        def post(self, url, json):
+            assert url=="http://example.invalid/feedback"
+            assert json=={**body,"account_id":"17","training_consent":True}
+            return httpx.Response(200, request=httpx.Request("POST",url),json={"saved":True})
+        monkeypatch.setattr(httpx.Client,"post",post)
+        assert client.request("POST",url,json=body).json()=={"saved":True}
+        assert client.request("POST",url,json={**body,"account_id":"99"}).status_code==422

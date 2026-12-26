@@ -1,5 +1,44 @@
 # Mầm Khỏe — Backend API (FastAPI + MySQL)
 
+## Dịch vụ AI dinh dưỡng V6 và học phản hồi
+
+### Đổi bữa và đo dự đoán trước khi chọn
+
+Từ phiên bản đánh giá `adaptive-v1`, một mô hình logistic cập nhật ở hai tốc độ cùng dự đoán cặp bữa đã được chọn để hỏi. Khi nhiều dự đoán dài hạn trái với lựa chọn gần đây, mô hình tăng trọng số ngắn hạn. Nó chỉ đọc các lượt A/B của cùng tài khoản và khung bữa, không sử dụng mốc người dùng khai thay đổi để dự đoán. Phần này chỉ chạy trong đánh giá. Đề xuất áp dụng thực tế vẫn dùng V6 và nhánh học cũ nếu được chọn. Sau khi trả lời, xem dự đoán thử nghiệm và đối chứng nhớ nhóm ba lượt gần nhất. Trong báo cáo dùng `paired_adaptive` để so trên các cặp mới có đủ hai dự đoán, `paired_adaptive_shift` để chỉ xét cặp mới sau mốc có lịch sử trước mốc. Không gán dự đoán mới hồi tố cho những phiên cũ.
+
+Trong chế độ đánh giá, chỉ đánh dấu **Khẩu vị của tôi vừa thay đổi** ở lần tạo đầu tiên sau thay đổi thực sự. Nếu chưa thay đổi thì để trống. Cờ này đặt mốc cho toàn tài khoản khi tạo yêu cầu, kể cả khi không có cặp để hỏi. Nó không xóa lịch sử, không đổi trọng số và không cho mô hình biết thích món nào. Một mốc mới sẽ thay mốc so sánh cho các lần tạo tiếp theo. Máy chủ tái tạo mô hình trước mốc để chấm cùng cặp với bản tiếp tục học. Báo cáo chỉ phân nhóm thay đổi với cặp mới, có lịch sử ở khung bữa đó trước mốc. Các nhóm shift_0, shift_1_3, shift_4_plus đếm số lựa chọn dứt khoát ở cùng khung bữa kể từ mốc. Cột before_shift là dự đoán từ trọng số trước khi đổi khẩu vị. Không coi các nhóm có số người khác nhau là phép đo dọc ghép cặp.
+
+Để kiểm trên MySQL demo, từ backend dùng `python -m tests.smoke_nutrition_live --shift` nếu tests là gói cục bộ, hoặc đặt thư mục backend vào PYTHONPATH rồi chạy `python tests/smoke_nutrition_live.py --shift`. Dịch vụ phải dùng tệp lịch sử mặc định. Kết quả thử lưu ở `.local/nutrition-shift-e2e.json`. Đây là tài khoản tự động, không dùng để chấm khả năng học thực tế.
+
+Khi người dùng đồng ý học phản hồi, dịch vụ mặc định xét tối đa 8 ngày đã qua kiểm để tăng số khung bữa có thể đổi. Các khung bữa chính vốn có lựa chọn được giữ lại, món thay cụ thể có thể khác. Ngày dùng lượt nới đạm giữ cách chọn cũ. Đặt `NUTRITION_SWAP_READY=false` và khởi động lại dịch vụ dinh dưỡng để quay về bộ chọn gốc. Không đồng ý học thì giữ V6 cũ, không ghi phản hồi.
+
+Để tự thử, dùng tài khoản riêng, bật đồng ý và **Đánh giá sở thích**, tạo thực đơn rồi chọn theo khẩu vị. Hai vị trí được đảo ngẫu nhiên. Dự đoán của ML và các quy tắc được lưu bên máy chủ trước khi trả lời. Mỗi lần tạo mới ưu tiên cặp ít được hỏi. Chọn một trong hai mới cập nhật trọng số. Hòa, không muốn cả hai và bỏ qua chỉ ghi nhận. Tạo tiếp ở cùng tài khoản để kiểm trên cặp khác. Tắt đánh giá và bật đề xuất học phản hồi khi muốn xem trước bản cá nhân hóa. Chọn một phương án trong bài đánh giá không tự áp dụng kế hoạch.
+
+Chỉ tổng hợp các tài khoản đã đồng ý tham gia đánh giá, bỏ tài khoản kiểm tự động. Từ thư mục backend dùng `python -m nutrition_service.evaluation .local/nutrition/history.sqlite 12 15` với mã tài khoản đã chọn thay cho ví dụ 12 và 15. Lệnh đọc dữ liệu cục bộ, không xuất hồ sơ hoặc mã tài khoản. Báo cáo tách lần đầu theo khung bữa, cặp lặp, cặp mới, cả hai bữa chưa gặp và số lượt học trước đó. Lượt có thêm phản hồi giữa lúc đề xuất và chọn được ghi là stale và bỏ khỏi điểm. Điểm trung bình theo tài khoản, dự đoán hòa tính 0,5 cho lựa chọn dứt khoát. ML so với ghi nhớ cùng đặc trưng, nhớ nhóm, ba lượt gần nhất, ML đóng băng sau lượt đầu và giữ bữa gốc. Các nhóm chồng lấn, không cộng dồn. Chưa thể suy ra thay đổi khẩu vị từ số lượt sử dụng.
+
+Môi trường demo MySQL cục bộ có cấu hình Compose riêng tại thư mục gốc repo. Từ gốc MamkhoeSystem chạy `docker compose --project-name mamkhoe-nutrition-dev --env-file backend/.env -f compose.nutrition-dev.yaml up -d --wait` với Docker Desktop đang chạy. Cấu hình cục bộ dùng cổng 3308, volume riêng, schema 01–04 chỉ tự chạy khi volume trống. Tệp `backend/.env` cần MYSQL_DATABASE=mam_khoe, MYSQL_USER=mamkhoe_app, MYSQL_PORT=3308, MYSQL_PASSWORD và MYSQL_ROOT_PASSWORD ngẫu nhiên. Không xóa volume để khởi động lại.
+
+Kiểm thử xuyên suốt qua Vite proxy (chỉ dùng trên database demo): từ backend chạy `python tests/smoke_nutrition_live.py`. Script tạo tài khoản giả lập mới, lưu hồ sơ, phản hồi, kế hoạch và áp dụng, ghi kết quả vào .local/nutrition-e2e.json. Kết quả đã kiểm trên MySQL 8.4.13 cục bộ.
+
+Gói model nằm trong `nutrition_service/model_bundle.zip`. Cài môi trường Python 3.13 riêng cho dịch vụ dinh dưỡng vì V6 dùng LightGBM 4.6.0 và Workout AI có phiên bản khác.
+
+```powershell
+# Tại backend
+py -3.13 -m venv .venv-nutrition
+.\.venv-nutrition\Scripts\python.exe -m pip install -r requirements-nutrition.txt
+.\.venv-nutrition\Scripts\python.exe -m uvicorn nutrition_service.main:app --host 127.0.0.1 --port 8002
+```
+
+Trong `.env` của backend đặt `NUTRITION_AI_URL=http://127.0.0.1:8002/recommend` và `NUTRITION_AI_TIMEOUT_SECONDS=90`. Dịch vụ HTTP dinh dưỡng là nội bộ loopback, dùng một tiến trình. API đăng nhập và kiểm quyền tài khoản nằm ở backend cổng 8000. Lịch sử SQLite mặc định ở `backend/.local/nutrition/history.sqlite` (đường dẫn có thể cấu hình bằng `NUTRITION_HISTORY_PATH`). Sao lưu file cùng dữ liệu MySQL trước khi di chuyển máy. Không đưa lịch sử vào Git.
+
+- `GET /api/recommendations/nutrition/catalog` trả mã và tên dùng để khai sở thích.
+- `POST /api/recommendations/nutrition` nhận body như API hiện hành, thêm `use_learned` tùy chọn, mặc định false. Nếu người dùng đồng ý học từ phản hồi, kết quả có `validation_snapshot.feedback_trial` với V6, quy tắc ghi nhớ, ML và các cặp bữa đã kiểm. Khi bật use_learned, kế hoạch xem trước sử dụng nhánh ML trên tập phương án hợp lệ.
+- `POST /api/recommendations/nutrition/choice` nhận `request_id`, `a`, `b`, `choice` (A, B, TIE, NEITHER hoặc SKIP). Backend gắn mã tài khoản xác thực và kiểm đồng ý. Dịch vụ kiểm cặp thuộc yêu cầu và ghi một phản hồi mỗi lượt. Kết quả trả so sánh sau học. Tạo đề xuất mới với use_learned để lưu bản xem trước đã cá nhân hóa. Áp dụng bản xem trước qua API plans hiện có.
+
+V6 kiểm tổng từng bữa/ngày. Gói không cung cấp đủ dinh dưỡng từng nguyên liệu, nên các cột dinh dưỡng cấp nguyên liệu được để NULL. Tổng ngày nằm trong validation_snapshot, tổng từng bữa trong nutrition_snapshot. Không dùng tổng các trường NULL để tính lượng ăn. Trang đề xuất và danh sách kế hoạch đã gọi API; nhật ký ăn uống cục bộ còn cần nối với snapshot thật.
+
+Kiểm tra: `.\.venv-nutrition\Scripts\python.exe -m pytest -q tests/test_nutrition_service.py tests/test_ai_inputs.py tests/test_backend_contracts.py`.
+
 [Đặc tả sức khỏe và hai AI](docs/health-ai.md) gồm sơ đồ 23 bảng, API hiện có và API dự kiến. Sau khi tạo 17 bảng nền, chạy [03_health_ai.sql](sql/03_health_ai.sql) một lần trên MySQL 8.0.16+ để thêm 6 bảng. Với DB đã có, sao lưu và thử trên bản sao trước. Sau 03, chạy [04_exercise_outcome.sql](sql/04_exercise_outcome.sql) để lưu kết quả từng bài. Xem các endpoint tại /docs khi chạy FastAPI.
 
 Backend điều phối nghiệp vụ theo đúng kiến trúc 3 tầng trong Chương 3 báo cáo giữa kỳ:

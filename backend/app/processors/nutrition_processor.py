@@ -29,7 +29,7 @@ class NutritionProcessor:
                     error_message="Chưa cấu hình NUTRITION_AI_URL.",
                     processor_version=self.processor_version, model_version="unavailable", data_version="unavailable",
                 )
-            return self._call_external_ai(settings.NUTRITION_AI_URL, input_payload, settings.AI_TIMEOUT_SECONDS)
+            return self._call_external_ai(settings.NUTRITION_AI_URL, input_payload, settings.NUTRITION_AI_TIMEOUT_SECONDS)
 
         # Legacy flat fixtures are local demos only. Never forward them to an AI service.
         age = input_payload.get("age", 0)

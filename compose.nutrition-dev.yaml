@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - '127.0.0.1:3308:3306'
+    volumes:
+      - mamkhoe_mysql:/var/lib/mysql
+      - './backend/sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro'
+      - './backend/sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro'
+      - './backend/sql/03_health_ai.sql:/docker-entrypoint-initdb.d/03_health_ai.sql:ro'
+      - './backend/sql/04_exercise_outcome.sql:/docker-entrypoint-initdb.d/04_exercise_outcome.sql:ro'
+    healthcheck:
+      test: ['CMD','mysqladmin','ping','-h','127.0.0.1','--silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+volumes:
+  mamkhoe_mysql:

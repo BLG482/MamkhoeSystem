@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     # Missing URLs disable real plan generation.
     AI_TIMEOUT_SECONDS: float = 15.0
     NUTRITION_AI_URL: str = ""
+    NUTRITION_AI_TIMEOUT_SECONDS: float = 90.0
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
 

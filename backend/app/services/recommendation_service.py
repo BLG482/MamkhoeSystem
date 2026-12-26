@@ -1,6 +1,7 @@
 from datetime import timedelta
 import json
 import uuid
+import httpx
 
 from fastapi import HTTPException, status
 
@@ -46,6 +47,14 @@ def _request(uid, req, domain):
     end = start if food else start + timedelta(days=6)
     key = str(req.client_request_key or uuid.uuid4())
     body = req.model_dump(mode="json", exclude={"client_request_key"})
+    if food and not req.blind_evaluation:
+        body.pop("blind_evaluation",None)  # Preserve pre-evaluation retry keys.
+    if food and not req.preference_shift:
+        body.pop("preference_shift",None)
+    if food and req.preference_shift and not req.blind_evaluation:
+        raise HTTPException(422,"Chỉ đánh dấu thay đổi khẩu vị trong chế độ đánh giá.")
+    if food and req.blind_evaluation and req.use_learned:
+        raise HTTPException(422,"Tắt áp dụng ML trước khi đánh giá.")
     request_id = str(uuid.uuid4())
 
     # Read all profile fields from one consistent transaction before calling the AI.
@@ -59,6 +68,15 @@ def _request(uid, req, domain):
         saved = health_repo.profile(cur, uid, Nutrition if food else Workout)
         if food:
             payload = adapter.nutrition(profile, values, goal, saved, health_repo.preferences(cur, uid), req)
+            recent = plan_repo.recent_nutrition_days(cur, uid, start)
+            if recent:
+                payload["recent_days"] = recent
+            if (req.use_learned or req.blind_evaluation) and not profile.get("training_consent"):
+                raise HTTPException(403,"Cần đồng ý dùng phản hồi để bật đề xuất học sở thích.")
+            if profile.get("training_consent"):
+                payload["context"] = {"account_id": str(uid), "request_id": request_id, "training_consent": True,
+                                      "use_learned": req.use_learned, "blind_evaluation": req.blind_evaluation,
+                                      "preference_shift":req.preference_shift}
         else:
             payload = adapter.workout(profile, values, goal, saved, uid, get_settings().WORKOUT_USER_SECRET,
                                       request_id, req.week_index, start)
@@ -69,6 +87,12 @@ def _request(uid, req, domain):
         output.execution_status = "error"
         output.result_code = "EMPTY_PLAN"
         output.error_message = "AI trả về kế hoạch trống."
+    swaps = output.payload.pop("meal_swaps", []) if food else []
+    if swaps:
+        output.validation_snapshot["meal_swaps"] = [
+            dict(a=x["a"],b=x["b"],feedback=x["feedback"],meal=next(
+                m for m in x["view"]["meals"] if m["meal_id"]==x["b"])) for x in swaps
+        ]
     common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal["goal_id"],
                   period_start=start, period_end=end)
     response = dict(request_id=request_id, execution_status=output.execution_status,
@@ -76,6 +100,9 @@ def _request(uid, req, domain):
                     target_snapshot=output.target_snapshot, validation_snapshot=output.validation_snapshot,
                     plan=None)
 
+    input_snapshot = {"request": body, "ai": payload, "measurement_ids": sources}
+    if swaps:
+        input_snapshot["meal_swaps"] = swaps
     with db_transaction() as cur:
         health_repo.lock_owner(cur, uid)
         cached = _cached(cur, uid, key, domain, body)
@@ -83,7 +110,7 @@ def _request(uid, req, domain):
             return cached
         plan_repo.insert_recommendation_request(cur, {
             **common, "client_request_key": key,
-            "input_snapshot": {"request": body, "ai": payload, "measurement_ids": sources},
+            "input_snapshot": input_snapshot,
             "goal_snapshot": goal, "target_snapshot": output.target_snapshot,
             "processor_version": output.processor_version, "model_version": output.model_version,
             "data_version": output.data_version, "execution_status": output.execution_status,
@@ -111,7 +138,85 @@ def _request(uid, req, domain):
                         plan_repo.insert_planned_exercise(cur, session_id, exercise)
             response["plan"] = plan_repo.get_plan_detail(cur, uid, plan_id)
             plan_repo.save_response(cur, request_id, response)
-    return response
+        # MySQL's binary JSON can normalize floating-point representation.
+        # Return the persisted representation on the initial call and replay.
+        return _cached(cur, uid, key, domain, body)
+
+
+def swap_nutrition(account_id, plan_id, req):
+    """Create a preview revision using a verified alternative saved with the original request."""
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
+        plan = plan_repo.get_plan_by_id(cur, account_id, plan_id)
+        if not plan or plan["domain"] != "nutrition":
+            raise HTTPException(404, "Không tìm thấy thực đơn.")
+        if plan["status"] != "preview" or plan["row_version"] != req.expected_row_version:
+            raise HTTPException(409, "Thực đơn đã thay đổi. Hãy tạo bản xem trước mới.")
+        cur.execute("SELECT input_snapshot FROM recommendation_requests WHERE request_id=%s AND account_id=%s",
+                    (plan["request_id"], account_id))
+        snapshot = json.loads(cur.fetchone()["input_snapshot"])
+        swap = next((x for x in snapshot.get("meal_swaps", ()) if (x["a"], x["b"]) == (req.a, req.b)), None)
+        original = json.loads(plan["validation_snapshot"])
+        allowed = original["validation"].get("meal_swaps", ())
+        if not swap or not any((x["a"],x["b"]) == (req.a,req.b) for x in allowed):
+            raise HTTPException(409, "Bữa thay thế này không thuộc thực đơn đang xem.")
+        mark = [req.a, req.b]
+        cur.execute("SELECT plan_id, validation_snapshot FROM plans WHERE previous_plan_id=%s AND account_id=%s",
+                    (plan_id, account_id))
+        for row in cur.fetchall():
+            if json.loads(row["validation_snapshot"]).get("swap") == mark:
+                detail = plan_repo.get_plan_detail(cur, account_id, row["plan_id"])
+                return dict(plan=detail, validation_snapshot=json.loads(detail["validation_snapshot"])["validation"])
+        validation = dict(swap["checks"], totals=swap["totals"], display_vi=swap["view"],
+                          preferences=swap["preferences"], observations=swap["observations"])
+        # A fresh recommendation is needed for another change because the day has changed.
+        new_id = plan_repo.insert_plan(cur, {
+            **plan, "plan_key": str(uuid.uuid4()), "previous_plan_id": plan_id,
+            "revision": plan_repo.get_next_revision(cur, account_id, "nutrition"),
+            "validation_snapshot": dict(targets=original["targets"], validation=validation, swap=mark),
+        })
+        for meal in swap["meals"]:
+            mid = plan_repo.insert_planned_meal(cur, new_id, meal)
+            for item in meal["items"]:
+                plan_repo.insert_planned_meal_item(cur, mid, item)
+        return dict(plan=plan_repo.get_plan_detail(cur, account_id, new_id), validation_snapshot=validation)
+
+
+def nutrition_choice(account_id, req):
+    """Relay a choice for a server-held offer owned by the authenticated account."""
+    with db_connection() as cur:
+        profile = profile_repo.get_profile(cur, account_id)
+        if not profile or not profile.get("training_consent"):
+            raise HTTPException(403, "Cần đồng ý dùng dữ liệu phản hồi.")
+    settings = get_settings()
+    if not settings.NUTRITION_AI_URL:
+        raise HTTPException(503, "Chưa cấu hình AI dinh dưỡng.")
+    payload = req.model_dump(mode="json")
+    payload.update(account_id=str(account_id), training_consent=True)
+    url = settings.NUTRITION_AI_URL.rstrip("/").rsplit("/", 1)[0] + "/feedback"
+    try:
+        with httpx.Client(timeout=settings.NUTRITION_AI_TIMEOUT_SECONDS) as client:
+            response = client.post(url, json=payload)
+        if response.status_code in (403,404,409,422):
+            raise HTTPException(response.status_code,response.json().get("detail"))
+        response.raise_for_status()
+        return response.json()
+    except httpx.HTTPError as exc:
+        raise HTTPException(503,"Chưa nhận được kết quả ghi phản hồi từ AI.") from exc
+
+
+def nutrition_catalog():
+    settings = get_settings()
+    if not settings.NUTRITION_AI_URL:
+        raise HTTPException(503, "Chưa cấu hình AI dinh dưỡng.")
+    url = settings.NUTRITION_AI_URL.rstrip("/").rsplit("/", 1)[0] + "/catalog"
+    try:
+        with httpx.Client(timeout=settings.NUTRITION_AI_TIMEOUT_SECONDS) as client:
+            response = client.get(url)
+            response.raise_for_status()
+        return response.json()
+    except httpx.HTTPError as exc:
+        raise HTTPException(503,"Chưa lấy được danh mục dinh dưỡng.") from exc
 
 
 def list_plans(account_id: int, domain: str | None = None) -> list[dict]:

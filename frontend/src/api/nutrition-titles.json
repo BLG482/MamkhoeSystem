@@ -1,0 +1,2831 @@
+{
+  "meals": {
+    "14498504": "Trứng tráng nguyên vị kèm bánh mì nướng nguyên cám",
+    "14498506": "Cá hồi nuôi nướng kèm khoai tây nướng",
+    "14530003": "Trứng gà chần kèm bánh crumpet nướng",
+    "14530007": "Xúc xích heo nướng kèm khoai tây nghiền",
+    "14554525": "Mì spaghetti nguyên cám kèm bí ngòi và sốt cà chua",
+    "14587467": "Ức gà nướng, gồm thịt và da kèm cơm gạo lứt",
+    "14988393": "Bánh mì nâu kèm lê tươi",
+    "14990816": "Súp kiểu goulash kèm bánh mì nâu đã nướng giòn",
+    "14991376": "Ngũ cốc lúa mì kèm sữa bò ít béo",
+    "15294564": "Bánh mì lúa mì và lúa mạch đen kèm ngũ cốc lúa mì",
+    "15294568": "Cá hake châu Âu luộc kèm khoai tây đã luộc",
+    "15598783": "Bánh mì lúa mì và lúa mạch đen kèm ngũ cốc lúa mì",
+    "15650031": "Cá ngừ hộp ngâm dầu kèm súp rau củ thái sợi",
+    "15651139": "Bánh mì lúa mì và lúa mạch đen kèm xoài",
+    "15651143": "Cá hake châu Âu luộc kèm khoai tây đã luộc",
+    "15692388": "Muesli trái cây khô kèm sữa chua Hy Lạp ít béo",
+    "15732407": "Bánh mì giòn lúa mạch đen nguyên hạt kèm dâu tây tươi",
+    "15840014": "Cơm gạo hoang kèm bí ngòi luộc nước không muối",
+    "15905607": "Muesli kiểu Thụy Sĩ kèm bánh mì nguyên cám",
+    "15905611": "Đùi gà tây hầm kèm khoai tây non luộc",
+    "15963836": "Bánh kếp mỏng kèm dâu tây tươi",
+    "15964418": "Quả việt quất kèm cháo gạo nấu sữa",
+    "16247397": "Bánh khoai tây kiểu shepherd’s pie kèm đậu Hà Lan luộc",
+    "16380314": "Bánh mì que nguyên vị",
+    "16413232": "Ngũ cốc dạng cám kèm sữa bò 2% béo",
+    "16418831": "Ngũ cốc dạng cám kèm sữa bò 2% béo",
+    "16419024": "Bánh mì que nguyên vị kèm sữa bò 2% béo",
+    "16422158": "Cá tráp nướng vỉ kèm cơm gạo lứt basmati",
+    "16422692": "Bánh mì lúa mì và lúa mạch đen kèm sữa chua ít béo",
+    "16422694": "Bít tết bò nướng kèm mì spaghetti",
+    "16462701": "Bít tết bò nướng kèm cơm cà rốt nấu với dầu ô liu",
+    "16462703": "Cá tráp nướng vỉ kèm khoai lang nướng",
+    "16463835": "Bít tết bò nướng kèm mì spaghetti",
+    "16463837": "Cá kiếm đen nướng kèm cơm trắng",
+    "16465154": "Cá tráp nướng vỉ kèm cơm cà rốt nấu với dầu ô liu",
+    "16465156": "Cá hồi nướng vỉ kèm khoai lang nướng",
+    "16465433": "Bít tết bò nướng kèm mì spaghetti",
+    "16465435": "Cá tráp nướng vỉ kèm cơm cà rốt nấu với dầu ô liu",
+    "16482392": "Bánh mì vòng nguyên vị",
+    "16482404": "Ngũ cốc dạng cám kèm sữa chua ít béo",
+    "16517805": "Ngũ cốc lúa mì kèm quả việt quất",
+    "16518057": "Ngũ cốc dạng vòng kèm nước dứa không thêm đường",
+    "16524154": "Bánh mì lúa mì và lúa mạch đen kèm đu đủ",
+    "16524156": "Bít tết bò nướng kèm mì spaghetti",
+    "16524158": "Cá hồi nướng vỉ kèm khoai lang nướng",
+    "16524590": "Ngũ cốc lúa mì nguyên cám kèm sữa chua ít béo",
+    "16524592": "Bít tết bò nướng kèm cơm trắng",
+    "16524594": "Cá tráp nướng vỉ kèm cơm cà rốt nấu với dầu ô liu",
+    "16525518": "Bít tết bò nướng kèm mì spaghetti",
+    "16525520": "Cá vược nướng kèm khoai lang nướng",
+    "16612091": "Trứng tráng kèm bánh mì nâu đã nướng giòn",
+    "16714374": "Muesli kiểu Thụy Sĩ kèm sữa chua giàu đạm vị trái cây",
+    "16724722": "Bắp bê om kèm khoai tây luộc",
+    "16724726": "Granola kèm sữa chua ít béo",
+    "16738336": "Bánh mì vòng lúa mì kèm sữa đậu nành không đường",
+    "16740731": "Khoai tây luộc kèm hạt đậu lăng già đã luộc",
+    "16825532": "Sữa chua đậu nành kèm hạt lanh",
+    "16826126": "Bánh mì vòng ngũ cốc kèm quả bơ Florida, dạng tươi",
+    "16833854": "Ức gà nướng kèm bánh mì nguyên cám",
+    "16846287": "Cháo yến mạch nấu sữa kèm lê tươi",
+    "41517959": "Khoai tây nướng kèm đậu hộp sốt cà chua",
+    "41565780": "Bánh mì nướng nguyên cám kèm đậu đóng hộp trong sốt cà chua",
+    "41681167": "Ngũ cốc cám dạng mảnh, có bổ sung vi chất",
+    "41686939": "Đùi heo nướng kèm khoai tây nghiền và bắp cải tím",
+    "42243400": "Muesli giòn có hạt kèm sữa bò thanh trùng tách béo",
+    "42253423": "Bánh mì vòng nguyên vị",
+    "42284814": "Bánh mì vòng nguyên vị",
+    "42287258": "Đùi gà nướng còn da kèm cơm nấu với đậu Hà Lan",
+    "42295923": "Cá tráp nướng vỉ kèm khoai tây nướng lò",
+    "42296345": "Trứng gà đã luộc kèm ngũ cốc lúa mì dạng mảnh",
+    "42296347": "Ức gà luộc còn da kèm mì spaghetti",
+    "42296349": "Cá hake châu Âu luộc kèm khoai tây nướng lò",
+    "42446719": "Granola kèm sữa chua nguyên kem",
+    "42580880": "Bánh mì nướng nguyên cám kèm phô mai tươi dạng hạt",
+    "42580882": "Bò hầm kèm cà chua và hành tây trộn",
+    "42584766": "Trứng gà chần kèm bánh mì nướng nguyên cám",
+    "42586373": "Bánh mì nướng nguyên cám kèm cá hồi hun khói lạnh",
+    "42649972": "Trứng tráng kèm bánh mì lúa mạch đen",
+    "42649976": "Cá ngừ hộp ngâm dầu kèm cơm trắng",
+    "42650422": "Bít tết bò nướng kèm mì spaghetti",
+    "42788281": "Vịt hầm kèm cơm nấu với đậu",
+    "42788283": "Thịt heo nấu kiểu Alentejo kèm mì spaghetti",
+    "42788797": "Tôm đã luộc kèm mì spaghetti",
+    "42915849": "Trứng gà đã luộc kèm ngũ cốc lúa mì dạng mảnh",
+    "42915851": "Cá tráp nướng vỉ kèm khoai tây nướng lò",
+    "42915853": "Bánh mì lúa mì nướng kèm súp cà rốt",
+    "42918628": "Mì spaghetti kèm đậu nành và sốt cà chua",
+    "42920089": "Bánh mì kèm thịt nguội gà tây và phô mai",
+    "42920091": "Ức gà tây hầm kèm cơm trắng",
+    "42920093": "Cá hake châu Âu luộc kèm khoai lang nướng",
+    "13981393": "Đào tươi kèm phô mai mềm vị trái cây",
+    "14254231": "Trứng gà nguyên quả, đã luộc kèm bánh phô mai",
+    "14254239": "Bưởi chùm kèm bắp rang mặn",
+    "14333740": "Bánh quy lạt giòn kèm phô mai tươi dạng hạt",
+    "14412131": "Cà chua bi sống kèm hạnh nhân rang",
+    "14412133": "Chuối kèm bơ đậu phộng mịn",
+    "14486014": "Sô cô la đen dưới 70% ca cao kèm đậu phộng rang",
+    "14504527": "Bánh quy nguyên cám kèm cà phê cappuccino hoặc latte",
+    "14554333": "Lê tươi kèm kem xốp sô cô la ít béo",
+    "14554335": "Sữa chua kiểu Hy Lạp kèm sinh tố",
+    "14554522": "Sữa chua kiểu Hy Lạp kèm quả việt quất",
+    "14554524": "Bánh quy nguyên cám",
+    "14556645": "Phần thịt quả bơ",
+    "14922766": "Bánh sữa mềm vị sô cô la ăn liền",
+    "14924281": "Nhân hạt điều rang muối",
+    "14964678": "Trái cây khô hỗn hợp",
+    "14964872": "Măng cụt, chỉ phần thịt quả",
+    "14987946": "Cà phê espresso kèm bánh cà rốt có lớp phủ",
+    "14988302": "Dâu tây tươi",
+    "14988396": "Lê tươi kèm nhân óc chó",
+    "14989490": "Dứa tươi, phần thịt quả",
+    "14990722": "Bánh quy yến mạch phủ một phần sô cô la",
+    "14990724": "Măng cụt kèm phô mai Mascarpone",
+    "15008243": "Hạt hỗn hợp",
+    "15008919": "Chà là tươi, phần thịt và vỏ",
+    "15009558": "Thanh ngũ cốc sô cô la kèm phô mai Cheddar kiểu Anh",
+    "15012988": "Thanh ngũ cốc kèm nước cam ướp lạnh",
+    "15014126": "Sữa chua nguyên vị, gần như không béo",
+    "15015047": "Nho, nguồn chưa ghi giống",
+    "15015049": "Lê tươi kèm đậu phộng rang khô",
+    "15015328": "Sữa chua đặc từ sữa nguyên kem, kèm trái cây",
+    "15021859": "Sinh tố chuối, đào, xoài và sữa chua ít béo",
+    "15258016": "Lê tươi, chỉ phần thịt quả",
+    "15294565": "Sữa chua ít béo kèm bánh mì lúa mì và lúa mạch đen",
+    "15598784": "Sữa chua có hương vị kèm bánh mì lúa mì và lúa mạch đen",
+    "15598786": "Sữa chua uống kèm bánh mì lúa mì và lúa mạch đen",
+    "15650028": "Sữa chua ít béo kèm táo còn vỏ",
+    "15651134": "Xoài chín tươi, phần thịt quả",
+    "15652123": "Táo còn vỏ",
+    "15690451": "Bánh ngũ cốc giòn làm tại nhà",
+    "15690455": "Sữa chua ít béo kèm bánh mì lúa mì và lúa mạch đen",
+    "15690457": "Sữa chua ít béo kèm bánh mì lúa mì và lúa mạch đen",
+    "15691304": "Đào",
+    "15691306": "Bánh mì lúa mì và lúa mạch đen kèm sữa bò UHT tách béo",
+    "15774183": "Bánh nướng ô vuông kiểu waffle, làm tại nhà",
+    "15785154": "Sữa chua ít béo kèm dứa tươi",
+    "15785156": "Cà phê cappuccino hoặc latte theo nguồn",
+    "15786557": "Bánh quy nguyên cám",
+    "15840011": "Nho đỏ kèm nhân óc chó",
+    "15840013": "Kiwi, phần thịt và hạt",
+    "15904204": "Chà là khô, phần thịt và vỏ",
+    "15921960": "Sữa chua ít béo kèm măng cụt",
+    "15960888": "Thanh ngũ cốc kèm sung khô hầm với đường",
+    "15964421": "Bánh mì giòn lúa mạch đen",
+    "16188543": "Anh đào tươi, phần thịt và vỏ",
+    "16188545": "Nhân hạt điều rang muối",
+    "16188933": "Táo còn vỏ kèm nhân hạnh nhân còn vỏ lụa",
+    "16189007": "Sữa chua Hy Lạp không béo kèm ngũ cốc lúa mì",
+    "16189101": "Sữa chua ít béo kèm kiwi",
+    "16189176": "Nho xanh",
+    "16214952": "Bánh quy lạt giòn kèm nho xanh",
+    "16224879": "Thanh ngũ cốc kèm sinh tố",
+    "16247394": "Sữa chua nguyên bản, ít béo",
+    "16249096": "Sữa chua kiểu Hy Lạp kèm quả việt quất",
+    "16251567": "Thanh ngũ cốc sô cô la kèm sữa lắc đặc mua mang đi",
+    "16251905": "Bánh quy lạt giòn kèm phô mai tươi dạng hạt",
+    "16253936": "Thanh ngũ cốc kèm chà là tươi",
+    "16310225": "Bánh quy giòn nguyên cám kèm phô mai kiểu Cheddar",
+    "16310227": "Bắp rang có muối, loại mua sẵn",
+    "16311008": "Trứng gà nguyên quả, đã luộc kèm sốt đậu gà nghiền",
+    "16312305": "Bánh quy giòn nguyên cám kèm phô mai cứng",
+    "16379949": "Táo Gala tươi, còn vỏ",
+    "16379951": "Chuối, chỉ phần thịt quả",
+    "16390540": "Táo Gala tươi, còn vỏ",
+    "16394527": "Nước cam tươi",
+    "16410055": "Đào tươi, phần thịt và vỏ",
+    "16411544": "Nước cam tươi",
+    "16413510": "Nước cam tươi",
+    "16414511": "Xoài tươi",
+    "16418633": "Dứa tươi, phần thịt quả",
+    "16418924": "Bánh mì nguyên cám kèm phần thịt quả bơ",
+    "16419221": "Chuối tươi",
+    "16419223": "Táo Gala tươi, còn vỏ",
+    "16420145": "Kiwi",
+    "16420147": "Ngũ cốc bắp dạng mảnh kèm chuối tươi",
+    "16422695": "Sữa chua ít béo kèm ngũ cốc bắp dạng mảnh",
+    "16423094": "Bánh mì lúa mì và lúa mạch đen kèm phô mai kem phết bánh",
+    "16444657": "Bánh mì que nguyên vị kèm nho tươi",
+    "16444722": "Lựu tươi kèm mâm xôi đỏ tươi",
+    "16444724": "Lê tươi",
+    "16444765": "Cam Florida tươi",
+    "16446113": "Chuối kèm quả bơ Florida, dạng tươi",
+    "16446871": "Nước cam tươi",
+    "16459307": "Sữa chua Hy Lạp kèm việt quất tươi",
+    "16459358": "Chuối, chỉ phần thịt quả",
+    "16462702": "Sữa chua ít béo kèm ngũ cốc bắp dạng mảnh",
+    "16463836": "Sữa chua ít béo kèm ngũ cốc bắp dạng mảnh",
+    "16464275": "Sữa chua ít béo kèm nhân óc chó",
+    "16464893": "Mận Victoria tươi, phần thịt và vỏ",
+    "16464895": "Sữa chua nguyên bản, ít béo",
+    "16482378": "Táo Gala tươi, còn vỏ",
+    "16482395": "Sữa chua ít béo kèm nho khô vàng không hạt",
+    "16517545": "Cà phê cappuccino hoặc latte theo nguồn",
+    "16517547": "Thanh ngũ cốc",
+    "16518685": "Hạnh nhân rang",
+    "16519244": "Nho khô",
+    "16519246": "Bánh mì giòn lúa mạch đen kèm phô mai tươi dạng hạt",
+    "16519684": "Bánh quy lạt giòn kèm nho",
+    "16520877": "Trứng gà nguyên quả, đã luộc kèm cải bó xôi luộc",
+    "16522857": "Cà phê hòa tan đã pha với nước và sữa nguyên kem",
+    "16522859": "Dứa tươi, phần thịt quả",
+    "16523189": "Bánh mì giòn lúa mạch đen kèm cá hồi hun khói lạnh",
+    "16524155": "Sữa chua ít béo kèm bánh mì lúa mì và lúa mạch đen",
+    "16524157": "Bánh mì lúa mì và lúa mạch đen kèm nước cam 100%",
+    "16524593": "Bánh mì lúa mì và lúa mạch đen kèm đu đủ",
+    "16524996": "Nhân óc chó",
+    "16525519": "Sữa chua ít béo kèm ngũ cốc bắp dạng mảnh",
+    "16525715": "Sữa chua ít béo kèm nhân óc chó",
+    "16598901": "Việt quất tươi",
+    "16599161": "Phô mai mềm vị trái cây",
+    "16599317": "Mâm xôi đỏ tươi kèm sữa bò ít béo",
+    "16599660": "Mơ tươi, phần thịt và vỏ",
+    "16600018": "Trái cây trộn làm tại nhà",
+    "16600020": "Nước cam ướp lạnh",
+    "16600324": "Mận Victoria tươi, phần thịt và vỏ",
+    "16602662": "Dưa lưới cantaloupe, phần thịt quả",
+    "16602664": "Bánh quy kiểu digestive nguyên vị",
+    "16603408": "Nước dứa không thêm đường",
+    "16611878": "Phần thịt và hạt kiwi tươi",
+    "16651652": "Dứa tươi, phần thịt quả",
+    "16651654": "Dưa kèm thanh sô cô la đen Special Dark",
+    "16653491": "Dưa, phần thịt quả, nguồn chưa ghi giống",
+    "16658900": "Sữa chua Hy Lạp nguyên kem kèm bánh mì vòng nguyên vị",
+    "16681873": "Sữa chua đậu nành kèm mâm xôi đỏ tươi",
+    "16683023": "Sữa chua ít béo kèm muesli kiểu Thụy Sĩ",
+    "16683025": "Sữa chua ít béo kèm lý chua đen châu Âu, tươi",
+    "16683754": "Trái cây trộn làm tại nhà",
+    "16683756": "Bánh muffin cám làm tại nhà",
+    "16707866": "Sữa chua ít béo kèm mâm xôi đỏ tươi",
+    "16709248": "Sữa chua ít béo kèm mơ tươi",
+    "16710008": "Sữa chua đậu nành kèm mâm xôi đỏ tươi",
+    "16712294": "Sữa chua giàu đạm vị trái cây kèm mâm xôi đỏ tươi",
+    "16714371": "Bánh sữa mềm vị vani ăn liền, không béo",
+    "16714373": "Nước cam mới vắt",
+    "16725302": "Sữa chua ít béo kèm táo Gala tươi, còn vỏ",
+    "16725689": "Trái cây trộn kèm hạt dẻ cười rang",
+    "16730093": "Cam Florida tươi kèm táo Gala tươi, còn vỏ",
+    "16730095": "Sữa chua đậu nành kèm chuối tươi",
+    "16731908": "Ngũ cốc lúa mì kèm sữa chua Hy Lạp và chuối",
+    "16733243": "Chuối tươi",
+    "16733440": "Granola kèm sữa chua Hy Lạp và trái cây",
+    "16740334": "Thức uống yến mạch nguyên vị",
+    "16741525": "Bánh ngũ cốc giòn kèm cà phê",
+    "16743051": "Sữa chua ít béo kèm việt quất tươi",
+    "16743648": "Sữa chua đậu nành kèm nho khô",
+    "16743650": "Sinh tố dứa, nước cam, xoài và sữa chua ít béo",
+    "16783600": "Sinh tố chuối, đào, xoài và sữa chua ít béo",
+    "16784047": "Sữa chua ít béo kèm đào tươi",
+    "16821381": "Việt quất tươi kèm dâu tây tươi",
+    "16821975": "Sữa chua ít béo kèm thanh ngũ cốc vị cam quýt",
+    "16823191": "Sữa chua Hy Lạp kèm chuối tươi",
+    "16824971": "Sữa chua đậu nành kèm chuối",
+    "16826125": "Sữa chua đậu nành kèm táo Gala tươi, còn vỏ",
+    "16833855": "Dưa lưới cantaloupe kèm thức uống yến mạch nguyên vị",
+    "16847507": "Quả mâm xôi đen tươi kèm dâu tây tươi",
+    "16848178": "Mận Victoria tươi kèm nhân hạt điều sống",
+    "41511845": "Nước cam ướp lạnh",
+    "41567451": "Kiwi, phần thịt và hạt",
+    "41568538": "Thanh ngũ cốc",
+    "41568540": "Nho, nguồn chưa ghi giống",
+    "41636737": "Thịt bò sấy, loại Wild West",
+    "41681168": "Chà là tươi, phần thịt và vỏ",
+    "41681170": "Bánh mì mạch nha với trái cây",
+    "41964733": "Trứng gà nguyên quả, đã luộc",
+    "41967573": "Thanh ngũ cốc kèm sữa bò ít béo",
+    "42285611": "Bánh mì nâu đã nướng giòn kèm rau rocket sống",
+    "42285613": "Sữa chua kiểu Hy Lạp",
+    "42286134": "Sữa chua kiểu Hy Lạp nguyên vị",
+    "42286542": "Bánh sừng bò",
+    "42286544": "Dưa lưới cantaloupe kèm thịt nguội giăm bông",
+    "42287259": "Ngũ cốc trộn trái cây khô kiểu muesli",
+    "42296348": "Sữa chua uống kèm bánh mì lúa mạch đen nguyên cám",
+    "42479851": "Sữa chua ít béo",
+    "42532603": "Sữa chua ít béo kèm kiwi, phần thịt và hạt",
+    "42583921": "Nhân hạt Brazil",
+    "42584769": "Hạt hỗn hợp",
+    "42585580": "Phần thịt quả bơ",
+    "42586374": "Kiwi, phần thịt và hạt",
+    "42586376": "Dưa lưới cantaloupe kèm thịt nguội giăm bông",
+    "42586952": "Sữa chua kiểu Hy Lạp kèm hạt hỗn hợp",
+    "42588124": "Hạt hỗn hợp",
+    "42588126": "Sữa chua đậu nành vị trái cây",
+    "42649973": "Chuối kèm bánh làm từ bánh quy Maria",
+    "42649975": "Ngũ cốc lúa mì dạng mảnh kèm trứng gà đã luộc",
+    "42650419": "Nhân đậu phộng",
+    "42650421": "Sữa chua có hương vị kèm bánh mì lúa mạch đen",
+    "42788796": "Chuối",
+    "42915850": "Chuối kèm đậu lupin đã luộc",
+    "42918627": "Nhân hạnh nhân còn vỏ lụa",
+    "42918629": "Bánh mì nguyên cám có mè kèm trứng gà chần",
+    "14254232": "Cá bơn hấp kèm lúa mạch luộc",
+    "14486015": "Cá hồi hấp kèm cơm gạo lứt hạt dài đã nấu chín",
+    "14504524": "Bánh quy giòn nguyên cám kèm mâm xôi đỏ tươi",
+    "14504526": "Mì sốt kiểu Bolognese kèm bông cải hấp",
+    "14554334": "Ức gà nướng kèm mì spaghetti nguyên cám",
+    "14555405": "Muesli giòn với sô cô la kèm sữa chua có thêm kem",
+    "14555409": "Cá hồi hấp kèm khoai tây nướng",
+    "14922765": "Khoai tây nướng kèm rau củ xào",
+    "14924284": "Thịt nai nướng kèm khoai tây nghiền",
+    "14964679": "Đùi gà tây hầm kèm khoai tây nghiền với sữa ít béo",
+    "14986497": "Ức gà nấu với dầu kèm khoai tây múi cau",
+    "14987947": "Phần thịt cá trích nướng kèm khoai tây nướng",
+    "14989898": "Khoai tây nướng kèm đậu hộp sốt cà chua",
+    "14990238": "Mì spaghetti kèm rau trộn",
+    "14990721": "Trứng khuấy kèm ức gà nướng, gồm thịt và da",
+    "14990818": "Thịt gà quay kèm khoai tây nướng",
+    "15013641": "Đậu phụ hấp rồi chiên kèm mì trứng sợi dày đã luộc",
+    "15014125": "Ngũ cốc lúa mì dạng sợi kèm nho khô",
+    "15015325": "Trứng gà chần kèm bánh mì vòng nguyên vị",
+    "15730854": "Thịt gà quay kèm phần thịt khoai tây già luộc",
+    "15772169": "Dâu tây tươi kèm phô mai tươi dạng hạt",
+    "15772173": "Cá hồi hun khói kèm hạt mì couscous",
+    "15785153": "Trứng gà nguyên quả, đã luộc kèm bánh mì nguyên cám",
+    "15786556": "Ức gà nướng kèm mì spaghetti nguyên cám",
+    "15871285": "Thịt gà quay kèm bánh khoai tây viên nướng",
+    "15925007": "Mì spaghetti nguyên cám kèm cải bó xôi non sống",
+    "15960887": "Muesli kiểu Thụy Sĩ kèm sữa chua ít béo",
+    "15963840": "Cơm gạo lứt basmati kèm đậu lăng luộc",
+    "15964422": "Cơm gạo lứt basmati kèm đậu lăng luộc",
+    "16224884": "Khoai tây nướng kèm rau xanh trộn",
+    "16250490": "Mì spaghetti sốt kiểu carbonara kèm đậu tằm",
+    "16254189": "Đùi bò quay chín tái kèm khoai tây nướng",
+    "16311009": "Cá tuyết tẩm bột nướng kèm đậu Hà Lan và cà rốt",
+    "16390539": "Hạt mì couscous đã nấu chín kèm ớt chuông đỏ sống",
+    "16410058": "Thịt nai nướng kèm khoai tây nghiền",
+    "16418927": "Ức gà nướng kèm bắp cải tím sống",
+    "16420144": "Bánh mì lúa mì và lúa mạch đen kèm phần thịt dưa tươi",
+    "16422696": "Cá tuyết muối nướng kèm khoai lang nướng",
+    "16464892": "Trứng chiên không dầu kèm bánh mì tròn nướng",
+    "16482408": "Hạt mì couscous đã nấu chín kèm ớt chuông đỏ sống",
+    "16517809": "Thịt gà quay kèm bún gạo sợi nhỏ đã luộc",
+    "16518061": "Cá bơn hấp kèm rau củ hầm kiểu ratatouille",
+    "16518682": "Muesli kiểu Thụy Sĩ kèm sữa chua ít béo",
+    "16519247": "Ức gà nướng, gồm thịt và da kèm khoai lang nướng",
+    "16519683": "Trứng chiên không dầu kèm bánh mì nướng nguyên cám",
+    "16519687": "Đùi cừu quay kèm khoai tây nghiền",
+    "16520289": "Sữa chua ít béo kèm trái cây trộn làm tại nhà",
+    "16523188": "Ngũ cốc lúa mì mạch nha kèm mâm xôi đỏ tươi",
+    "16598900": "Bánh mì nướng nguyên cám kèm bơ đậu phộng",
+    "16600323": "Sữa chua ít béo kèm nho khô",
+    "16600673": "Bánh mì nâu ổ nhỏ, vỏ giòn kèm súp rau củ lạnh kiểu gazpacho",
+    "16601765": "Bánh mì nâu ổ nhỏ, vỏ giòn kèm súp đuôi bò đóng hộp",
+    "16602663": "Ức gà nướng kèm cá cơm hộp ngâm dầu",
+    "16651651": "Bánh mì nguyên cám kèm bơ đậu phộng và sữa chua",
+    "16651655": "Thăn hươu wapiti nướng kèm khoai tây luộc",
+    "16653490": "Khoai tây nghiền với sữa ít béo kèm rau trộn",
+    "16683022": "Trứng gà nguyên quả, đã luộc kèm bánh mì nâu đã nướng giòn",
+    "16683753": "Trứng khuấy kèm cà phê cappuccino hoặc latte",
+    "16710009": "Đậu phụ xay dạng phết kèm bánh mì nướng nguyên cám",
+    "16741526": "Bánh mì nguyên cám kèm súp rau củ",
+    "16782092": "Đùi bò quay chín tái kèm khoai tây luộc",
+    "16834118": "Thịt bò nướng kiểu burger kèm hạt diêm mạch",
+    "16845513": "Thịt bê lát kèm khoai tây luộc",
+    "16847508": "Cá hồi tự nhiên nướng kèm khoai tây luộc",
+    "41510839": "Bánh mì nướng nguyên cám kèm sữa chua ít béo",
+    "41511333": "Cốt lết heo quay kèm bắp cải muối chua",
+    "41512500": "Ngũ cốc cám dạng mảnh kèm mơ khô",
+    "41512504": "Cốt lết heo quay kèm khoai tây nghiền",
+    "41686935": "Bánh crumpet nướng",
+    "41687396": "Muesli giòn kèm sữa chua, hạt và trái cây khô",
+    "41967574": "Khoai lang nướng kèm đậu đóng hộp trong sốt cà chua",
+    "42244031": "Ức gà nướng kèm rau củ xào",
+    "42251093": "Khoai lang nướng kèm bí ngòi luộc nước không muối",
+    "42285849": "Thăn bò nướng, phần nạc kèm khoai tây non luộc",
+    "42286359": "Hamburger kèm khoai tây chiên",
+    "42532602": "Ức gà nướng kèm bánh tortilla lúa mì",
+    "42582821": "Thăn bò nướng, phần nạc kèm khoai tây non luộc",
+    "42583920": "Thăn bò nướng, phần nạc kèm rau xanh trộn",
+    "42586375": "Bánh mì nguyên cám kèm súp rau củ làm tại nhà",
+    "42649974": "Cá hồi nướng vỉ kèm khoai tây nướng lò"
+  },
+  "foods": {
+    "48310": [
+      "Bánh mì nướng nguyên cám",
+      1,
+      0
+    ],
+    "48498": [
+      "Phô mai Cheddar kiểu Anh",
+      6,
+      6
+    ],
+    "49698": [
+      "Trứng tráng nguyên vị",
+      0,
+      0
+    ],
+    "48433": [
+      "Cà rốt già luộc nước không muối",
+      2,
+      5
+    ],
+    "49846": [
+      "Đậu Hà Lan luộc",
+      2,
+      5
+    ],
+    "50140": [
+      "Khoai tây nướng",
+      1,
+      4
+    ],
+    "50333": [
+      "Cá hồi nuôi nướng",
+      0,
+      1
+    ],
+    "47991": [
+      "Đậu hộp sốt cà chua",
+      2,
+      5
+    ],
+    "48799": [
+      "Bánh crumpet nướng",
+      1,
+      0
+    ],
+    "48988": [
+      "Trứng gà chần",
+      0,
+      0
+    ],
+    "48349": [
+      "Bông cải xanh hấp",
+      2,
+      5
+    ],
+    "50145": [
+      "Khoai tây nghiền",
+      1,
+      4
+    ],
+    "50406": [
+      "Xúc xích heo giảm béo đã nướng",
+      6,
+      6
+    ],
+    "22403": [
+      "Bí ngòi chín",
+      2,
+      5
+    ],
+    "27595": [
+      "Cà chua khô",
+      2,
+      5
+    ],
+    "49791": [
+      "Mì spaghetti nguyên cám",
+      1,
+      4
+    ],
+    "50384": [
+      "Sốt cà chua kiểu Napoli dùng cho mì",
+      2,
+      5
+    ],
+    "48572": [
+      "Ức gà nướng, gồm thịt và da",
+      0,
+      1
+    ],
+    "50254": [
+      "Cơm gạo lứt",
+      1,
+      4
+    ],
+    "50720": [
+      "Rau củ hỗn hợp xào dầu hạt cải",
+      2,
+      5
+    ],
+    "50798": [
+      "Sữa chua trái cây",
+      3,
+      0
+    ],
+    "48286": [
+      "Bánh mì nâu",
+      1,
+      0
+    ],
+    "48381": [
+      "Bơ sữa không muối",
+      9,
+      9
+    ],
+    "48508": [
+      "Phô mai mềm từ sữa dê nguyên kem, vỏ trắng",
+      6,
+      6
+    ],
+    "49837": [
+      "Lê tươi",
+      4,
+      2
+    ],
+    "48287": [
+      "Bánh mì nâu đã nướng giòn",
+      1,
+      0
+    ],
+    "50478": [
+      "Súp kiểu goulash",
+      0,
+      1
+    ],
+    "48340": [
+      "Ngũ cốc lúa mì",
+      3,
+      0
+    ],
+    "49561": [
+      "Sữa bò ít béo",
+      5,
+      3
+    ],
+    "10": [
+      "Sữa bò UHT tách béo",
+      5,
+      3
+    ],
+    "35": [
+      "Phô mai Flamengo, loại 30% theo nguồn",
+      6,
+      6
+    ],
+    "264": [
+      "Thịt nguội kiểu Bồ Đào Nha",
+      6,
+      6
+    ],
+    "565": [
+      "Bánh mì lúa mì và lúa mạch đen",
+      1,
+      0
+    ],
+    "591": [
+      "Ngũ cốc lúa mì",
+      3,
+      0
+    ],
+    "738": [
+      "Xoài",
+      4,
+      2
+    ],
+    "423": [
+      "Cá hake châu Âu luộc",
+      0,
+      1
+    ],
+    "638": [
+      "Khoai tây đã luộc",
+      1,
+      4
+    ],
+    "660": [
+      "Bông cải xanh đã luộc",
+      2,
+      5
+    ],
+    "777": [
+      "Dầu ô liu",
+      9,
+      9
+    ],
+    "908": [
+      "Súp cải xoong",
+      2,
+      5
+    ],
+    "822": [
+      "Mật ong",
+      9,
+      9
+    ],
+    "350": [
+      "Cá ngừ hộp ngâm dầu",
+      0,
+      1
+    ],
+    "747": [
+      "Lê",
+      4,
+      2
+    ],
+    "922": [
+      "Súp rau củ thái sợi",
+      2,
+      5
+    ],
+    "587": [
+      "Muesli trái cây khô",
+      3,
+      0
+    ],
+    "67384": [
+      "Sữa chua Hy Lạp ít béo",
+      3,
+      0
+    ],
+    "22427": [
+      "Củ cải sống",
+      2,
+      5
+    ],
+    "23038": [
+      "Kem trứng vị vani loại nhẹ, đóng gói",
+      6,
+      6
+    ],
+    "27318": [
+      "Bánh mì giòn lúa mạch đen nguyên hạt",
+      1,
+      0
+    ],
+    "50537": [
+      "Dâu tây tươi",
+      4,
+      2
+    ],
+    "81786": [
+      "Phô mai kem tươi nguyên vị, khoảng 3% chất béo",
+      6,
+      6
+    ],
+    "48517": [
+      "Phô mai Parmesan tươi",
+      6,
+      6
+    ],
+    "48753": [
+      "Bí ngòi luộc nước không muối",
+      2,
+      5
+    ],
+    "49631": [
+      "Nấm trắng hầm trong nước không muối",
+      2,
+      5
+    ],
+    "49678": [
+      "Dầu ô liu",
+      9,
+      9
+    ],
+    "50276": [
+      "Cơm gạo hoang",
+      1,
+      4
+    ],
+    "48309": [
+      "Bánh mì nguyên cám",
+      1,
+      0
+    ],
+    "49601": [
+      "Muesli kiểu Thụy Sĩ",
+      3,
+      0
+    ],
+    "49681": [
+      "Dầu hạt cải",
+      9,
+      9
+    ],
+    "50137": [
+      "Khoai tây non luộc",
+      1,
+      4
+    ],
+    "50698": [
+      "Đùi gà tây hầm",
+      0,
+      1
+    ],
+    "48704": [
+      "Cà phê cappuccino hoặc latte",
+      5,
+      3
+    ],
+    "82076": [
+      "Bánh kếp mỏng",
+      3,
+      0
+    ],
+    "48262": [
+      "Quả việt quất",
+      4,
+      2
+    ],
+    "50184": [
+      "Cháo gạo nấu sữa",
+      6,
+      6
+    ],
+    "49256": [
+      "Thạch pha với nước",
+      6,
+      6
+    ],
+    "49850": [
+      "Đậu Hà Lan luộc",
+      2,
+      5
+    ],
+    "50445": [
+      "Bánh khoai tây kiểu shepherd’s pie",
+      0,
+      1
+    ],
+    "1634": [
+      "Sữa bò 1% béo",
+      5,
+      3
+    ],
+    "48314": [
+      "Bánh mì que nguyên vị",
+      1,
+      0
+    ],
+    "1633": [
+      "Sữa bò 2% béo",
+      5,
+      3
+    ],
+    "48316": [
+      "Ngũ cốc dạng cám",
+      3,
+      0
+    ],
+    "49216": [
+      "Mật ong",
+      9,
+      9
+    ],
+    "5202": [
+      "Hạt chia khô",
+      6,
+      6
+    ],
+    "7138": [
+      "Bánh mì que nguyên vị",
+      1,
+      0
+    ],
+    "381": [
+      "Cá tráp nướng vỉ",
+      0,
+      1
+    ],
+    "664": [
+      "Cà rốt sống",
+      2,
+      5
+    ],
+    "700": [
+      "Cà chua sống",
+      2,
+      5
+    ],
+    "732": [
+      "Táo đã gọt vỏ",
+      4,
+      2
+    ],
+    "50250": [
+      "Cơm gạo lứt basmati",
+      1,
+      4
+    ],
+    "50": [
+      "Sữa chua ít béo",
+      3,
+      0
+    ],
+    "174": [
+      "Bít tết bò nướng",
+      0,
+      1
+    ],
+    "550": [
+      "Mì spaghetti",
+      1,
+      4
+    ],
+    "746": [
+      "Đu đủ",
+      4,
+      2
+    ],
+    "58": [
+      "Sữa chua ít béo",
+      3,
+      0
+    ],
+    "534": [
+      "Cơm cà rốt nấu với dầu ô liu",
+      1,
+      4
+    ],
+    "710": [
+      "Dứa",
+      4,
+      2
+    ],
+    "645": [
+      "Khoai lang nướng",
+      1,
+      4
+    ],
+    "907": [
+      "Súp bí đỏ",
+      2,
+      5
+    ],
+    "920": [
+      "Súp đậu cô ve",
+      2,
+      5
+    ],
+    "415": [
+      "Cá kiếm đen nướng",
+      0,
+      1
+    ],
+    "532": [
+      "Cơm trắng",
+      1,
+      4
+    ],
+    "678": [
+      "Súp lơ trắng đã luộc",
+      2,
+      5
+    ],
+    "743": [
+      "Dâu tây",
+      4,
+      2
+    ],
+    "752": [
+      "Đào",
+      4,
+      2
+    ],
+    "436": [
+      "Cá hồi nướng vỉ",
+      0,
+      1
+    ],
+    "501": [
+      "Đậu cô ve đã luộc",
+      2,
+      5
+    ],
+    "1739": [
+      "Sữa bò nguyên kem",
+      5,
+      3
+    ],
+    "47988": [
+      "Bánh mì vòng nguyên vị",
+      1,
+      0
+    ],
+    "1665": [
+      "Sữa chua ít béo",
+      3,
+      0
+    ],
+    "5304": [
+      "Hạt lanh",
+      6,
+      6
+    ],
+    "49569": [
+      "Sữa bò thanh trùng tách béo",
+      5,
+      3
+    ],
+    "48328": [
+      "Ngũ cốc dạng vòng",
+      3,
+      0
+    ],
+    "49935": [
+      "Nước dứa không thêm đường",
+      5,
+      3
+    ],
+    "592": [
+      "Ngũ cốc lúa mì nguyên cám",
+      3,
+      0
+    ],
+    "731": [
+      "Táo còn vỏ",
+      4,
+      2
+    ],
+    "432": [
+      "Cá vược nướng",
+      0,
+      1
+    ],
+    "1678": [
+      "Trứng tráng",
+      0,
+      0
+    ],
+    "81533": [
+      "Phô mai Emmental bào, từ sữa bò",
+      6,
+      6
+    ],
+    "4056": [
+      "Táo Red Delicious tươi, còn vỏ",
+      4,
+      2
+    ],
+    "5228": [
+      "Hạnh nhân rang khô",
+      6,
+      6
+    ],
+    "81795": [
+      "Sữa chua giàu đạm vị trái cây",
+      3,
+      0
+    ],
+    "4687": [
+      "Khoai tây luộc",
+      1,
+      4
+    ],
+    "4848": [
+      "Rau củ đông lạnh hỗn hợp, đã luộc và để ráo",
+      2,
+      5
+    ],
+    "7073": [
+      "Bắp bê om",
+      0,
+      1
+    ],
+    "3399": [
+      "Granola",
+      3,
+      0
+    ],
+    "3774": [
+      "Việt quất tươi",
+      4,
+      2
+    ],
+    "21654": [
+      "Cà phê pha với sữa",
+      5,
+      3
+    ],
+    "28198": [
+      "Sữa chua ít béo",
+      3,
+      0
+    ],
+    "6428": [
+      "Bơ đậu phộng mịn",
+      6,
+      6
+    ],
+    "7533": [
+      "Bánh mì vòng lúa mì",
+      1,
+      0
+    ],
+    "49572": [
+      "Sữa đậu nành không đường",
+      5,
+      3
+    ],
+    "4969": [
+      "Cà rốt đã luộc có muối và để ráo",
+      2,
+      5
+    ],
+    "6342": [
+      "Hạt đậu lăng già đã luộc",
+      2,
+      5
+    ],
+    "22063": [
+      "Phô mai cứng kiểu Emmental, giảm béo",
+      6,
+      6
+    ],
+    "22412": [
+      "Đậu cô ve đã nấu chín",
+      2,
+      5
+    ],
+    "6472": [
+      "Sữa chua đậu nành",
+      3,
+      0
+    ],
+    "3766": [
+      "Quả bơ Florida, dạng tươi",
+      4,
+      2
+    ],
+    "7797": [
+      "Mật ong",
+      9,
+      9
+    ],
+    "67673": [
+      "Bánh mì vòng ngũ cốc",
+      1,
+      0
+    ],
+    "6323": [
+      "Hạt đậu trắng già đã luộc",
+      2,
+      5
+    ],
+    "48571": [
+      "Ức gà nướng",
+      0,
+      1
+    ],
+    "48945": [
+      "Sốt trộn rau kiểu Pháp, không béo",
+      2,
+      5
+    ],
+    "49448": [
+      "Xà lách sống",
+      2,
+      5
+    ],
+    "5236": [
+      "Nhân hạt điều sống",
+      6,
+      6
+    ],
+    "50093": [
+      "Cháo yến mạch nấu sữa",
+      3,
+      0
+    ],
+    "48496": [
+      "Phô mai kiểu Cheddar",
+      6,
+      6
+    ],
+    "50300": [
+      "Rau rocket sống",
+      2,
+      5
+    ],
+    "47990": [
+      "Đậu đóng hộp trong sốt cà chua",
+      2,
+      5
+    ],
+    "49628": [
+      "Nấm trắng xào dầu hạt cải",
+      2,
+      5
+    ],
+    "48315": [
+      "Ngũ cốc cám dạng mảnh",
+      3,
+      0
+    ],
+    "47924": [
+      "Táo đã gọt vỏ",
+      4,
+      2
+    ],
+    "48389": [
+      "Bắp cải tím luộc",
+      2,
+      5
+    ],
+    "50034": [
+      "Đùi heo nướng",
+      0,
+      1
+    ],
+    "48322": [
+      "Muesli giòn có hạt",
+      3,
+      0
+    ],
+    "208011": [
+      "Đùi gà nướng còn da",
+      0,
+      1
+    ],
+    "208731": [
+      "Cơm nấu với đậu Hà Lan",
+      1,
+      4
+    ],
+    "208931": [
+      "Súp cà rốt",
+      2,
+      5
+    ],
+    "209004": [
+      "Cà rốt sống",
+      2,
+      5
+    ],
+    "208626": [
+      "Cá tráp nướng vỉ",
+      0,
+      1
+    ],
+    "209015": [
+      "Súp lơ trắng đã luộc",
+      2,
+      5
+    ],
+    "209081": [
+      "Khoai tây nướng lò",
+      1,
+      4
+    ],
+    "208204": [
+      "Ngũ cốc lúa mì dạng mảnh",
+      3,
+      0
+    ],
+    "208475": [
+      "Sữa bò UHT tách béo",
+      5,
+      3
+    ],
+    "208564": [
+      "Trứng gà đã luộc",
+      0,
+      0
+    ],
+    "208079": [
+      "Ức gà luộc còn da",
+      0,
+      1
+    ],
+    "208184": [
+      "Mì spaghetti",
+      1,
+      4
+    ],
+    "208335": [
+      "Kiwi",
+      4,
+      2
+    ],
+    "208533": [
+      "Dầu ô liu",
+      9,
+      9
+    ],
+    "208916": [
+      "Xà lách và cà chua trộn",
+      2,
+      5
+    ],
+    "208680": [
+      "Cá hake châu Âu luộc",
+      0,
+      1
+    ],
+    "209002": [
+      "Cà rốt non sống",
+      2,
+      5
+    ],
+    "50796": [
+      "Sữa chua nguyên kem",
+      3,
+      0
+    ],
+    "48499": [
+      "Phô mai tươi dạng hạt",
+      6,
+      6
+    ],
+    "48449": [
+      "Bò hầm",
+      0,
+      1
+    ],
+    "50326": [
+      "Cà chua và hành tây trộn",
+      2,
+      5
+    ],
+    "50329": [
+      "Xúc xích salami",
+      6,
+      6
+    ],
+    "49222": [
+      "Sốt cải ngựa",
+      2,
+      5
+    ],
+    "50342": [
+      "Cá hồi hun khói lạnh",
+      0,
+      1
+    ],
+    "208222": [
+      "Bánh mì lúa mạch đen",
+      1,
+      0
+    ],
+    "208518": [
+      "Phô mai Flamengo",
+      6,
+      6
+    ],
+    "208859": [
+      "Trứng tráng",
+      0,
+      0
+    ],
+    "208152": [
+      "Cơm trắng",
+      1,
+      4
+    ],
+    "208581": [
+      "Cá ngừ hộp ngâm dầu",
+      0,
+      1
+    ],
+    "207939": [
+      "Bít tết bò nướng",
+      0,
+      1
+    ],
+    "208732": [
+      "Cơm nấu với đậu",
+      1,
+      4
+    ],
+    "208870": [
+      "Vịt hầm",
+      0,
+      1
+    ],
+    "209040": [
+      "Ngọn cải đã luộc",
+      2,
+      5
+    ],
+    "208784": [
+      "Thịt heo nấu kiểu Alentejo",
+      0,
+      1
+    ],
+    "207864": [
+      "Kem đá kiểu sorbet",
+      6,
+      6
+    ],
+    "208598": [
+      "Tôm đã luộc",
+      0,
+      1
+    ],
+    "209055": [
+      "Dưa leo sống",
+      2,
+      5
+    ],
+    "209067": [
+      "Cà chua bi sống",
+      2,
+      5
+    ],
+    "209138": [
+      "Giấm",
+      2,
+      5
+    ],
+    "208255": [
+      "Mận đỏ",
+      4,
+      2
+    ],
+    "209035": [
+      "Đậu cô ve đã luộc",
+      2,
+      5
+    ],
+    "208252": [
+      "Bánh mì lúa mì nướng",
+      1,
+      0
+    ],
+    "208531": [
+      "Phô mai Requeijão, loại 13% protein theo nguồn",
+      6,
+      6
+    ],
+    "208332": [
+      "Đào",
+      4,
+      2
+    ],
+    "208424": [
+      "Đậu nành nấu chín không muối",
+      2,
+      5
+    ],
+    "208953": [
+      "Súp cà chua",
+      2,
+      5
+    ],
+    "209132": [
+      "Sốt cà chua",
+      2,
+      5
+    ],
+    "207992": [
+      "Thịt nguội ức gà tây",
+      6,
+      6
+    ],
+    "208229": [
+      "Bánh mì lúa mì",
+      1,
+      0
+    ],
+    "209048": [
+      "Dưa",
+      4,
+      2
+    ],
+    "209101": [
+      "Nước cam 100%",
+      5,
+      3
+    ],
+    "207865": [
+      "Thạch làm với dứa đóng hộp",
+      6,
+      6
+    ],
+    "208882": [
+      "Ức gà tây hầm",
+      0,
+      1
+    ],
+    "208935": [
+      "Súp đậu Hà Lan",
+      2,
+      5
+    ],
+    "208994": [
+      "Củ dền sống",
+      2,
+      5
+    ],
+    "209027": [
+      "Bắp cải tím sống",
+      2,
+      5
+    ],
+    "209084": [
+      "Khoai lang nướng",
+      1,
+      4
+    ],
+    "49077": [
+      "Phô mai mềm vị trái cây",
+      6,
+      6
+    ],
+    "49827": [
+      "Đào tươi",
+      4,
+      2
+    ],
+    "48491": [
+      "Bánh phô mai",
+      3,
+      0
+    ],
+    "48984": [
+      "Trứng gà nguyên quả, đã luộc",
+      0,
+      0
+    ],
+    "49134": [
+      "Bưởi chùm",
+      4,
+      2
+    ],
+    "49987": [
+      "Bắp rang mặn",
+      6,
+      6
+    ],
+    "48500": [
+      "Phô mai tươi dạng hạt",
+      6,
+      6
+    ],
+    "48771": [
+      "Bánh quy lạt giòn",
+      3,
+      0
+    ],
+    "22483": [
+      "Cà chua bi sống",
+      2,
+      5
+    ],
+    "47910": [
+      "Hạnh nhân rang",
+      6,
+      6
+    ],
+    "47997": [
+      "Chuối",
+      4,
+      2
+    ],
+    "49829": [
+      "Bơ đậu phộng mịn",
+      6,
+      6
+    ],
+    "22916": [
+      "Sô cô la đen dưới 70% ca cao",
+      6,
+      6
+    ],
+    "27517": [
+      "Đậu phộng rang",
+      6,
+      6
+    ],
+    "27636": [
+      "Bánh quy nguyên cám",
+      3,
+      0
+    ],
+    "49599": [
+      "Kem xốp sô cô la ít béo",
+      6,
+      6
+    ],
+    "50463": [
+      "Sinh tố",
+      5,
+      3
+    ],
+    "50786": [
+      "Sữa chua kiểu Hy Lạp",
+      3,
+      0
+    ],
+    "47958": [
+      "Phần thịt quả bơ",
+      4,
+      2
+    ],
+    "27664": [
+      "Bánh sữa mềm vị sô cô la",
+      6,
+      6
+    ],
+    "48441": [
+      "Nhân hạt điều rang muối",
+      6,
+      6
+    ],
+    "48950": [
+      "Trái cây khô hỗn hợp",
+      4,
+      2
+    ],
+    "49503": [
+      "Măng cụt",
+      4,
+      2
+    ],
+    "22273": [
+      "Cà phê espresso",
+      5,
+      3
+    ],
+    "48398": [
+      "Bánh cà rốt có lớp phủ",
+      6,
+      6
+    ],
+    "48650": [
+      "Kem sô cô la dạng phết",
+      9,
+      9
+    ],
+    "50734": [
+      "Nhân óc chó",
+      6,
+      6
+    ],
+    "49940": [
+      "Dứa tươi",
+      4,
+      2
+    ],
+    "48233": [
+      "Bánh yến mạch phủ sô cô la",
+      3,
+      0
+    ],
+    "48706": [
+      "Cà phê sữa",
+      5,
+      3
+    ],
+    "48514": [
+      "Phô mai Mascarpone",
+      6,
+      6
+    ],
+    "49667": [
+      "Hạt hỗn hợp",
+      6,
+      6
+    ],
+    "48928": [
+      "Chà là tươi",
+      4,
+      2
+    ],
+    "48476": [
+      "Thanh ngũ cốc sô cô la",
+      3,
+      0
+    ],
+    "48475": [
+      "Thanh ngũ cốc",
+      3,
+      0
+    ],
+    "49714": [
+      "Nước cam ướp lạnh",
+      5,
+      3
+    ],
+    "50793": [
+      "Sữa chua nguyên vị",
+      3,
+      0
+    ],
+    "49135": [
+      "Nho",
+      4,
+      2
+    ],
+    "49831": [
+      "Đậu phộng rang khô",
+      6,
+      6
+    ],
+    "28262": [
+      "Sinh tố chuối, đào và xoài",
+      5,
+      3
+    ],
+    "60": [
+      "Sữa chua có hương vị",
+      3,
+      0
+    ],
+    "62": [
+      "Sữa chua uống",
+      3,
+      0
+    ],
+    "764": [
+      "Nhân đậu phộng",
+      6,
+      6
+    ],
+    "49502": [
+      "Xoài chín tươi",
+      4,
+      2
+    ],
+    "48420": [
+      "Bánh ngũ cốc giòn",
+      3,
+      0
+    ],
+    "50733": [
+      "Bánh nướng ô vuông kiểu waffle",
+      3,
+      0
+    ],
+    "50789": [
+      "Sữa chua ít béo",
+      3,
+      0
+    ],
+    "49138": [
+      "Nho đỏ",
+      4,
+      2
+    ],
+    "49281": [
+      "Kiwi, phần thịt và hạt",
+      4,
+      2
+    ],
+    "82543": [
+      "Thanh sô cô la đen nhân hạt nghiền ngọt",
+      6,
+      6
+    ],
+    "48926": [
+      "Chà là khô",
+      4,
+      2
+    ],
+    "48681": [
+      "Nước cốt dừa",
+      9,
+      9
+    ],
+    "49019": [
+      "Sung khô hầm với đường",
+      4,
+      2
+    ],
+    "48788": [
+      "Bánh mì giòn lúa mạch đen",
+      1,
+      0
+    ],
+    "48540": [
+      "Anh đào tươi",
+      4,
+      2
+    ],
+    "49089": [
+      "Nước trái cây pha sẵn",
+      5,
+      3
+    ],
+    "762": [
+      "Nhân hạnh nhân còn vỏ lụa",
+      6,
+      6
+    ],
+    "900": [
+      "Nước cam 100%",
+      5,
+      3
+    ],
+    "1775": [
+      "Sữa chua Hy Lạp không béo",
+      3,
+      0
+    ],
+    "728": [
+      "Kiwi",
+      4,
+      2
+    ],
+    "759": [
+      "Nho xanh",
+      4,
+      2
+    ],
+    "48530": [
+      "Phô mai trắng mềm dạng phết, ít béo",
+      6,
+      6
+    ],
+    "49137": [
+      "Nho xanh",
+      4,
+      2
+    ],
+    "48249": [
+      "Quả mâm xôi đen tươi",
+      4,
+      2
+    ],
+    "50221": [
+      "Mâm xôi đỏ tươi",
+      4,
+      2
+    ],
+    "49577": [
+      "Sữa lắc đặc mua mang đi",
+      5,
+      3
+    ],
+    "48767": [
+      "Bánh quy giòn nguyên cám",
+      3,
+      0
+    ],
+    "49226": [
+      "Sốt đậu gà nghiền",
+      3,
+      0
+    ],
+    "50499": [
+      "Cải bó xôi non đã luộc",
+      2,
+      5
+    ],
+    "48512": [
+      "Phô mai cứng",
+      6,
+      6
+    ],
+    "4059": [
+      "Táo Gala tươi, còn vỏ",
+      4,
+      2
+    ],
+    "47909": [
+      "Hạnh nhân dạng lát và xay",
+      6,
+      6
+    ],
+    "3894": [
+      "Nước cam tươi",
+      5,
+      3
+    ],
+    "50550": [
+      "Hạt hướng dương",
+      6,
+      6
+    ],
+    "3877": [
+      "Xoài tươi",
+      4,
+      2
+    ],
+    "3767": [
+      "Chuối tươi",
+      4,
+      2
+    ],
+    "593": [
+      "Ngũ cốc bắp dạng mảnh",
+      3,
+      0
+    ],
+    "713": [
+      "Chuối",
+      4,
+      2
+    ],
+    "32": [
+      "Phô mai kem phết bánh",
+      6,
+      6
+    ],
+    "3847": [
+      "Nho tươi",
+      4,
+      2
+    ],
+    "3963": [
+      "Lựu tươi",
+      4,
+      2
+    ],
+    "3930": [
+      "Lê tươi",
+      4,
+      2
+    ],
+    "3892": [
+      "Cam Florida tươi",
+      4,
+      2
+    ],
+    "7964": [
+      "Sô cô la đen 70–85% ca cao",
+      6,
+      6
+    ],
+    "3978": [
+      "Mâm xôi đỏ tươi",
+      4,
+      2
+    ],
+    "67402": [
+      "Sữa chua Hy Lạp",
+      3,
+      0
+    ],
+    "774": [
+      "Nhân óc chó",
+      6,
+      6
+    ],
+    "49969": [
+      "Mận Victoria tươi",
+      4,
+      2
+    ],
+    "3974": [
+      "Nho khô vàng không hạt",
+      4,
+      2
+    ],
+    "50216": [
+      "Nho khô",
+      4,
+      2
+    ],
+    "50502": [
+      "Cải bó xôi luộc",
+      2,
+      5
+    ],
+    "48713": [
+      "Cà phê hòa tan pha sữa",
+      5,
+      3
+    ],
+    "36": [
+      "Phô mai kiểu Flamengo, 45% chất béo",
+      6,
+      6
+    ],
+    "45": [
+      "Phô mai Requeijão, loại 13% protein theo nguồn",
+      6,
+      6
+    ],
+    "49076": [
+      "Phô mai mềm vị trái cây",
+      6,
+      6
+    ],
+    "47934": [
+      "Mơ tươi",
+      4,
+      2
+    ],
+    "49093": [
+      "Trái cây trộn làm tại nhà",
+      4,
+      2
+    ],
+    "49525": [
+      "Dưa lưới cantaloupe",
+      4,
+      2
+    ],
+    "48223": [
+      "Bánh quy digestive",
+      3,
+      0
+    ],
+    "22136": [
+      "Phần thịt và hạt kiwi tươi",
+      4,
+      2
+    ],
+    "7704": [
+      "Thanh sô cô la đen Special Dark",
+      6,
+      6
+    ],
+    "49528": [
+      "Dưa",
+      4,
+      2
+    ],
+    "67388": [
+      "Sữa sô cô la",
+      5,
+      3
+    ],
+    "67389": [
+      "Sữa chua Hy Lạp nguyên kem",
+      3,
+      0
+    ],
+    "28190": [
+      "Sữa chua đậu nành",
+      3,
+      0
+    ],
+    "3803": [
+      "Lý chua đen châu Âu, tươi",
+      4,
+      2
+    ],
+    "49606": [
+      "Bánh muffin cám làm tại nhà",
+      6,
+      6
+    ],
+    "7759": [
+      "Bánh sữa mềm vị vani",
+      6,
+      6
+    ],
+    "49715": [
+      "Nước cam mới vắt",
+      5,
+      3
+    ],
+    "28259": [
+      "Trái cây trộn",
+      4,
+      2
+    ],
+    "81653": [
+      "Hạt dẻ cười rang",
+      6,
+      6
+    ],
+    "5257": [
+      "Hạt phỉ",
+      6,
+      6
+    ],
+    "81748": [
+      "Thức uống yến mạch nguyên vị",
+      5,
+      3
+    ],
+    "5846": [
+      "Cà phê",
+      5,
+      3
+    ],
+    "67479": [
+      "Hạt gai dầu đã tách vỏ",
+      6,
+      6
+    ],
+    "28261": [
+      "Sinh tố dứa, cam và xoài",
+      5,
+      3
+    ],
+    "28086": [
+      "Thanh ngũ cốc vị cam quýt",
+      3,
+      0
+    ],
+    "173501": [
+      "Thịt bò sấy, loại Wild West",
+      6,
+      6
+    ],
+    "48290": [
+      "Bánh mì mạch nha với trái cây",
+      1,
+      0
+    ],
+    "49004": [
+      "Bơ phết ít béo, 26–39% chất béo",
+      9,
+      9
+    ],
+    "48522": [
+      "Phô mai tươi mềm kiểu Quark",
+      6,
+      6
+    ],
+    "49191": [
+      "Thịt nguội giăm bông",
+      6,
+      6
+    ],
+    "49863": [
+      "Nhân hạt hồ đào",
+      6,
+      6
+    ],
+    "48789": [
+      "Bánh sừng bò",
+      3,
+      0
+    ],
+    "208201": [
+      "Muesli trái cây khô",
+      3,
+      0
+    ],
+    "208223": [
+      "Bánh mì lúa mạch đen nguyên cám",
+      1,
+      0
+    ],
+    "208440": [
+      "Sữa chua uống",
+      3,
+      0
+    ],
+    "48274": [
+      "Nhân hạt Brazil",
+      6,
+      6
+    ],
+    "49694": [
+      "Ô liu xanh ngâm muối, phần thịt và vỏ đã để ráo",
+      9,
+      9
+    ],
+    "49489": [
+      "Hạt mắc ca rang muối",
+      6,
+      6
+    ],
+    "50791": [
+      "Sữa chua đậu nành vị trái cây",
+      3,
+      0
+    ],
+    "208174": [
+      "Bánh làm từ bánh quy Maria",
+      6,
+      6
+    ],
+    "208266": [
+      "Chuối",
+      4,
+      2
+    ],
+    "208361": [
+      "Nhân đậu phộng",
+      6,
+      6
+    ],
+    "208446": [
+      "Sữa chua có hương vị",
+      3,
+      0
+    ],
+    "208429": [
+      "Đậu lupin đã luộc",
+      2,
+      5
+    ],
+    "208359": [
+      "Nhân hạnh nhân còn vỏ lụa",
+      6,
+      6
+    ],
+    "6419": [
+      "Sốt đậu gà nghiền bán sẵn",
+      3,
+      0
+    ],
+    "208232": [
+      "Bánh mì nguyên cám có mè",
+      1,
+      0
+    ],
+    "208565": [
+      "Trứng gà chần",
+      0,
+      0
+    ],
+    "209096": [
+      "Thức uống lê dạng nectar",
+      5,
+      3
+    ],
+    "47944": [
+      "Phần gốc lá và tim atisô đã luộc",
+      2,
+      5
+    ],
+    "48007": [
+      "Lúa mạch luộc",
+      1,
+      4
+    ],
+    "48027": [
+      "Đậu tằm nguyên hạt, luộc nước không muối",
+      2,
+      5
+    ],
+    "48757": [
+      "Bí ngòi chiên dầu hạt cải",
+      2,
+      5
+    ],
+    "48947": [
+      "Sốt trộn từ dầu và chanh",
+      2,
+      5
+    ],
+    "49427": [
+      "Cá bơn hấp",
+      0,
+      1
+    ],
+    "8012": [
+      "Cơm gạo lứt hạt dài đã nấu chín",
+      1,
+      4
+    ],
+    "22818": [
+      "Cá hồi hấp",
+      0,
+      1
+    ],
+    "28300": [
+      "Rau củ xào",
+      2,
+      5
+    ],
+    "3316": [
+      "Pa tê gan dạng phết",
+      6,
+      6
+    ],
+    "27030": [
+      "Phô mai tươi dạng hạt",
+      6,
+      6
+    ],
+    "21555": [
+      "Mì đã luộc",
+      1,
+      4
+    ],
+    "28764": [
+      "Sốt kiểu Bolognese",
+      2,
+      5
+    ],
+    "49884": [
+      "Sốt pesto đỏ",
+      2,
+      5
+    ],
+    "21609": [
+      "Sữa chua có thêm kem",
+      3,
+      0
+    ],
+    "82571": [
+      "Muesli giòn với sô cô la",
+      3,
+      0
+    ],
+    "28513": [
+      "Súp kem rau củ, loại làm tại nhà theo nguồn",
+      2,
+      5
+    ],
+    "81883": [
+      "Bông cải xanh đông lạnh, đã nấu chín",
+      2,
+      5
+    ],
+    "81889": [
+      "Đậu Hà Lan và cà rốt đông lạnh, đã nấu chín",
+      2,
+      5
+    ],
+    "48936": [
+      "Sốt chấm từ kem chua, loại giảm béo",
+      2,
+      5
+    ],
+    "48251": [
+      "Mâm xôi đen hầm không đường",
+      4,
+      2
+    ],
+    "48355": [
+      "Cải Brussels luộc nước không muối",
+      2,
+      5
+    ],
+    "48390": [
+      "Bắp cải tím nấu với táo",
+      2,
+      5
+    ],
+    "48913": [
+      "Kem trứng custard pha từ sữa tách béo",
+      6,
+      6
+    ],
+    "49140": [
+      "Sốt thịt từ hạt sốt pha sẵn, đã pha nước",
+      2,
+      5
+    ],
+    "50177": [
+      "Bánh mềm làm từ bánh mì và bơ",
+      6,
+      6
+    ],
+    "50728": [
+      "Thịt nai nướng",
+      0,
+      1
+    ],
+    "28285": [
+      "Khoai tây nghiền với sữa ít béo",
+      1,
+      4
+    ],
+    "28294": [
+      "Bông cải xanh và súp lơ trắng xào dầu ô liu",
+      2,
+      5
+    ],
+    "27448": [
+      "Bí ngòi",
+      2,
+      5
+    ],
+    "28540": [
+      "Ức gà nấu với dầu",
+      0,
+      1
+    ],
+    "50154": [
+      "Khoai tây múi cau",
+      1,
+      4
+    ],
+    "28295": [
+      "Khoai tây nướng",
+      1,
+      4
+    ],
+    "28872": [
+      "Cà rốt nướng với dầu pha trộn",
+      2,
+      5
+    ],
+    "49205": [
+      "Phần thịt cá trích nướng",
+      0,
+      1
+    ],
+    "50319": [
+      "Rau xanh trộn",
+      2,
+      5
+    ],
+    "28870": [
+      "Rau trộn",
+      2,
+      5
+    ],
+    "49789": [
+      "Mì spaghetti",
+      1,
+      4
+    ],
+    "50381": [
+      "Sốt mì kiểu carbonara",
+      2,
+      5
+    ],
+    "22086": [
+      "Phô mai Gouda từ sữa bò",
+      6,
+      6
+    ],
+    "22417": [
+      "Hành tây đã nấu chín",
+      2,
+      5
+    ],
+    "48990": [
+      "Trứng khuấy",
+      0,
+      0
+    ],
+    "48599": [
+      "Thịt gà quay",
+      0,
+      1
+    ],
+    "50723": [
+      "Rau củ đông lạnh hỗn hợp đã luộc",
+      2,
+      5
+    ],
+    "48802": [
+      "Cải xoăn đã luộc",
+      2,
+      5
+    ],
+    "49649": [
+      "Mì trứng sợi dày đã luộc",
+      1,
+      4
+    ],
+    "50631": [
+      "Đậu phụ hấp rồi chiên",
+      0,
+      1
+    ],
+    "50724": [
+      "Rau củ xào",
+      2,
+      5
+    ],
+    "48337": [
+      "Ngũ cốc lúa mì dạng sợi",
+      3,
+      0
+    ],
+    "49131": [
+      "Nước ép bưởi chùm không thêm đường",
+      5,
+      3
+    ],
+    "49008": [
+      "Bơ phết giảm béo có dầu ô liu",
+      9,
+      9
+    ],
+    "27487": [
+      "Quýt",
+      4,
+      2
+    ],
+    "48467": [
+      "Súp lơ trắng luộc nước không muối",
+      2,
+      5
+    ],
+    "50144": [
+      "Phần thịt khoai tây già luộc",
+      1,
+      4
+    ],
+    "22476": [
+      "Nước cam ép tại nhà",
+      5,
+      3
+    ],
+    "27600": [
+      "Cá hồi hun khói",
+      0,
+      1
+    ],
+    "48010": [
+      "Húng quế tươi",
+      9,
+      9
+    ],
+    "48760": [
+      "Hạt mì couscous",
+      1,
+      4
+    ],
+    "49589": [
+      "Rau thơm khô hỗn hợp",
+      9,
+      9
+    ],
+    "23135": [
+      "Bánh mì nguyên cám",
+      1,
+      0
+    ],
+    "48641": [
+      "Lá hẹ tây tươi",
+      9,
+      9
+    ],
+    "2812": [
+      "Sốt teriyaki pha sẵn",
+      2,
+      5
+    ],
+    "22385": [
+      "Cà tím đã nấu chín",
+      2,
+      5
+    ],
+    "28271": [
+      "Bánh khoai tây viên nướng",
+      1,
+      4
+    ],
+    "5159": [
+      "Cà chua phơi khô ngâm dầu",
+      2,
+      5
+    ],
+    "50500": [
+      "Cải bó xôi non sống",
+      2,
+      5
+    ],
+    "48306": [
+      "Bánh mì trắng đã nướng giòn",
+      1,
+      0
+    ],
+    "49444": [
+      "Đậu lăng luộc",
+      2,
+      5
+    ],
+    "48289": [
+      "Bánh mì bơ tỏi",
+      1,
+      0
+    ],
+    "49255": [
+      "Thạch làm từ sữa tách béo",
+      6,
+      6
+    ],
+    "48164": [
+      "Đùi bò quay chín tái",
+      0,
+      1
+    ],
+    "48347": [
+      "Bông cải xanh luộc nước không muối",
+      2,
+      5
+    ],
+    "48436": [
+      "Cà rốt non luộc nước không muối",
+      2,
+      5
+    ],
+    "48780": [
+      "Kem sữa lỏng, loại single cream",
+      9,
+      9
+    ],
+    "50151": [
+      "Khoai tây nướng",
+      1,
+      4
+    ],
+    "50187": [
+      "Bánh bông lan mềm đóng hộp",
+      6,
+      6
+    ],
+    "48257": [
+      "Lý chua đen hầm với đường",
+      4,
+      2
+    ],
+    "49027": [
+      "Cá tuyết tẩm bột nướng",
+      0,
+      1
+    ],
+    "49600": [
+      "Kem xốp vị trái cây",
+      6,
+      6
+    ],
+    "8004": [
+      "Hạt mì couscous đã nấu chín",
+      1,
+      4
+    ],
+    "49868": [
+      "Ớt chuông đỏ sống",
+      2,
+      5
+    ],
+    "49870": [
+      "Ớt chuông vàng sống",
+      2,
+      5
+    ],
+    "49853": [
+      "Đậu Hà Lan ăn cả vỏ, đã luộc không thêm muối",
+      2,
+      5
+    ],
+    "50146": [
+      "Khoai tây nghiền",
+      1,
+      4
+    ],
+    "48391": [
+      "Bắp cải tím sống",
+      2,
+      5
+    ],
+    "48438": [
+      "Cà rốt non sống",
+      2,
+      5
+    ],
+    "18669": [
+      "Phần thịt dưa tươi",
+      4,
+      2
+    ],
+    "356": [
+      "Cá tuyết muối nướng",
+      0,
+      1
+    ],
+    "914": [
+      "Súp bắp cải",
+      2,
+      5
+    ],
+    "48987": [
+      "Trứng chiên không dầu",
+      0,
+      0
+    ],
+    "49608": [
+      "Bánh mì tròn nướng",
+      1,
+      0
+    ],
+    "50632": [
+      "Nước ép cà chua",
+      5,
+      3
+    ],
+    "50633": [
+      "Sốt cà chua ketchup",
+      2,
+      5
+    ],
+    "49650": [
+      "Bún gạo sợi nhỏ đã luộc",
+      1,
+      4
+    ],
+    "50183": [
+      "Cháo sữa gạo đóng hộp, ít béo",
+      6,
+      6
+    ],
+    "50224": [
+      "Rau củ hầm kiểu ratatouille",
+      2,
+      5
+    ],
+    "50561": [
+      "Khoai lang nướng",
+      1,
+      4
+    ],
+    "47918": [
+      "Nước táo trong",
+      5,
+      3
+    ],
+    "48787": [
+      "Kem sữa lên men, loại giảm béo",
+      9,
+      9
+    ],
+    "49629": [
+      "Nấm trắng xào bơ có muối",
+      2,
+      5
+    ],
+    "49337": [
+      "Đùi cừu quay",
+      0,
+      1
+    ],
+    "50800": [
+      "Bánh bột nướng kiểu Yorkshire, làm với sữa tách béo",
+      3,
+      0
+    ],
+    "48327": [
+      "Ngũ cốc lúa mì mạch nha",
+      3,
+      0
+    ],
+    "28398": [
+      "Bơ đậu phộng",
+      6,
+      6
+    ],
+    "48277": [
+      "Bánh mì nâu ổ nhỏ, vỏ giòn",
+      1,
+      0
+    ],
+    "50477": [
+      "Súp rau củ lạnh kiểu gazpacho",
+      2,
+      5
+    ],
+    "50792": [
+      "Sữa chua vị trái cây, gần như không béo",
+      3,
+      0
+    ],
+    "49009": [
+      "Bơ phết giảm béo, giàu chất béo không bão hòa đa",
+      9,
+      9
+    ],
+    "50489": [
+      "Súp đuôi bò đóng hộp",
+      2,
+      5
+    ],
+    "47915": [
+      "Cá cơm hộp ngâm dầu",
+      0,
+      1
+    ],
+    "4658": [
+      "Đậu Hà Lan và cà rốt luộc",
+      2,
+      5
+    ],
+    "6979": [
+      "Thăn hươu wapiti nướng",
+      0,
+      1
+    ],
+    "28303": [
+      "Rau trộn",
+      2,
+      5
+    ],
+    "81128": [
+      "Khoai tây luộc",
+      1,
+      4
+    ],
+    "3310": [
+      "Xúc xích kiểu Frankfurt từ bò, heo và gà tây, loại không béo",
+      6,
+      6
+    ],
+    "49703": [
+      "Hành tây nướng",
+      2,
+      5
+    ],
+    "28507": [
+      "Súp cà rốt, hành tây, cần tây và các loại củ cải",
+      2,
+      5
+    ],
+    "50629": [
+      "Đậu phụ xay dạng phết",
+      0,
+      1
+    ],
+    "1574": [
+      "Phô mai tươi dạng hạt, 2% chất béo",
+      6,
+      6
+    ],
+    "28488": [
+      "Súp rau củ",
+      2,
+      5
+    ],
+    "48800": [
+      "Dưa leo sống, gồm thịt và vỏ",
+      2,
+      5
+    ],
+    "4496": [
+      "Cà rốt sống",
+      2,
+      5
+    ],
+    "8098": [
+      "Hạt diêm mạch",
+      1,
+      4
+    ],
+    "48170": [
+      "Củ dền luộc nước không muối",
+      2,
+      5
+    ],
+    "48368": [
+      "Thịt bò nướng kiểu burger",
+      0,
+      1
+    ],
+    "23123": [
+      "Thịt bê lát",
+      0,
+      1
+    ],
+    "50346": [
+      "Cá hồi tự nhiên nướng",
+      0,
+      1
+    ],
+    "48380": [
+      "Bơ phết loại nhẹ, 60% chất béo",
+      9,
+      9
+    ],
+    "49250": [
+      "Mứt trái cây còn hạt ăn được",
+      9,
+      9
+    ],
+    "50048": [
+      "Cốt lết heo quay",
+      0,
+      1
+    ],
+    "50394": [
+      "Bắp cải muối chua",
+      2,
+      5
+    ],
+    "47931": [
+      "Mơ khô",
+      4,
+      2
+    ],
+    "48038": [
+      "Đậu cô ve đã luộc",
+      2,
+      5
+    ],
+    "50193": [
+      "Hạt bí",
+      6,
+      6
+    ],
+    "48935": [
+      "Sốt chấm từ kem chua",
+      2,
+      5
+    ],
+    "49121": [
+      "Quả lý gai tươi",
+      4,
+      2
+    ],
+    "49642": [
+      "Mù tạt nguyên hạt",
+      2,
+      5
+    ],
+    "48089": [
+      "Thăn bò nướng, phần nạc",
+      0,
+      1
+    ],
+    "50136": [
+      "Khoai tây non luộc",
+      1,
+      4
+    ],
+    "50494": [
+      "Súp rau củ làm tại nhà",
+      2,
+      5
+    ],
+    "28863": [
+      "Rau củ nướng dầu ô liu",
+      2,
+      5
+    ],
+    "48375": [
+      "Hamburger",
+      0,
+      1
+    ],
+    "50112": [
+      "Khoai tây chiên",
+      1,
+      4
+    ],
+    "50654": [
+      "Bánh tortilla lúa mì",
+      1,
+      0
+    ],
+    "48507": [
+      "Phô mai kiểu Feta",
+      6,
+      6
+    ],
+    "208322": [
+      "Đào nhẵn",
+      4,
+      2
+    ],
+    "208694": [
+      "Cá hồi nướng vỉ",
+      0,
+      1
+    ],
+    "209003": [
+      "Cà rốt đã luộc",
+      2,
+      5
+    ]
+  }
+}
