@@ -1,32 +1,34 @@
 # Hướng dẫn chạy Mầm Khỏe bằng Docker
 
-Docker Compose khởi động 4 dịch vụ mặc định. AI tập luyện là dịch vụ tùy chọn.
+Docker Compose khởi động mặc định đầy đủ **5 dịch vụ** (gồm cả AI Dinh dưỡng V7 và AI Tập luyện V3 — không cần tải model riêng hay cài Python trên máy).
 
 | Dịch vụ | Vai trò | Cổng trên máy host |
 | --- | --- | --- |
 | `db` | MySQL 8.0 (`utf8mb4`), tự động chạy `01_schema.sql` → `04_exercise_outcome.sql` (23 bảng + dữ liệu mẫu) | `3307` (tránh trùng MySQL 3306 có sẵn) |
 | `backend` | FastAPI + Tier 1–2 Intelligence Engine (tự huấn luyện lại artifact `scikit-learn` ngay trong container Linux) | `8000` |
 | `nutrition-ai` | Đề xuất thực đơn V7, nạp model và 370 bữa từ `backend/nutrition_service/model_bundle.zip` | Chỉ mở cổng 8002 trong mạng Docker |
+| `workout-ai` | Đề xuất lịch tập tuần, đổi bài (Swap) & Retrain LightGBM V3 (`v3.0-feedback`, 32 đặc trưng), tự giải nén từ `backend/workout_service/model_bundle.zip` vào volume `workout_data` | Chỉ mở cổng 8001 trong mạng Docker |
 | `frontend` | React + Vite build tĩnh phục vụ bởi Nginx, reverse proxy `/api/` sang `backend:8000` | `8080` |
-| `workout-ai` *(tùy chọn)* | Dịch vụ LightGBM Workout AI V3 (`--profile workout-ai`) | `8001` |
 
 ## 1. Khởi chạy nhanh
 
-Mở **Docker Desktop**, vào thư mục `MamkhoeSystem` chứa `docker-compose.yml` và chạy lệnh sau.
+Mở **Docker Desktop**, vào thư mục `MamkhoeSystem` chứa `docker-compose.yml` và chạy lệnh sau:
 
 ```powershell
 docker compose up -d --build --wait
 ```
 
-Compose đã có giá trị mặc định. Nếu đã có `.env` ở thư mục gốc, hãy để trống `NUTRITION_AI_URL` hoặc đặt thành `http://nutrition-ai:8002/recommend`. Địa chỉ `127.0.0.1` bên trong backend chỉ trỏ về chính container đó. Thời gian chờ AI mặc định là 90 giây.
+Compose đã có sẵn cấu hình mặc định cho cả 2 dịch vụ AI (`NUTRITION_AI_URL=http://nutrition-ai:8002/recommend`, `WORKOUT_AI_URL=http://workout-ai:8001/recommend`). Nếu đã có file `.env` ở thư mục gốc repo, hãy đảm bảo 2 biến trên trỏ đúng tên service nội bộ (không dùng `127.0.0.1` bên trong container).
 
-Không cần tải model hay cài Python trên máy. Backend đợi dịch vụ dinh dưỡng nạp model thành công. Để kiểm tra từ bên trong backend, chạy lệnh sau.
+Backend sẽ tự chờ `db`, `nutrition-ai` và `workout-ai` khởi động xong và đạt trạng thái `healthy`. Để kiểm tra nhanh 2 dịch vụ AI từ bên trong `backend`:
 
 ```powershell
-docker compose exec backend python -c "import httpx; print(httpx.get('http://nutrition-ai:8002/health').json())"
+docker compose exec backend python -c "import httpx; print('nutrition:', httpx.get('http://nutrition-ai:8002/health').json()); print('workout:', httpx.get('http://workout-ai:8001/health').json())"
 ```
 
-Kết quả có `catalog_size` bằng 370. Đăng nhập, hoàn thành hồ sơ rồi vào **Đề xuất → Dinh dưỡng** để tạo thực đơn. Lịch sử phản hồi nằm trong volume `nutrition_history`. Compose không tự nhập lịch sử SQLite từ máy chạy Python trước đây.
+Kỳ vọng:
+- `nutrition-ai` có `catalog_size` bằng `370` (lịch sử phản hồi lưu bền vững trong volume `nutrition_history`).
+- `workout-ai` có `model_version: "v3.0-feedback"`, `feature_count: 32`, `catalog_size: 277` (các bản model `v3_live_*` sau khi Admin bấm **Retrain từ MySQL** và `active_model.json` được lưu bền vững trong volume `workout_data`).
 
 Sau khi các container ở trạng thái `healthy`:
 - **Giao diện web**: http://localhost:8080
@@ -35,28 +37,19 @@ Sau khi các container ở trạng thái `healthy`:
 - **MySQL** (kết nối từ MySQL Workbench): `127.0.0.1:3307`, database `mam_khoe`, user `mamkhoe` / mật khẩu `mamkhoe_pw` (hoặc `root` / `mamkhoe_root_pw`)
 
 ### Tài khoản mẫu (tạo tự động bởi `02_seed.sql`)
-- **Quản trị viên**: `admin@mamkhoe.vn` / `Admin@123`
+- **Quản trị viên**: `admin@mamkhoe.vn` / `Admin@123` (vào `/quan-tri` → tab **AI V3 & 3 Tiêu chí** để xem báo cáo 3 tiêu chí, tải lại danh mục zero-shot hoặc Retrain model từ MySQL)
 - **Người dùng**: `giabao@ptit.edu.vn` / `User@123`
 
-## 2. Bật thêm dịch vụ Workout AI V3 (tùy chọn)
+## 2. Cập nhật lại gói model Workout AI V3 (khi train bản mới bên `workout-AI`)
 
-Chỉ dùng trên máy có thư mục model LightGBM V3 (ví dụ `E:/workout-AI`):
+Chỉ cần khi bạn muốn đóng gói lại `backend/workout_service/model_bundle.zip` từ thư mục `workout-AI` gốc:
 
-1. Tạo file `.env` từ `.env.example`:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. Sửa 2 dòng trong `.env`:
-   ```env
-   WORKOUT_AI_URL=http://workout-ai:8001/recommend
-   WORKOUT_AI_HOST_DIR=E:/workout-AI
-   ```
-3. Khởi chạy kèm profile `workout-ai`:
-   ```powershell
-   docker compose --profile workout-ai up -d --build
-   ```
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m workout_service.build_bundle "E:/workout-AI"
+```
 
-Volume `/workout-ai` được mount đọc-ghi (RW) để tính năng **Retrain** trong trang quản trị có thể lưu phiên bản model mới.
+Cập nhật `BUNDLE_HASH` trong `backend/workout_service/main.py` theo mã SHA-256 in ra, rồi build lại image `workout-ai`.
 
 ## 3. Các lệnh thường dùng
 
@@ -67,12 +60,12 @@ docker compose ps
 # Xem log trực tiếp
 docker compose logs -f
 
-# Xem log riêng 1 dịch vụ (vd: backend hoặc db)
-docker compose logs -f backend
+# Xem log riêng 1 dịch vụ (vd: workout-ai, nutrition-ai, backend hoặc db)
+docker compose logs -f workout-ai
 
-# Dừng hệ thống, giữ MySQL và lịch sử phản hồi
+# Dừng hệ thống, giữ nguyên MySQL, lịch sử dinh dưỡng và model workout đã retrain
 docker compose down
 
-# Cảnh báo! Lệnh sau xóa cả MySQL và lịch sử phản hồi dinh dưỡng
+# Cảnh báo! Lệnh sau xóa cả MySQL, lịch sử dinh dưỡng và volume workout_data
 docker compose down -v
 ```

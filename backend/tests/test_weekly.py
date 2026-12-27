@@ -13,12 +13,12 @@ import uvicorn
 
 from app.processors.workout_processor import WorkoutProcessor, validate_week
 from app.repositories import plan_repo
-from workout_service.main import Settings, app
+from workout_service.main import BUNDLE, Settings, app, ensure_workout_root
 from test_ai_inputs import example_inputs
 
 pytestmark = pytest.mark.skipif(
-    not (Settings().workout_ai_root / "models/v3_feedback/model.txt").exists(),
-    reason="Local workout V3 feedback model not installed",
+    not BUNDLE.exists() and not (Settings().workout_ai_root / "models/v3_feedback/model.txt").exists(),
+    reason="Local or bundled workout V3 feedback model not installed",
 )
 
 
@@ -293,3 +293,24 @@ def test_swap_exercise_v3_safety_and_selection(service_base):
     rejected = httpx.post(f"{service_base}/swap", json=swap_body, timeout=15).json()
     assert rejected["status"] == "invalid_choice"
     assert rejected["replacement"] is None
+
+
+def test_bundle_bootstrap_preserves_retrained_state(tmp_path):
+    assert BUNDLE.is_file()
+    (tmp_path / "models").mkdir(parents=True)
+    (tmp_path / "reports").mkdir(parents=True)
+    pointer = tmp_path / "models/active_model.json"
+    history = tmp_path / "reports/live_retrain_history.json"
+    pointer.write_text('{"model_dir": "models/v3_live_custom"}\n', encoding="utf-8")
+    history.write_text('[{"status": "retrained"}]\n', encoding="utf-8")
+
+    extracted = ensure_workout_root(tmp_path)
+    assert extracted == tmp_path.resolve()
+    assert (tmp_path / "models/v3_feedback/model.txt").is_file()
+    assert (tmp_path / "Data/processed/clean_exercises.csv").is_file()
+    assert (tmp_path / "Data/training/simulated_data.csv").is_file()
+    assert (tmp_path / "config/workout_templates.json").is_file()
+    assert (tmp_path / "src/candidate_filter.py").is_file()
+    assert (tmp_path / "reports/offline_metrics.json").is_file()
+    assert json.loads(pointer.read_text(encoding="utf-8"))["model_dir"] == "models/v3_live_custom"
+    assert json.loads(history.read_text(encoding="utf-8"))[0]["status"] == "retrained"

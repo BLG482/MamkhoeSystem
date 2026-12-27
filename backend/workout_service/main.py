@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal
+from zipfile import ZipFile
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import Field, StrictBool
@@ -17,10 +18,53 @@ from app.schemas.health import Input, Workout
 from workout_service.planner import plan_week, swap_exercise
 from workout_service.retrain import retrain_from_feedback
 
+BUNDLE = Path(__file__).with_name("model_bundle.zip")
+BUNDLE_HASH = "722f743e1d475573617f7226ba83ec35f21860ab47117c013efb59543d251778"
+
+
+def ensure_workout_root(root: Path, model_dir: Path = Path("models/v3_feedback")) -> Path:
+    """Ensure Workout AI V3 runtime files exist in `root`, unpacking bundled artifacts when needed.
+
+    Never overwrites existing files (preserving live retrained models, active_model.json,
+    live_retrain_history.json, or edited catalog CSVs).
+    """
+    target_root = root.resolve()
+    model_path = model_dir if model_dir.is_absolute() else target_root / model_dir
+    required = (
+        model_path / "model.txt",
+        model_path / "metadata.json",
+        target_root / "config/workout_templates.json",
+        target_root / "Data/processed/clean_exercises.csv",
+        target_root / "src/candidate_filter.py",
+    )
+    if all(p.is_file() for p in required):
+        return target_root
+
+    if not BUNDLE.is_file():
+        return target_root.resolve(strict=True)
+
+    actual_hash = hashlib.sha256(BUNDLE.read_bytes()).hexdigest()
+    if actual_hash != BUNDLE_HASH:
+        raise RuntimeError(f"Workout AI bundle hash mismatch: {actual_hash}")
+
+    target_root.mkdir(parents=True, exist_ok=True)
+    with ZipFile(BUNDLE, "r") as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            dest = (target_root / info.filename).resolve()
+            if not dest.is_relative_to(target_root):
+                raise RuntimeError(f"Unsafe path in workout model bundle: {info.filename}")
+            if dest.exists():
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(zf.read(info))
+    return target_root.resolve(strict=True)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-    workout_ai_root: Path = Path("E:/workout-AI")
+    workout_ai_root: Path = Path(".local/workout-ai")
     workout_model_dir: Path = Path("models/v3_feedback")
     workout_decay_rate: float = 0.5
 
@@ -109,7 +153,8 @@ class RollbackRequest(Input):
 
 class Engine:
     def __init__(self, root: Path, model_dir: Path | None = None, default_decay_rate: float = 0.5):
-        root = root.resolve(strict=True)
+        default_rel = model_dir or Path("models/v3_feedback")
+        root = ensure_workout_root(root, default_rel)
         sys.path.insert(0, str(root))
         try:
             from src.candidate_filter import BODY_GROUPS, GOAL_TYPES, ROOT, display_description, filter_candidates

@@ -33,6 +33,18 @@ services:
     volumes:
       - nutrition_history:/data
 
+  workout-ai:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.workout
+    restart: unless-stopped
+    environment:
+      WORKOUT_AI_ROOT: /workout-ai
+      WORKOUT_MODEL_DIR: ${WORKOUT_MODEL_DIR:-models/v3_feedback}
+      WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
+    volumes:
+      - workout_data:/workout-ai
+
   backend:
     build:
       context: ./backend
@@ -42,6 +54,8 @@ services:
       db:
         condition: service_healthy
       nutrition-ai:
+        condition: service_healthy
+      workout-ai:
         condition: service_healthy
     environment:
       MYSQL_HOST: db
@@ -56,7 +70,7 @@ services:
       WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
       NUTRITION_AI_URL: ${NUTRITION_AI_URL:-http://nutrition-ai:8002/recommend}
       NUTRITION_AI_TIMEOUT_SECONDS: ${NUTRITION_AI_TIMEOUT_SECONDS:-90}
-      WORKOUT_AI_URL: ${WORKOUT_AI_URL:-}
+      WORKOUT_AI_URL: ${WORKOUT_AI_URL:-http://workout-ai:8001/recommend}
       WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
@@ -72,21 +86,7 @@ services:
     ports:
       - "${FRONTEND_PORT:-8080}:80"
 
-  workout-ai:
-    profiles: ["workout-ai"]
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.workout
-    restart: unless-stopped
-    environment:
-      WORKOUT_AI_ROOT: /workout-ai
-      WORKOUT_MODEL_DIR: ${WORKOUT_MODEL_DIR:-models/v3_feedback}
-      WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
-    volumes:
-      - ${WORKOUT_AI_HOST_DIR:-./workout-ai}:/workout-ai
-    ports:
-      - "8001:8001"
-
 volumes:
   mysql_data:
   nutrition_history:
+  workout_data:

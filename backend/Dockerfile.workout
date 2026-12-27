@@ -2,7 +2,9 @@ FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1
 
 # libgomp1 is required by LightGBM on Linux
 RUN apt-get update \
@@ -12,14 +14,20 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY requirements.txt requirements-workout.txt ./
-RUN pip install --no-cache-dir -r requirements-workout.txt
+RUN python -m pip install --no-cache-dir -r requirements-workout.txt
 
 COPY app ./app
 COPY workout_service ./workout_service
+RUN mkdir -p /workout-ai && chown 10001:10001 /workout-ai
+USER 10001:10001
+
+ENV WORKOUT_AI_ROOT=/workout-ai \
+    WORKOUT_MODEL_DIR=models/v3_feedback \
+    WORKOUT_DECAY_RATE=0.5
 
 EXPOSE 8001
 
-HEALTHCHECK --interval=20s --timeout=5s --start-period=25s --retries=5 \
+HEALTHCHECK --interval=10s --timeout=5s --start-period=45s --retries=6 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)" || exit 1
 
-CMD ["uvicorn", "workout_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["python", "-m", "uvicorn", "workout_service.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
