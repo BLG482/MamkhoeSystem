@@ -142,6 +142,9 @@ class Engine:
             validation=dict(result["numeric_v3_checks"],totals=result["totals"],
                 total_kcal=result["totals"]["kcal"],observations=result["observations"],
                 preferences=result.get("preferences",{}),display_vi=result["display_vi"])
+            if self.v7:
+                validation["unmatched_likes"] = v7.preference_search.missing_reasons(
+                    self.selector, validation["preferences"])
         if comparison is not None:
             validation["feedback_trial"]=comparison
         execution=("passed" if has else "infeasible" if status.startswith("no_") else

@@ -8,6 +8,38 @@ from nutrition_service.main import app
 SAMPLES = Path(__file__).parent / 'v7_examples'
 
 
+def test_repair_and_unavailable_food(monkeypatch, tmp_path):
+    monkeypatch.setenv("NUTRITION_HISTORY_PATH", str(tmp_path / "test.sqlite"))
+    monkeypatch.setenv("NUTRITION_V7", "true")
+    monkeypatch.setenv("NUTRITION_SWAP_READY", "true")
+    req = json.loads((SAMPLES / "first.json").read_bytes())["request"]
+    req["profile"].update(age=53, sex_for_equation="female", height_cm=161, weight_kg=59.3,
+                          goal="lose_weight", activity_category="very_active", resistance_training=True)
+    req.update(liked_items=["food:208680", "food:48571"], excluded_items=["food:49846", "food:914"])
+    with TestClient(app) as client:
+        out = client.post("/recommend", json=req).json()
+        checks = out["validation_snapshot"]
+        assert checks["selection"]["preference_repair"]
+        assert checks["passes_v3_day_checks"] and not checks["unmatched_likes"]
+        foods = {"food:" + item["source_food_ref"] for meal in out["payload"]["meals"] for item in meal["items"]}
+        assert set(req["liked_items"]) <= foods and not foods.intersection(req["excluded_items"])
+        req["profile"].update(age=21, sex_for_equation="male", height_cm=170, weight_kg=60,
+                              goal="maintain", activity_category="low_active", resistance_training=False)
+        req.update(liked_items=["food:356"], excluded_items=["food:732"])
+        out = client.post("/recommend", json=req).json()
+        checks = out["validation_snapshot"]
+        assert checks["passes_v3_day_checks"]
+        assert "2206.5 mg" in checks["unmatched_likes"]["food:356"]
+        req["profile"].update(age=32, height_cm=179, weight_kg=82.8, goal="lose_weight",
+                              activity_category="active", resistance_training=True)
+        req.update(liked_items=["food:208152", "food:27318"], excluded_items=["food:678", "food:49009"])
+        out = client.post("/recommend", json=req).json()
+        checks = out["validation_snapshot"]
+        assert checks["passes_v3_day_checks"] and checks["selection"]["preference_repair"]
+        foods = {"food:" + item["source_food_ref"] for meal in out["payload"]["meals"] for item in meal["items"]}
+        assert "food:208152" in foods and not foods.intersection(req["excluded_items"])
+
+
 def test_rotation_without_training(monkeypatch,tmp_path):
     db = tmp_path / "rotation.sqlite"
     monkeypatch.setenv("NUTRITION_HISTORY_PATH",str(db))

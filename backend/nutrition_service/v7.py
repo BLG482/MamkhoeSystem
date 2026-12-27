@@ -1,8 +1,8 @@
 """Nutrition V7. Request-local secondary search over the same verified V6 inventory."""
 from copy import copy
-from . import adaptive
+from . import adaptive, preference_search
 
-VERSION = "nutrition-v7-hybrid-2"
+VERSION = "nutrition-v7-hybrid-4"
 
 
 class AnonymousStore:
@@ -177,6 +177,15 @@ def recommend(selector, account, args, recent=()):
     result["_v7"] = dict(result.get("_v7", {}), retry_reason=reason, selected=selected)
     if result["_v7"].get("rotated"):
         result["_v7"].update(initial_search=selected, selected="rotation")
+    base = result["baseline"]
+    if base.get("meal_plan"):
+        score = repetition_score(local, recent) if recent else None
+        improved = preference_search.repair(local, account, base, local.slots(result), score)
+        if improved:
+            improved["_v7"] = dict(result["_v7"], preference_repair=True)
+            if score:
+                improved["_v7"]["repeated_mains_after"] = score(_ids(improved["baseline"]))[0]
+            result = improved
     return result
 
 
