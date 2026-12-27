@@ -3,6 +3,8 @@
 -- Bám sát thiết kế ERD Mục 3.5 Báo cáo giữa kỳ Hệ thống đề xuất thông minh
 -- =============================================================================
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS mam_khoe
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;

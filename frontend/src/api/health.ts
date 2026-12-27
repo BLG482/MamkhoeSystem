@@ -10,6 +10,11 @@ export function session(): Session | null {
     return null;
   }
 }
+export function updateSessionUser(patch: Partial<DemoUser>) {
+  const current = session();
+  if (!current) return;
+  publish({ ...current, user: { ...current.user, ...patch } });
+}
 function publish(value?: Session) {
   if (value) sessionStorage.setItem(key, JSON.stringify(value));
   else sessionStorage.removeItem(key);
@@ -302,8 +307,109 @@ export type AdminAccountRow = {
   display_name: string;
   email: string;
   role: 'user' | 'admin';
+  email_verified_at?: string | null;
   locked_at: string | null;
   lock_reason: string | null;
+  created_at?: string;
+  training_consent?: boolean;
+  plans_count?: number;
+  requests_count?: number;
+};
+
+export type AdminPlanRow = {
+  plan_id: number;
+  account_id: number;
+  account_email: string;
+  account_name: string;
+  domain: 'nutrition' | 'workout';
+  status: 'preview' | 'applied' | 'stopped' | 'replaced';
+  is_current: boolean;
+  revision: number;
+  period_start: string;
+  period_end: string;
+  applied_at: string | null;
+  stopped_at: string | null;
+  created_at: string;
+  meal_count: number;
+  session_count: number;
+};
+
+export type AdminFeedbackRow = {
+  kind: 'plan' | 'exercise' | 'meal';
+  feedback_id: number;
+  account_id: number;
+  account_email: string;
+  account_name: string;
+  plan_id: number;
+  domain: 'nutrition' | 'workout';
+  item_name: string;
+  rating: number | null;
+  comment: string | null;
+  outcome: string | null;
+  created_at: string;
+  analysis?: {
+    sentiment: 'positive' | 'neutral' | 'negative';
+    sentiment_label: string;
+    topic: string;
+    topic_label: string;
+    confidence: number;
+  };
+};
+
+export type AdminFeedbackResponse = {
+  summary: {
+    total: number;
+    positive: number;
+    neutral: number;
+    negative: number;
+    avg_rating: number | null;
+  };
+  items: AdminFeedbackRow[];
+};
+
+export type AdminServiceHealth = {
+  name: string;
+  status: 'online' | 'offline' | 'not_configured';
+  url?: string;
+  database?: string;
+  modules?: number;
+  error?: string;
+  detail?: Record<string, unknown>;
+};
+
+export type AdminOverviewResponse = {
+  counts: {
+    accounts: { total: number; active: number; locked: number; admins: number; verified: number; consented: number };
+    requests: {
+      total: number;
+      nutrition: number;
+      workout: number;
+      passed: number;
+      out_of_scope: number;
+      infeasible: number;
+      failed: number;
+      pass_rate_pct: number;
+    };
+    plans: { total: number; applied: number; applied_nutrition: number; applied_workout: number; preview: number };
+    logs: { food_logs: number; workout_logs: number; total: number };
+    goals?: { total: number; active: number };
+    measurements?: { total: number };
+    feedbacks: { plan: number; exercise: number; meal: number; total: number; avg_rating: number | null };
+    daily_requests: { day: string; domain: 'nutrition' | 'workout'; count: number }[];
+  };
+  workout_consent: {
+    total_workout_feedback_rows: number;
+    consented_eligible_rows: number;
+    consented_users: number;
+    consented_sessions: number;
+  };
+  services: {
+    mysql: AdminServiceHealth;
+    nutrition_ai: AdminServiceHealth;
+    workout_ai: AdminServiceHealth;
+    intelligence_engine: AdminServiceHealth;
+    smtp?: AdminServiceHealth;
+  };
 };
 
 export type AdminRequestRow = {
@@ -384,7 +490,195 @@ export const rollbackWorkoutAi = (model_dir = 'models/v3_feedback') =>
   api<{ status: string; model_version: string; model_dir: string }>('/admin/ai/rollback', 'POST', {
     model_dir,
   });
-export const getAdminAccounts = () => api<AdminAccountRow[]>('/admin/accounts');
-export const getAdminRequests = () => api<AdminRequestRow[]>('/admin/requests');
+function toQuery(params: Record<string, string | undefined>) {
+  const qs = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') qs.set(k, v);
+  });
+  const s = qs.toString();
+  return s ? `?${s}` : '';
+}
+
+export type AdminGoalRow = {
+  goal_id: number;
+  account_id: number;
+  account_email: string;
+  account_name: string;
+  domain: 'nutrition' | 'workout';
+  goal_type: string;
+  status: 'active' | 'completed' | 'stopped';
+  starting_weight_kg: number | null;
+  target_weight_kg: number | null;
+  target_date: string | null;
+  started_at: string;
+  ended_at: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminMeasurementRow = {
+  measurement_id: number;
+  account_id: number;
+  account_email: string;
+  account_name: string;
+  weight_kg: number | null;
+  height_cm: number | null;
+  measured_at: string;
+  measurements_confirmed: boolean | null;
+  created_at: string;
+};
+
+export type AdminPlanDetail = {
+  plan_id: number;
+  account_id: number;
+  account_email: string;
+  account_name: string;
+  domain: 'nutrition' | 'workout';
+  status: 'preview' | 'applied' | 'stopped' | 'replaced';
+  revision: number;
+  period_start: string;
+  period_end: string;
+  meals?: {
+    planned_meal_id: number;
+    meal_role: string;
+    meal_name: string;
+    items?: { food_name: string; quantity_g: number; energy_kcal: number | null }[];
+  }[];
+  sessions?: {
+    planned_session_id: number;
+    session_name: string;
+    scheduled_date: string | null;
+    estimated_duration_minutes: number | null;
+    exercises?: {
+      exercise_name: string;
+      sets: number;
+      reps_min: number | null;
+      reps_max: number | null;
+      duration_seconds: number | null;
+      prescription_type: string;
+    }[];
+  }[];
+};
+
+export const getAdminOverview = () => api<AdminOverviewResponse>('/admin/overview');
+export const getAdminAccounts = (params: { search?: string; role?: string; locked?: string } = {}) =>
+  api<AdminAccountRow[]>('/admin/accounts' + toQuery(params));
+export const createAdminAccount = (body: {
+  display_name: string;
+  email: string;
+  password: string;
+  role: 'user' | 'admin';
+  email_verified: boolean;
+}) => api<{ account_id: number; display_name: string; email: string; role: 'user' | 'admin'; email_verified: boolean }>('/admin/accounts', 'POST', body);
+export const updateAdminAccount = (
+  accountId: number,
+  body: {
+    display_name: string;
+    email?: string;
+    role: 'user' | 'admin';
+    email_verified?: boolean;
+    new_password?: string;
+  },
+) =>
+  api<{ account_id: number; display_name: string; email: string; role: 'user' | 'admin'; email_verified: boolean }>(
+    `/admin/accounts/${accountId}`,
+    'PUT',
+    body,
+  );
+export const deleteAdminAccount = (accountId: number) =>
+  api<{ deleted: boolean; account_id: number }>(`/admin/accounts/${accountId}`, 'DELETE');
 export const setAdminAccountLock = (accountId: number, locked: boolean, lock_reason?: string) =>
   api('/admin/accounts/' + accountId + '/lock', 'PATCH', { locked, lock_reason });
+export const setAdminAccountRole = (accountId: number, role: 'user' | 'admin') =>
+  api<{ account_id: number; email: string; role: 'user' | 'admin' }>(`/admin/accounts/${accountId}/role`, 'PATCH', {
+    role,
+  });
+export const verifyAdminAccount = (accountId: number) =>
+  api<{ account_id: number; email: string; email_verified: boolean }>(`/admin/accounts/${accountId}/verify`, 'POST');
+
+export const getAdminGoals = (params: { domain?: string; status?: string; search?: string } = {}) =>
+  api<AdminGoalRow[]>('/admin/goals' + toQuery(params));
+export const createAdminGoal = (body: {
+  account_id: number;
+  domain: 'nutrition' | 'workout';
+  goal_type: string;
+  status: 'active' | 'completed' | 'stopped';
+  starting_weight_kg?: number | null;
+  target_weight_kg?: number | null;
+  target_date?: string | null;
+  note?: string | null;
+}) => api<AdminGoalRow>('/admin/goals', 'POST', body);
+export const updateAdminGoal = (
+  goalId: number,
+  body: {
+    domain: 'nutrition' | 'workout';
+    goal_type: string;
+    status: 'active' | 'completed' | 'stopped';
+    starting_weight_kg?: number | null;
+    target_weight_kg?: number | null;
+    target_date?: string | null;
+    note?: string | null;
+  },
+) => api<AdminGoalRow>(`/admin/goals/${goalId}`, 'PUT', body);
+export const deleteAdminGoal = (goalId: number) =>
+  api<{ deleted: boolean; goal_id: number }>(`/admin/goals/${goalId}`, 'DELETE');
+
+export const getAdminMeasurements = (params: { confirmed?: string; search?: string } = {}) =>
+  api<AdminMeasurementRow[]>('/admin/measurements' + toQuery(params));
+export const createAdminMeasurement = (body: {
+  account_id: number;
+  weight_kg?: number | null;
+  height_cm?: number | null;
+  measured_at?: string | null;
+  measurements_confirmed: boolean;
+}) => api<AdminMeasurementRow>('/admin/measurements', 'POST', body);
+export const updateAdminMeasurement = (
+  measurementId: number,
+  body: {
+    weight_kg?: number | null;
+    height_cm?: number | null;
+    measured_at?: string | null;
+    measurements_confirmed?: boolean;
+  },
+) => api<AdminMeasurementRow>(`/admin/measurements/${measurementId}`, 'PUT', body);
+export const deleteAdminMeasurement = (measurementId: number) =>
+  api<{ deleted: boolean; measurement_id: number }>(`/admin/measurements/${measurementId}`, 'DELETE');
+
+export const getAdminPlans = (params: { domain?: string; status?: string; search?: string } = {}) =>
+  api<AdminPlanRow[]>('/admin/plans' + toQuery(params));
+export const getAdminPlanDetail = (planId: number) =>
+  api<AdminPlanDetail>(`/admin/plans/${planId}`);
+export const updateAdminPlan = (
+  planId: number,
+  body: {
+    status: 'preview' | 'applied' | 'stopped' | 'replaced';
+    period_start?: string | null;
+    period_end?: string | null;
+  },
+) => api<{ plan_id: number; status: string; is_current: boolean }>(`/admin/plans/${planId}`, 'PUT', body);
+export const stopAdminPlan = (planId: number) =>
+  api<{ plan_id: number; status: string; is_current: boolean }>(`/admin/plans/${planId}/stop`, 'POST');
+export const deleteAdminPlan = (planId: number) =>
+  api<{ deleted: boolean; plan_id: number }>(`/admin/plans/${planId}`, 'DELETE');
+
+export const getAdminFeedbacks = (params: { kind?: string; sentiment?: string; search?: string } = {}) =>
+  api<AdminFeedbackResponse>('/admin/feedbacks' + toQuery(params));
+export const createAdminFeedback = (body: {
+  account_id: number;
+  plan_id: number;
+  rating: number;
+  comment?: string | null;
+}) => api('/admin/feedbacks', 'POST', body);
+export const updateAdminFeedback = (
+  kind: 'plan' | 'exercise' | 'meal',
+  feedbackId: number,
+  body: { rating?: number; comment?: string | null; outcome?: string | null },
+) => api<{ updated: boolean }>(`/admin/feedbacks/${kind}/${feedbackId}`, 'PUT', body);
+export const deleteAdminFeedback = (kind: 'plan' | 'exercise' | 'meal', feedbackId: number) =>
+  api<{ deleted: boolean }>(`/admin/feedbacks/${kind}/${feedbackId}`, 'DELETE');
+
+export const getAdminRequests = (params: { domain?: string; execution_status?: string; search?: string } = {}) =>
+  api<AdminRequestRow[]>('/admin/requests' + toQuery(params));
+export const deleteAdminRequest = (requestId: string) =>
+  api<{ deleted: boolean; request_id: string }>(`/admin/requests/${requestId}`, 'DELETE');

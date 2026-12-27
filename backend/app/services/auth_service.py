@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 
 from app.core.config import get_settings
 from app.core.database import db_transaction
+from app.core.mailer import send_verification_email
 from app.core.security import (
     generate_session_token,
     generate_verification_code,
@@ -18,6 +19,7 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     VerifyEmailRequest,
 )
@@ -34,10 +36,15 @@ def _format_account(acc: dict) -> dict:
     }
 
 
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def register(req: RegisterRequest) -> dict:
     email = normalize_email(req.email)
+    display_name = req.display_name.strip()
     code = generate_verification_code()
-    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=30)
+    expires_at = _utcnow() + timedelta(minutes=30)
 
     with db_transaction() as cur:
         existing = account_repo.get_account_by_email(cur, email)
@@ -48,18 +55,52 @@ def register(req: RegisterRequest) -> dict:
             )
         account_id = account_repo.create_account(
             cur,
-            display_name=req.display_name.strip(),
+            display_name=display_name,
             email=email,
             password_hash=hash_password(req.password),
             verification_code_hash=hash_token(code),
             verification_expires_at=expires_at,
         )
+        delivery = send_verification_email(email, display_name, code, purpose="register")
         acc = account_repo.get_account_by_id(cur, account_id)
 
     return {
         "account": _format_account(acc),
-        "verification_demo_code": code,
-        "message": "Đăng ký thành công. Dùng mã xác minh để hoàn tất UC-06.",
+        "email_sent": delivery["sent"],
+        "delivery_mode": delivery["mode"],
+        "verification_demo_code": None if delivery["sent"] else code,
+        "message": (
+            f"Đã gửi mã xác minh đến {email}. Vui lòng kiểm tra hộp thư Gmail (hoặc thư rác)."
+            if delivery["sent"]
+            else "Chưa cấu hình Gmail SMTP trên máy chủ — đang hiển thị mã thử nghiệm để tiếp tục."
+        ),
+    }
+
+
+def resend_verification(req: ResendVerificationRequest) -> dict:
+    email = normalize_email(req.email)
+    code = generate_verification_code()
+    expires_at = _utcnow() + timedelta(minutes=30)
+
+    with db_transaction() as cur:
+        acc = account_repo.get_account_by_email(cur, email)
+        if not acc:
+            raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản.")
+        if acc.get("email_verified_at") is not None:
+            raise HTTPException(status_code=400, detail="Email này đã được xác minh trước đó.")
+        account_repo.set_register_code(cur, acc["account_id"], hash_token(code), expires_at)
+        delivery = send_verification_email(email, acc.get("display_name") or "", code, purpose="register")
+
+    return {
+        "sent": True,
+        "email_sent": delivery["sent"],
+        "delivery_mode": delivery["mode"],
+        "verification_demo_code": None if delivery["sent"] else code,
+        "message": (
+            f"Đã gửi lại mã xác minh mới đến {email}."
+            if delivery["sent"]
+            else "Chưa cấu hình Gmail SMTP trên máy chủ — mã thử nghiệm mới đã được tạo."
+        ),
     }
 
 
@@ -69,6 +110,11 @@ def verify_email(req: VerifyEmailRequest) -> dict:
         acc = account_repo.get_account_by_email(cur, email)
         if not acc:
             raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản.")
+        if acc.get("verification_expires_at") and acc["verification_expires_at"] < _utcnow():
+            raise HTTPException(
+                status_code=400,
+                detail="Mã xác minh đã hết hạn. Vui lòng bấm gửi lại mã.",
+            )
         if acc["verification_code_hash"] != hash_token(req.code.strip()):
             raise HTTPException(status_code=400, detail="Mã xác minh không đúng.")
         account_repo.mark_email_verified(cur, acc["account_id"])
@@ -80,9 +126,7 @@ def login(req: LoginRequest) -> dict:
     settings = get_settings()
     token = generate_session_token()
     session_id = str(uuid.uuid4())
-    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
-        hours=settings.SESSION_TTL_HOURS
-    )
+    expires_at = _utcnow() + timedelta(hours=settings.SESSION_TTL_HOURS)
 
     with db_transaction() as cur:
         acc = account_repo.get_account_by_email(cur, email)
@@ -90,6 +134,11 @@ def login(req: LoginRequest) -> dict:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Email hoặc mật khẩu không chính xác.",
+            )
+        if acc.get("email_verified_at") is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Tài khoản chưa xác minh email. Vui lòng nhập mã xác minh đã gửi tới email của bạn.",
             )
         if acc.get("locked_at") is not None:
             raise HTTPException(
@@ -130,13 +179,19 @@ def change_password(account_id: int, req: ChangePasswordRequest) -> dict:
 def forgot_password(req: ForgotPasswordRequest) -> dict:
     email = normalize_email(req.email)
     code = generate_verification_code()
-    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=30)
+    expires_at = _utcnow() + timedelta(minutes=30)
     with db_transaction() as cur:
         acc = account_repo.get_account_by_email(cur, email)
         if not acc:
-            return {"sent": True}
+            return {"sent": True, "email_sent": False}
         account_repo.set_reset_code(cur, acc["account_id"], hash_token(code), expires_at)
-    return {"sent": True, "reset_demo_code": code}
+        delivery = send_verification_email(email, acc.get("display_name") or "", code, purpose="reset_password")
+    return {
+        "sent": True,
+        "email_sent": delivery["sent"],
+        "delivery_mode": delivery["mode"],
+        "reset_demo_code": None if delivery["sent"] else code,
+    }
 
 
 def reset_password(req: ResetPasswordRequest) -> dict:
@@ -145,6 +200,8 @@ def reset_password(req: ResetPasswordRequest) -> dict:
         acc = account_repo.get_account_by_email(cur, email)
         if not acc or acc.get("verification_code_hash") != hash_token(req.code.strip()):
             raise HTTPException(status_code=400, detail="Mã khôi phục không hợp lệ.")
+        if acc.get("verification_expires_at") and acc["verification_expires_at"] < _utcnow():
+            raise HTTPException(status_code=400, detail="Mã khôi phục đã hết hạn.")
         account_repo.update_password(cur, acc["account_id"], hash_password(req.new_password))
         account_repo.revoke_all_sessions_for_account(cur, acc["account_id"])
     return {"password_reset": True}

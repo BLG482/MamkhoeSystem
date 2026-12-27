@@ -52,6 +52,24 @@ def mark_email_verified(cur: DictCursor, account_id: int) -> None:
     )
 
 
+def set_register_code(
+    cur: DictCursor, account_id: int, code_hash: str, expires_at: datetime
+) -> None:
+    cur.execute(
+        """
+        UPDATE accounts
+        SET verification_purpose = 'register',
+            verification_code_hash = %s,
+            verification_expires_at = %s,
+            verification_failed_attempts = 0,
+            verification_sent_at = NOW(),
+            row_version = row_version + 1
+        WHERE account_id = %s
+        """,
+        (code_hash, expires_at, account_id),
+    )
+
+
 def set_reset_code(
     cur: DictCursor, account_id: int, code_hash: str, expires_at: datetime
 ) -> None:
@@ -132,27 +150,61 @@ def revoke_all_sessions_for_account(cur: DictCursor, account_id: int) -> None:
     )
 
 
-def list_accounts_admin(cur: DictCursor, search: Optional[str] = None) -> list[dict]:
-    if search:
+def list_accounts_admin(
+    cur: DictCursor,
+    search: Optional[str] = None,
+    role: Optional[str] = None,
+    locked: Optional[bool] = None,
+) -> list[dict]:
+    clauses = ["1=1"]
+    params: list = []
+    if search and search.strip():
         like = f"%{search.strip()}%"
-        cur.execute(
-            """
-            SELECT account_id, display_name, email, role, email_verified_at, locked_at, lock_reason, created_at
-            FROM accounts
-            WHERE email LIKE %s OR display_name LIKE %s
-            ORDER BY created_at DESC
-            """,
-            (like, like),
-        )
-    else:
-        cur.execute(
-            """
-            SELECT account_id, display_name, email, role, email_verified_at, locked_at, lock_reason, created_at
-            FROM accounts
-            ORDER BY created_at DESC
-            """
-        )
-    return list(cur.fetchall())
+        clauses.append("(a.email LIKE %s OR a.display_name LIKE %s)")
+        params.extend([like, like])
+    if role in ("user", "admin"):
+        clauses.append("a.role = %s")
+        params.append(role)
+    if locked is True:
+        clauses.append("a.locked_at IS NOT NULL")
+    elif locked is False:
+        clauses.append("a.locked_at IS NULL")
+    sql = f"""
+        SELECT a.account_id, a.display_name, a.email, a.role,
+               a.email_verified_at, a.locked_at, a.lock_reason, a.created_at,
+               COALESCE(up.training_consent, 0) AS training_consent,
+               (SELECT COUNT(*) FROM plans p WHERE p.account_id = a.account_id) AS plans_count,
+               (SELECT COUNT(*) FROM recommendation_requests r WHERE r.account_id = a.account_id) AS requests_count
+        FROM accounts a
+        LEFT JOIN user_profiles up ON up.account_id = a.account_id
+        WHERE {' AND '.join(clauses)}
+        ORDER BY a.created_at DESC, a.account_id DESC
+    """
+    cur.execute(sql, tuple(params))
+    rows = list(cur.fetchall())
+    for row in rows:
+        row["training_consent"] = bool(row["training_consent"])
+        row["plans_count"] = int(row["plans_count"])
+        row["requests_count"] = int(row["requests_count"])
+    return rows
+
+
+def count_active_admins(cur: DictCursor) -> int:
+    cur.execute("SELECT COUNT(*) AS cnt FROM accounts WHERE role = 'admin' AND locked_at IS NULL")
+    row = cur.fetchone()
+    return int(row["cnt"]) if row else 0
+
+
+def update_account_role(cur: DictCursor, account_id: int, role: str) -> Optional[dict]:
+    cur.execute(
+        """
+        UPDATE accounts
+        SET role = %s, row_version = row_version + 1
+        WHERE account_id = %s
+        """,
+        (role, account_id),
+    )
+    return get_account_by_id(cur, account_id)
 
 
 def set_account_lock(
@@ -177,3 +229,66 @@ def set_account_lock(
             (account_id,),
         )
     return get_account_by_id(cur, account_id)
+
+
+def create_account_admin(
+    cur: DictCursor,
+    display_name: str,
+    email: str,
+    password_hash: str,
+    role: str = "user",
+    email_verified: bool = True,
+) -> Optional[dict]:
+    cur.execute(
+        """
+        INSERT INTO accounts (
+          display_name, email, password_hash, role, email_verified_at
+        )
+        VALUES (%s, %s, %s, %s, IF(%s, NOW(), NULL))
+        """,
+        (display_name, email, password_hash, role, 1 if email_verified else 0),
+    )
+    return get_account_by_id(cur, cur.lastrowid)
+
+
+def update_account_admin(
+    cur: DictCursor,
+    account_id: int,
+    display_name: str,
+    email: str,
+    role: str,
+    email_verified: Optional[bool],
+    new_password_hash: Optional[str] = None,
+) -> Optional[dict]:
+    sets = [
+        "display_name = %s",
+        "email = %s",
+        "role = %s",
+        "row_version = row_version + 1",
+    ]
+    params: list = [display_name, email, role]
+    if email_verified is True:
+        sets.append("email_verified_at = COALESCE(email_verified_at, NOW())")
+    elif email_verified is False:
+        sets.append("email_verified_at = NULL")
+    if new_password_hash is not None:
+        sets.append("password_hash = %s")
+        params.append(new_password_hash)
+    params.append(account_id)
+    cur.execute(f"UPDATE accounts SET {', '.join(sets)} WHERE account_id = %s", tuple(params))
+    return get_account_by_id(cur, account_id)
+
+
+def delete_account_admin(cur: DictCursor, account_id: int) -> bool:
+    cur.execute(
+        "UPDATE recommendation_requests SET base_plan_id = NULL WHERE account_id = %s",
+        (account_id,),
+    )
+    cur.execute(
+        "UPDATE plans SET previous_plan_id = NULL WHERE account_id = %s",
+        (account_id,),
+    )
+    cur.execute("DELETE FROM plans WHERE account_id = %s", (account_id,))
+    cur.execute("DELETE FROM recommendation_requests WHERE account_id = %s", (account_id,))
+    cur.execute("DELETE FROM accounts WHERE account_id = %s", (account_id,))
+    return cur.rowcount > 0

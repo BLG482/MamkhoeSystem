@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ChevronDown, Leaf, LogOut, Menu, Shield, User, X } from 'lucide-react';
 import { signOut } from '../../api/health';
 import { logoutDemoUser, readCurrentUser } from '../../data/appStore';
 import type { DemoUser } from '../../types';
-import { AuthModal } from './AuthModal';
 
 export function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<'recommend' | 'logs' | null>(null);
-  const [authMode, setAuthMode] = useState<'register' | 'login' | null>(null);
   const [user, setUser] = useState<DemoUser | null>(() => readCurrentUser());
   const headerRef = useRef<HTMLElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const redirectParam = encodeURIComponent(location.pathname + location.search);
+  const loginHref = `/dang-nhap?redirect=${redirectParam}`;
+  const registerHref = `/dang-ky?redirect=${redirectParam}`;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -124,17 +127,6 @@ export function Layout() {
               >
                 Hồ sơ
               </NavLink>
-
-              {user?.role === 'admin' && (
-                <NavLink
-                  to="/quan-tri"
-                  className={({ isActive }) =>
-                    isActive ? 'nav-link active admin-nav-link' : 'nav-link admin-nav-link'
-                  }
-                >
-                  <Shield size={14} /> Quản trị
-                </NavLink>
-              )}
             </nav>
           </div>
 
@@ -144,7 +136,11 @@ export function Layout() {
                 <span className="user-badge" title={user.name}>
                   <User size={15} />
                   <span className="user-badge-name">{user.name}</span>
-                  {user.role === 'admin' && <em className="role-chip">Admin</em>}
+                  {user.role === 'admin' && (
+                    <Link to="/quan-tri" className="role-chip-link" title="Mở trang quản trị">
+                      <Shield size={11} /> Admin
+                    </Link>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -161,20 +157,12 @@ export function Layout() {
               </div>
             ) : (
               <div className="auth-actions">
-                <button
-                  type="button"
-                  className="btn-pill btn-outline"
-                  onClick={() => setAuthMode('login')}
-                >
+                <Link to={loginHref} className="btn-pill btn-outline">
                   Đăng nhập
-                </button>
-                <button
-                  type="button"
-                  className="btn-pill btn-forest"
-                  onClick={() => setAuthMode('register')}
-                >
+                </Link>
+                <Link to={registerHref} className="btn-pill btn-forest">
                   Đăng ký
-                </button>
+                </Link>
               </div>
             )}
 
@@ -202,26 +190,12 @@ export function Layout() {
             {user?.role === 'admin' && <Link to="/quan-tri">Quản trị hệ thống</Link>}
             {!user ? (
               <div className="mobile-drawer-auth">
-                <button
-                  type="button"
-                  className="btn-pill btn-outline"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    setAuthMode('login');
-                  }}
-                >
+                <Link to={loginHref} className="btn-pill btn-outline" onClick={() => setMobileOpen(false)}>
                   Đăng nhập
-                </button>
-                <button
-                  type="button"
-                  className="btn-pill btn-forest"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    setAuthMode('register');
-                  }}
-                >
+                </Link>
+                <Link to={registerHref} className="btn-pill btn-forest" onClick={() => setMobileOpen(false)}>
                   Đăng ký
-                </button>
+                </Link>
               </div>
             ) : (
               <button
@@ -240,7 +214,10 @@ export function Layout() {
       </header>
 
       <main>
-        <Outlet key={user?.id || 'guest'} context={{ login: () => setAuthMode('login') }} />
+        <Outlet
+          key={user?.id || 'guest'}
+          context={{ login: () => navigate(loginHref) }}
+        />
       </main>
 
       <footer className="site-footer">
@@ -266,8 +243,6 @@ export function Layout() {
           <span className="footer-copy">© 2026 Mầm Khỏe — Đồ án Phát triển Hệ thống Thông minh</span>
         </div>
       </footer>
-
-      <AuthModal key={authMode || "closed"} mode={authMode} onChangeMode={setAuthMode} onClose={() => setAuthMode(null)} />
     </div>
   );
 }

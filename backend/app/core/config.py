@@ -24,9 +24,30 @@ class Settings(BaseSettings):
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
 
+    # Optional Gmail SMTP settings for real verification emails on register/reset.
+    # Leave SMTP_USERNAME/SMTP_PASSWORD blank to fall back to demo verification codes.
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_FROM_NAME: str = "Mầm Khỏe"
+    SMTP_USE_TLS: bool = True
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.SMTP_HOST.strip() and self.SMTP_USERNAME.strip() and self.SMTP_PASSWORD.strip())
+
+    @property
+    def nutrition_ai_base_url(self) -> str:
+        url = self.NUTRITION_AI_URL.rstrip("/")
+        if url.endswith("/recommend"):
+            return url[: -len("/recommend")]
+        return url
 
     @property
     def workout_ai_base_url(self) -> str:

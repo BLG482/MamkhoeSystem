@@ -7,6 +7,7 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     VerifyEmailRequest,
 )
@@ -18,6 +19,11 @@ router = APIRouter(prefix="/api/auth", tags=["1. Auth & Account"])
 @router.post("/register")
 def register(req: RegisterRequest):
     return auth_service.register(req)
+
+
+@router.post("/resend-verification")
+def resend_verification(req: ResendVerificationRequest):
+    return auth_service.resend_verification(req)
 
 
 @router.post("/verify-email")

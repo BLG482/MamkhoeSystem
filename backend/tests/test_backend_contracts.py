@@ -152,6 +152,7 @@ def test_fastapi_health_and_openapi_routes():
     paths = spec.json()["paths"]
     for required in [
         "/api/auth/register",
+        "/api/auth/resend-verification",
         "/api/auth/login",
         "/api/profile",
         "/api/measurements",
@@ -162,7 +163,39 @@ def test_fastapi_health_and_openapi_routes():
         "/api/food-logs",
         "/api/workout-logs",
         "/api/progress",
+        "/api/admin/overview",
         "/api/admin/accounts",
+        "/api/admin/accounts/{account_id}",
+        "/api/admin/accounts/{account_id}/role",
+        "/api/admin/accounts/{account_id}/verify",
+        "/api/admin/goals",
+        "/api/admin/goals/{goal_id}",
+        "/api/admin/measurements",
+        "/api/admin/measurements/{measurement_id}",
+        "/api/admin/plans",
+        "/api/admin/plans/{plan_id}",
+        "/api/admin/plans/{plan_id}/stop",
+        "/api/admin/feedbacks",
+        "/api/admin/feedbacks/{kind}/{feedback_id}",
         "/api/admin/requests",
+        "/api/admin/requests/{request_id}",
     ]:
         assert required in paths
+
+
+def test_mailer_builds_utf8_email_and_falls_back_in_demo_mode(monkeypatch):
+    from app.core.config import get_settings
+    from app.core.mailer import build_verification_email, send_verification_email
+
+    monkeypatch.setenv("SMTP_USERNAME", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    get_settings.cache_clear()
+    try:
+        msg = build_verification_email("user@gmail.com", "Gia Bảo", "123456", purpose="register")
+        assert "Mầm Khỏe" in str(msg["Subject"])
+        assert "123456" in msg.get_body(preferencelist=("plain",)).get_content()
+        assert "123456" in msg.get_body(preferencelist=("html",)).get_content()
+        res = send_verification_email("user@gmail.com", "Gia Bảo", "123456", purpose="register")
+        assert res == {"sent": False, "mode": "demo"}
+    finally:
+        get_settings.cache_clear()

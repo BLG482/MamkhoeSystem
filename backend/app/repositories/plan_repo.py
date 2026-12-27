@@ -473,7 +473,10 @@ def upsert_plan_feedback(
 
 
 def list_requests_admin(
-    cur: DictCursor, domain: Optional[str] = None, execution_status: Optional[str] = None
+    cur: DictCursor,
+    domain: Optional[str] = None,
+    execution_status: Optional[str] = None,
+    search: Optional[str] = None,
 ) -> list[dict]:
     clauses = ["1=1"]
     params: list = []
@@ -483,6 +486,10 @@ def list_requests_admin(
     if execution_status:
         clauses.append("r.execution_status = %s")
         params.append(execution_status)
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        clauses.append("(a.email LIKE %s OR r.request_id LIKE %s OR r.model_version LIKE %s)")
+        params.extend([like, like, like])
     sql = f"""
         SELECT r.request_id, r.account_id, a.email AS account_email,
                r.domain, r.request_type, r.execution_status, r.result_code,
@@ -496,3 +503,403 @@ def list_requests_admin(
     """
     cur.execute(sql, tuple(params))
     return list(cur.fetchall())
+
+
+def list_plans_admin(
+    cur: DictCursor,
+    domain: Optional[str] = None,
+    status: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list[dict]:
+    clauses = ["1=1"]
+    params: list = []
+    if domain in ("nutrition", "workout"):
+        clauses.append("p.domain = %s")
+        params.append(domain)
+    if status in ("preview", "applied", "stopped", "replaced"):
+        clauses.append("p.status = %s")
+        params.append(status)
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        clauses.append("(a.email LIKE %s OR a.display_name LIKE %s OR CAST(p.plan_id AS CHAR) LIKE %s)")
+        params.extend([like, like, like])
+    sql = f"""
+        SELECT p.plan_id, p.account_id, a.email AS account_email, a.display_name AS account_name,
+               p.domain, p.status, p.is_current, p.revision, p.period_start, p.period_end,
+               p.applied_at, p.stopped_at, p.created_at,
+               (SELECT COUNT(*) FROM planned_meals pm WHERE pm.plan_id = p.plan_id) AS meal_count,
+               (SELECT COUNT(*) FROM planned_sessions ps WHERE ps.plan_id = p.plan_id) AS session_count
+        FROM plans p
+        JOIN accounts a ON a.account_id = p.account_id
+        WHERE {' AND '.join(clauses)}
+        ORDER BY p.created_at DESC, p.plan_id DESC
+        LIMIT 100
+    """
+    cur.execute(sql, tuple(params))
+    rows = list(cur.fetchall())
+    for row in rows:
+        row["is_current"] = bool(row["is_current"])
+        row["meal_count"] = int(row["meal_count"])
+        row["session_count"] = int(row["session_count"])
+    return rows
+
+
+def get_plan_by_id_admin(cur: DictCursor, plan_id: int) -> Optional[dict]:
+    cur.execute("SELECT * FROM plans WHERE plan_id = %s", (plan_id,))
+    return cur.fetchone()
+
+
+def get_plan_detail_admin(cur: DictCursor, plan_id: int) -> Optional[dict]:
+    cur.execute(
+        """
+        SELECT p.account_id, a.email AS account_email, a.display_name AS account_name
+        FROM plans p
+        JOIN accounts a ON a.account_id = p.account_id
+        WHERE p.plan_id = %s
+        """,
+        (plan_id,),
+    )
+    owner = cur.fetchone()
+    if not owner:
+        return None
+    detail = get_plan_detail(cur, owner["account_id"], plan_id)
+    if detail:
+        detail["account_email"] = owner["account_email"]
+        detail["account_name"] = owner["account_name"]
+    return detail
+
+
+def update_plan_admin(
+    cur: DictCursor,
+    plan_id: int,
+    status: str,
+    period_start=None,
+    period_end=None,
+) -> Optional[dict]:
+    plan = get_plan_by_id_admin(cur, plan_id)
+    if not plan:
+        return None
+    if status == "applied":
+        replace_current_plans_in_domain(cur, plan["account_id"], plan["domain"])
+        sets = [
+            "status = 'applied'",
+            "is_current = TRUE",
+            "applied_at = COALESCE(applied_at, NOW())",
+            "stopped_at = NULL",
+            "row_version = row_version + 1",
+        ]
+        params: list = []
+    elif status == "stopped":
+        sets = [
+            "status = 'stopped'",
+            "is_current = FALSE",
+            "stopped_at = COALESCE(stopped_at, NOW())",
+            "row_version = row_version + 1",
+        ]
+        params = []
+    else:
+        sets = [
+            "status = %s",
+            "is_current = FALSE",
+            "row_version = row_version + 1",
+        ]
+        params = [status]
+    if period_start is not None:
+        sets.append("period_start = %s")
+        params.append(period_start)
+    if period_end is not None:
+        sets.append("period_end = %s")
+        params.append(period_end)
+    params.append(plan_id)
+    cur.execute(f"UPDATE plans SET {', '.join(sets)} WHERE plan_id = %s", tuple(params))
+    return get_plan_by_id_admin(cur, plan_id)
+
+
+def delete_plan_admin(cur: DictCursor, plan_id: int) -> bool:
+    cur.execute("UPDATE recommendation_requests SET base_plan_id = NULL WHERE base_plan_id = %s", (plan_id,))
+    cur.execute("UPDATE plans SET previous_plan_id = NULL WHERE previous_plan_id = %s", (plan_id,))
+    cur.execute("DELETE FROM plans WHERE plan_id = %s", (plan_id,))
+    return cur.rowcount > 0
+
+
+def delete_request_admin(cur: DictCursor, request_id: str) -> tuple[bool, int]:
+    cur.execute("SELECT COUNT(*) AS cnt FROM plans WHERE request_id = %s", (request_id,))
+    cnt = int((cur.fetchone() or {}).get("cnt") or 0)
+    if cnt > 0:
+        return False, cnt
+    cur.execute("DELETE FROM recommendation_requests WHERE request_id = %s", (request_id,))
+    return cur.rowcount > 0, 0
+
+
+def list_feedbacks_admin(
+    cur: DictCursor,
+    kind: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list[dict]:
+    rows: list[dict] = []
+    like = f"%{search.strip()}%" if search and search.strip() else None
+
+    if kind in (None, "", "plan"):
+        sql = """
+            SELECT 'plan' AS kind, pf.feedback_id, pf.account_id,
+                   a.email AS account_email, a.display_name AS account_name,
+                   p.plan_id, p.domain,
+                   p.period_start,
+                   pf.rating, pf.comment, NULL AS outcome, pf.created_at
+            FROM plan_feedback pf
+            JOIN accounts a ON a.account_id = pf.account_id
+            JOIN plans p ON p.plan_id = pf.plan_id
+            WHERE pf.withdrawn_at IS NULL
+        """
+        params: list = []
+        if like:
+            sql += " AND (a.email LIKE %s OR a.display_name LIKE %s OR COALESCE(pf.comment, '') LIKE %s)"
+            params.extend([like, like, like])
+        sql += " ORDER BY pf.created_at DESC LIMIT 60"
+        cur.execute(sql, tuple(params))
+        for r in cur.fetchall():
+            ps = str(r.pop("period_start", "") or "")
+            dmy = "/".join(reversed(ps[:10].split("-"))) if "-" in ps else ps
+            r["item_name"] = ("Thực đơn " if r["domain"] == "nutrition" else "Lịch tập ") + dmy
+            rows.append(r)
+
+    if kind in (None, "", "exercise"):
+        sql = """
+            SELECT 'exercise' AS kind, ef.feedback_id, ef.account_id,
+                   a.email AS account_email, a.display_name AS account_name,
+                   p.plan_id, 'workout' AS domain,
+                   pe.exercise_name AS item_name,
+                   ef.rating, ef.comment, ef.outcome, ef.created_at
+            FROM exercise_feedback ef
+            JOIN accounts a ON a.account_id = ef.account_id
+            JOIN planned_exercises pe ON pe.planned_exercise_id = ef.planned_exercise_id
+            JOIN planned_sessions ps ON ps.planned_session_id = pe.planned_session_id
+            JOIN plans p ON p.plan_id = ps.plan_id
+            WHERE 1=1
+        """
+        params = []
+        if like:
+            sql += " AND (a.email LIKE %s OR a.display_name LIKE %s OR pe.exercise_name LIKE %s OR COALESCE(ef.comment, '') LIKE %s)"
+            params.extend([like, like, like, like])
+        sql += " ORDER BY ef.created_at DESC LIMIT 60"
+        cur.execute(sql, tuple(params))
+        rows.extend(cur.fetchall())
+
+    if kind in (None, "", "meal"):
+        sql = """
+            SELECT 'meal' AS kind, mf.feedback_id, mf.account_id,
+                   a.email AS account_email, a.display_name AS account_name,
+                   p.plan_id, 'nutrition' AS domain,
+                   pm.meal_name AS item_name,
+                   mf.rating, mf.comment, mf.portion_rating AS outcome, mf.created_at
+            FROM meal_feedback mf
+            JOIN accounts a ON a.account_id = mf.account_id
+            JOIN planned_meals pm ON pm.planned_meal_id = mf.planned_meal_id
+            JOIN plans p ON p.plan_id = pm.plan_id
+            WHERE 1=1
+        """
+        params = []
+        if like:
+            sql += " AND (a.email LIKE %s OR a.display_name LIKE %s OR pm.meal_name LIKE %s OR COALESCE(mf.comment, '') LIKE %s)"
+            params.extend([like, like, like, like])
+        sql += " ORDER BY mf.created_at DESC LIMIT 60"
+        cur.execute(sql, tuple(params))
+        rows.extend(cur.fetchall())
+
+    rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return rows[:120]
+
+
+_FEEDBACK_TABLE_MAP = {
+    "plan": ("plan_feedback", "feedback_id"),
+    "exercise": ("exercise_feedback", "feedback_id"),
+    "meal": ("meal_feedback", "feedback_id"),
+}
+
+
+def delete_feedback_admin(cur: DictCursor, kind: str, feedback_id: int) -> bool:
+    entry = _FEEDBACK_TABLE_MAP.get(kind)
+    if not entry:
+        return False
+    table, pk = entry
+    cur.execute(f"DELETE FROM {table} WHERE {pk} = %s", (feedback_id,))
+    return cur.rowcount > 0
+
+
+def update_feedback_admin(
+    cur: DictCursor,
+    kind: str,
+    feedback_id: int,
+    rating: Optional[int],
+    comment: Optional[str],
+    outcome: Optional[str] = None,
+) -> bool:
+    entry = _FEEDBACK_TABLE_MAP.get(kind)
+    if not entry:
+        return False
+    table, pk = entry
+    sets = ["updated_at = NOW()"]
+    params: list = []
+    if rating is not None:
+        sets.append("rating = %s")
+        params.append(rating)
+    sets.append("comment = %s")
+    params.append(comment)
+    if kind == "exercise" and outcome in ("completed", "partial", "skipped"):
+        sets.append("outcome = %s")
+        params.append(outcome)
+    elif kind == "meal" and outcome in ("small", "enough", "large"):
+        sets.append("portion_rating = %s")
+        params.append(outcome)
+    params.append(feedback_id)
+    cur.execute(f"UPDATE {table} SET {', '.join(sets)} WHERE {pk} = %s", tuple(params))
+    return cur.rowcount > 0
+
+
+def get_admin_overview_counts(cur: DictCursor) -> dict:
+    cur.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN locked_at IS NULL THEN 1 ELSE 0 END) AS active,
+               SUM(CASE WHEN locked_at IS NOT NULL THEN 1 ELSE 0 END) AS locked,
+               SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS admins,
+               SUM(CASE WHEN email_verified_at IS NOT NULL THEN 1 ELSE 0 END) AS verified
+        FROM accounts
+        """
+    )
+    acc = cur.fetchone() or {}
+
+    cur.execute("SELECT SUM(CASE WHEN training_consent = 1 THEN 1 ELSE 0 END) AS consented FROM user_profiles")
+    cons = cur.fetchone() or {}
+
+    cur.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN domain = 'nutrition' THEN 1 ELSE 0 END) AS nutrition,
+               SUM(CASE WHEN domain = 'workout' THEN 1 ELSE 0 END) AS workout,
+               SUM(CASE WHEN execution_status = 'passed' THEN 1 ELSE 0 END) AS passed,
+               SUM(CASE WHEN execution_status = 'out_of_scope' THEN 1 ELSE 0 END) AS out_of_scope,
+               SUM(CASE WHEN execution_status = 'infeasible' THEN 1 ELSE 0 END) AS infeasible,
+               SUM(CASE WHEN execution_status = 'error' THEN 1 ELSE 0 END) AS failed
+        FROM recommendation_requests
+        """
+    )
+    reqs = cur.fetchone() or {}
+
+    cur.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN status = 'applied' THEN 1 ELSE 0 END) AS applied,
+               SUM(CASE WHEN status = 'applied' AND domain = 'nutrition' THEN 1 ELSE 0 END) AS applied_nutrition,
+               SUM(CASE WHEN status = 'applied' AND domain = 'workout' THEN 1 ELSE 0 END) AS applied_workout,
+               SUM(CASE WHEN status = 'preview' THEN 1 ELSE 0 END) AS preview
+        FROM plans
+        """
+    )
+    plans = cur.fetchone() or {}
+
+    cur.execute("SELECT COUNT(*) AS cnt FROM food_logs")
+    food_logs = int((cur.fetchone() or {}).get("cnt") or 0)
+    cur.execute("SELECT COUNT(*) AS cnt FROM workout_logs")
+    workout_logs = int((cur.fetchone() or {}).get("cnt") or 0)
+    cur.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) AS active
+        FROM user_goals
+        """
+    )
+    goals = cur.fetchone() or {}
+    cur.execute("SELECT COUNT(*) AS total FROM body_measurements WHERE deleted_at IS NULL")
+    measurements = cur.fetchone() or {}
+
+    cur.execute(
+        """
+        SELECT (SELECT COUNT(*) FROM plan_feedback WHERE withdrawn_at IS NULL) AS plan_fb,
+               (SELECT COUNT(*) FROM exercise_feedback) AS exercise_fb,
+               (SELECT COUNT(*) FROM meal_feedback) AS meal_fb
+        """
+    )
+    fb_counts = cur.fetchone() or {}
+
+    cur.execute(
+        """
+        SELECT AVG(rating) AS avg_rating FROM (
+            SELECT rating FROM plan_feedback WHERE withdrawn_at IS NULL AND rating IS NOT NULL
+            UNION ALL
+            SELECT rating FROM exercise_feedback WHERE rating IS NOT NULL
+            UNION ALL
+            SELECT rating FROM meal_feedback WHERE rating IS NOT NULL
+        ) t
+        """
+    )
+    avg_rating_raw = (cur.fetchone() or {}).get("avg_rating")
+
+    cur.execute(
+        """
+        SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day,
+               domain,
+               COUNT(*) AS cnt
+        FROM recommendation_requests
+        WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+        GROUP BY day, domain
+        ORDER BY day ASC
+        """
+    )
+    daily_rows = list(cur.fetchall())
+
+    def _int(d: dict, key: str) -> int:
+        return int(d.get(key) or 0)
+
+    total_reqs = _int(reqs, "total")
+    passed_reqs = _int(reqs, "passed")
+    return {
+        "accounts": {
+            "total": _int(acc, "total"),
+            "active": _int(acc, "active"),
+            "locked": _int(acc, "locked"),
+            "admins": _int(acc, "admins"),
+            "verified": _int(acc, "verified"),
+            "consented": _int(cons, "consented"),
+        },
+        "requests": {
+            "total": total_reqs,
+            "nutrition": _int(reqs, "nutrition"),
+            "workout": _int(reqs, "workout"),
+            "passed": passed_reqs,
+            "out_of_scope": _int(reqs, "out_of_scope"),
+            "infeasible": _int(reqs, "infeasible"),
+            "failed": _int(reqs, "failed"),
+            "pass_rate_pct": round((passed_reqs / total_reqs) * 100, 1) if total_reqs else 0.0,
+        },
+        "plans": {
+            "total": _int(plans, "total"),
+            "applied": _int(plans, "applied"),
+            "applied_nutrition": _int(plans, "applied_nutrition"),
+            "applied_workout": _int(plans, "applied_workout"),
+            "preview": _int(plans, "preview"),
+        },
+        "logs": {
+            "food_logs": food_logs,
+            "workout_logs": workout_logs,
+            "total": food_logs + workout_logs,
+        },
+        "goals": {
+            "total": _int(goals, "total"),
+            "active": _int(goals, "active"),
+        },
+        "measurements": {
+            "total": _int(measurements, "total"),
+        },
+        "feedbacks": {
+            "plan": _int(fb_counts, "plan_fb"),
+            "exercise": _int(fb_counts, "exercise_fb"),
+            "meal": _int(fb_counts, "meal_fb"),
+            "total": _int(fb_counts, "plan_fb") + _int(fb_counts, "exercise_fb") + _int(fb_counts, "meal_fb"),
+            "avg_rating": round(float(avg_rating_raw), 2) if avg_rating_raw is not None else None,
+        },
+        "daily_requests": [
+            {"day": r["day"], "domain": r["domain"], "count": int(r["cnt"])}
+            for r in daily_rows
+        ],
+    }

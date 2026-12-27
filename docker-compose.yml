@@ -72,6 +72,13 @@ services:
       NUTRITION_AI_TIMEOUT_SECONDS: ${NUTRITION_AI_TIMEOUT_SECONDS:-90}
       WORKOUT_AI_URL: ${WORKOUT_AI_URL:-http://workout-ai:8001/recommend}
       WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Mầm Khỏe}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
 

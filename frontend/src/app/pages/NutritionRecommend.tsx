@@ -186,7 +186,23 @@ export function NutritionRecommend() {
       </div>
       <Link to="/ho-so" className="nr-button nr-secondary">Hồ sơ và số đo</Link>
     </header>
-    {!token?<button className="nr-button nr-primary" onClick={login}>Đăng nhập để tạo thực đơn</button>:<>
+    {!token ? (
+      <div className="empty-filter-box">
+        <Leaf size={36} className="admin-shield-icon" />
+        <h2>Đăng nhập để tạo thực đơn cá nhân hóa</h2>
+        <p>
+          Thực đơn trong ngày được thiết kế theo hồ sơ thể trạng, mục tiêu năng lượng, sở thích món ăn và các điều kiện an toàn của riêng bạn.
+        </p>
+        <div className="cta-band-actions">
+          <button type="button" className="btn-pill btn-forest" onClick={login}>
+            Đăng nhập
+          </button>
+          <Link to="/dang-ky?redirect=/de-xuat/dinh-duong" className="btn-pill btn-outline">
+            Tạo tài khoản
+          </Link>
+        </div>
+      </div>
+    ) : <>
       {bundle&&!bundle.profile&&<p>Hãy <Link to="/ho-so">bổ sung hồ sơ</Link> trước.</p>}
       {error&&!response?.plan&&<p className="nr-error" role="alert">{error}</p>}
       {bundle?.profile&&<form className="nr-panel nr-form" onSubmit={e=>{e.preventDefault();void generate();}}>
@@ -233,6 +249,11 @@ export function NutritionRecommend() {
         </header>
         {notice&&<p className="nr-notice" role="status">{notice}</p>}
         {error&&<p className="nr-error" role="alert">{error}</p>}
+        {!saved && (response.validation_snapshot.meal_swaps?.length ?? 0) === 0 && (
+          <p className="nr-notice" role="status">
+            Thực đơn hôm nay đã được cân chỉnh sát mục tiêu nên hiện chưa có lựa chọn đổi từng bữa. Bạn có thể cập nhật sở thích hoặc tạo lại để xem phương án khác.
+          </p>
+        )}
         <dl className="nr-totals">{([['Năng lượng','kcal','kcal'],['Chất đạm','protein_g','g'],['Bột đường','carbs_g','g'],['Chất béo','fat_g','g'],['Natri','sodium_mg','mg']] as const).map(([label,key,unit])=>
           typeof totals[key]==='number'&&<div key={key}><dt>{label}</dt><dd>{format(totals[key])} <small>{unit}</small></dd></div>)}</dl>
         <div className="nr-meals">{meals.map(meal=>{

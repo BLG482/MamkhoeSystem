@@ -7,9 +7,11 @@ import {
   readFoodLogs,
   saveFoodLog,
 } from '../../data/appStore';
+import { useNutrition } from '../useNutrition';
 import type { FoodLogRecord, PlanRecord, PlannedMeal } from '../../types';
 
 export function FoodLogPage() {
+  const { current: remoteNutrition } = useNutrition();
   const [appliedNutrition, setAppliedNutrition] = useState<PlanRecord | undefined>(() =>
     getAppliedPlan('nutrition')
   );
@@ -207,7 +209,7 @@ export function FoodLogPage() {
             </span>
           </div>
 
-          {!appliedNutrition?.nutritionPlan ? (
+          {!(remoteNutrition || appliedNutrition?.nutritionPlan) ? (
             <div className="meal-log-empty">
               <p>
                 Bạn chưa áp dụng thực đơn nào. Vẫn có thể ghi món ngoài kế hoạch bên phải hoặc{' '}
@@ -216,7 +218,7 @@ export function FoodLogPage() {
             </div>
           ) : (
             <div className="planned-log-list">
-              {appliedNutrition.nutritionPlan.meals.map((meal) => {
+              {(remoteNutrition || appliedNutrition!.nutritionPlan!).meals.map((meal) => {
                 const existing = dayLogs.find((l) => l.plannedMealKey === meal.mealKey);
                 const gramsValue = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
                 return (

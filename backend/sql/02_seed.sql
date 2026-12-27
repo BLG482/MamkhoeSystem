@@ -5,6 +5,8 @@
 --   User : giabao@ptit.edu.vn / User@123
 -- =============================================================================
 
+SET NAMES utf8mb4;
+
 USE mam_khoe;
 
 INSERT INTO accounts (display_name, email, password_hash, role, email_verified_at)

@@ -95,11 +95,10 @@ export function ExerciseSwapDialog({ plan, exercise, gearMap, hasFeedback, close
         </button>
         <small>
           Đổi bài tập cùng nhóm cơ{groupLabel ? ` · ${groupLabel}` : ''}
-          {options?.model_version ? ` · AI ${options.model_version}` : ''}
         </small>
         <h2 id="wr-swap-title">{exercise.exercise_name}</h2>
         <p className="wr-swap-sub">
-          Các bài thay thế được AI V3 lọc theo dụng cụ, trình độ, chấn thương và lịch sử đánh giá của
+          Các bài thay thế được chọn lọc theo dụng cụ, trình độ, chấn thương và lịch sử đánh giá của
           bạn, tránh trùng bài đang có trong buổi.
         </p>
 
@@ -122,7 +121,7 @@ export function ExerciseSwapDialog({ plan, exercise, gearMap, hasFeedback, close
 
         {loading ? (
           <p className="wr-swap-loading">
-            <RefreshCw size={15} className="spin" /> AI V3 đang xếp hạng các bài thay thế phù hợp…
+            <RefreshCw size={15} className="spin" /> Đang tìm các bài thay thế phù hợp…
           </p>
         ) : options?.alternatives?.length ? (
           <>
@@ -167,7 +166,7 @@ export function ExerciseSwapDialog({ plan, exercise, gearMap, hasFeedback, close
                     </div>
                     <button
                       type="button"
-                      className={idx === 0 ? 'btn-pill btn-teal btn-sm' : 'btn-pill btn-outline btn-sm'}
+                      className={idx === 0 ? 'btn-pill btn-forest btn-sm' : 'btn-pill btn-outline btn-sm'}
                       disabled={!!pickingId}
                       onClick={() => choose(alt)}
                     >
@@ -179,8 +178,7 @@ export function ExerciseSwapDialog({ plan, exercise, gearMap, hasFeedback, close
             </div>
             {options.total_eligible > options.alternatives.length && (
               <small className="wr-swap-foot">
-                Hiển thị top {options.alternatives.length} / {options.total_eligible} bài phù hợp
-                nhất theo điểm xếp hạng AI V3.
+                Hiển thị top {options.alternatives.length} / {options.total_eligible} bài phù hợp nhất.
               </small>
             )}
           </>

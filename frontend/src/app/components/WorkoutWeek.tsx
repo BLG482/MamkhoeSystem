@@ -202,15 +202,14 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
       {plan.validation_snapshot?.model_version && (
         <div className="mk-v3-banner">
           <strong>
-            Workout AI {plan.validation_snapshot.model_version}
             {plan.validation_snapshot.adaptation_mode === 'personalized_with_feedback'
-              ? ` · Đã cá nhân hóa từ ${plan.validation_snapshot.feedback_history_sessions ?? 0} buổi phản hồi (${plan.validation_snapshot.feedback_history_rows ?? 0} lượt đánh giá)`
-              : ' · Chế độ người mới (Cold-start)'}
+              ? `Đã điều chỉnh theo ${plan.validation_snapshot.feedback_history_sessions ?? 0} buổi đánh giá gần đây (${plan.validation_snapshot.feedback_history_rows ?? 0} lượt)`
+              : 'Lịch tập cá nhân hóa theo hồ sơ hiện tại'}
           </strong>
           <small>
             {plan.validation_snapshot.adaptation_mode === 'personalized_with_feedback'
-              ? `Áp dụng Time-Decay (${plan.validation_snapshot.decay_rate ?? 0.5}) để ưu tiên phản hồi gần nhất và thích ứng khi sở thích thay đổi.`
-              : 'Áp dụng lịch và đánh giá từng bài sau khi tập để AI tự học sở thích và tối ưu các tuần kế tiếp.'}
+              ? 'Hệ thống ưu tiên các đánh giá mới nhất của bạn để giữ lịch tập luôn vừa sức.'
+              : 'Áp dụng lịch và đánh giá từng bài sau khi tập để các tuần tiếp theo sát hơn với bạn.'}
           </small>
         </div>
       )}

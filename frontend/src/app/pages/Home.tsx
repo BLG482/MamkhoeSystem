@@ -1,4 +1,7 @@
 import { useWorkout } from '../useWorkout';
+import { useNutrition } from '../useNutrition';
+import { api, session, type Bundle } from '../../api/health';
+import { ageAt, latest } from '../../api/profile';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Dumbbell, Layers, Sparkles } from 'lucide-react';
@@ -62,12 +65,34 @@ export function Home() {
     getAppliedPlan('nutrition')
   );
   const { current: remoteWorkout, error: workoutError } = useWorkout();
+  const { current: remoteNutrition } = useNutrition();
+  const [remoteProfile, setRemoteProfile] = useState<{ age: number; heightCm: number; weightKg: number } | null>(null);
   const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
     getAppliedPlan('workout')
   );
   const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
   const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    if (session()?.token) {
+      api<Bundle>('/profile')
+        .then((bundle) => {
+          if (!live || !bundle.profile) return;
+          const m = latest(bundle);
+          setRemoteProfile({
+            age: ageAt(bundle.profile.date_of_birth, new Date().toISOString().slice(0, 10)),
+            heightCm: m?.height ? Number(m.height) : profile.heightCm,
+            weightKg: m?.weight ? Number(m.weight) : profile.weightKg,
+          });
+        })
+        .catch(() => {});
+    }
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -92,7 +117,8 @@ export function Home() {
   }, [profile.updatedAt, foodLogs.length]);
 
   const today = new Date().toISOString().slice(0, 10);
-  const activeNutritionData = appliedNutrition?.nutritionPlan;
+  const activeNutritionData = remoteNutrition || appliedNutrition?.nutritionPlan;
+  const shownProfile = remoteProfile || profile;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
   const heroWorkoutProgram =
     remoteWorkout || appliedWorkout?.workoutPlan?.selectedProgram || boostcampPrograms[0];
@@ -146,7 +172,7 @@ export function Home() {
           <div className="hero-ledger-cell">
             <span>Hồ sơ hiện tại</span>
             <b>
-              {profile.age} tuổi, {profile.heightCm} cm, {profile.weightKg} kg
+              {shownProfile.age} tuổi, {shownProfile.heightCm} cm, {shownProfile.weightKg} kg
             </b>
           </div>
           <div className="hero-ledger-cell">

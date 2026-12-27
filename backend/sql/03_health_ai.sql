@@ -1,4 +1,6 @@
 -- MySQL 8.0.16+. Apply once after 01_schema.sql. No seed required.
+SET NAMES utf8mb4;
+
 USE mam_khoe;
 
 ALTER TABLE user_profiles
