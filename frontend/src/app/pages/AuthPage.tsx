@@ -32,6 +32,13 @@ function safeRedirect(raw: string | null): string | null {
   return raw;
 }
 
+function resolvePostLoginDest(role: string | undefined, redirectTarget: string | null): string {
+  if (role === 'admin') {
+    return redirectTarget && redirectTarget.startsWith('/quan-tri') ? redirectTarget : '/quan-tri';
+  }
+  return redirectTarget || '/';
+}
+
 export function AuthPage({ mode }: AuthPageProps) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -63,7 +70,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const current = session();
   if (current?.token) {
-    return <Navigate to={redirectTarget || (current.user.role === 'admin' ? '/quan-tri' : '/')} replace />;
+    return <Navigate to={resolvePostLoginDest(current.user.role, redirectTarget)} replace />;
   }
 
   const isRegister = mode === 'register';
@@ -97,9 +104,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       }
       await signIn(email.trim(), password);
       const nextSession = session();
-      const dest =
-        redirectTarget || (nextSession?.user.role === 'admin' ? '/quan-tri' : '/');
-      navigate(dest, { replace: true });
+      navigate(resolvePostLoginDest(nextSession?.user.role, redirectTarget), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể xác thực tài khoản.');
     } finally {

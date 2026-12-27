@@ -13,9 +13,10 @@ export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const redirectParam = encodeURIComponent(location.pathname + location.search);
-  const loginHref = `/dang-nhap?redirect=${redirectParam}`;
-  const registerHref = `/dang-ky?redirect=${redirectParam}`;
+  const fullPath = location.pathname + location.search;
+  const isHome = fullPath === '/';
+  const loginHref = isHome ? '/dang-nhap' : `/dang-nhap?redirect=${encodeURIComponent(fullPath)}`;
+  const registerHref = isHome ? '/dang-ky' : `/dang-ky?redirect=${encodeURIComponent(fullPath)}`;
 
   useEffect(() => {
     setMobileOpen(false);

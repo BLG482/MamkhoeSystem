@@ -4369,21 +4369,41 @@ textarea {
   color: var(--danger) !important;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
+  .auth-split-page {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+
+  .auth-visual-content {
+    padding: 24px 22px;
+    gap: 20px;
+  }
+
+  .auth-visual-copy h1 {
+    font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+  }
+
+  .auth-form-panel {
+    padding: 24px 22px;
+  }
+
+  .admin-bar-row {
+    grid-template-columns: 80px minmax(0, 1fr) 92px;
+  }
+}
+
+@media (max-width: 640px) {
   .auth-split-page {
     grid-template-columns: 1fr;
   }
 
   .auth-visual-panel {
+    min-height: 210px;
+  }
+
+  .auth-feature-list,
+  .auth-visual-foot {
     display: none;
-  }
-
-  .auth-mobile-brand {
-    display: flex;
-  }
-
-  .admin-bar-row {
-    grid-template-columns: 80px minmax(0, 1fr) 92px;
   }
 }
 

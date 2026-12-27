@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useOutletContext } from 'react-router';
+import { session } from '../../api/health';
 import {
   Activity,
   AlertTriangle,
@@ -38,7 +39,7 @@ import type {
   WorkoutLogRecord,
 } from '../../types';
 
-export function Progress() {
+function ProgressContent() {
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() => readMeasurements());
   const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
   const [workoutLogs, setWorkoutLogs] = useState<WorkoutLogRecord[]>(() => readWorkoutLogs());
@@ -579,6 +580,35 @@ export function Progress() {
             </div>
           )}
         </section>
+      </div>
+    </div>
+  );
+}
+
+export function Progress() {
+  const { login } = useOutletContext<{ login: () => void }>();
+  const auth = session();
+
+  if (auth?.token) {
+    return <ProgressContent />;
+  }
+
+  return (
+    <div className="container page-section">
+      <div className="empty-filter-box">
+        <Activity size={36} className="admin-shield-icon" />
+        <h2>Đăng nhập để theo dõi tiến độ và dự báo</h2>
+        <p>
+          Biểu đồ cân nặng, nhật ký số đo, cảnh báo sớm và mô phỏng dự báo cá nhân hóa chỉ hiển thị sau khi bạn đăng nhập.
+        </p>
+        <div className="cta-band-actions">
+          <button type="button" className="btn-pill btn-forest" onClick={login}>
+            Đăng nhập
+          </button>
+          <Link to="/dang-ky?redirect=/tien-do" className="btn-pill btn-outline">
+            Tạo tài khoản
+          </Link>
+        </div>
       </div>
     </div>
   );

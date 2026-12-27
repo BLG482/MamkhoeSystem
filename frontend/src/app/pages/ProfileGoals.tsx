@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import {
   AlertTriangle,
   Check,
@@ -46,7 +46,7 @@ const WORKOUT_GOALS: { value: WorkoutGoalType; label: string }[] = [
   { value: 'fitness', label: 'Cải thiện thể lực' },
 ];
 
-export function ProfileGoals() {
+function ProfileGoalsContent() {
   const [profile, setProfile] = useState<UserProfile>(() => readProfile());
   const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
   const [nutritionGoalType, setNutritionGoalType] = useState<NutritionGoalType>('lose');
@@ -630,6 +630,35 @@ export function ProfileGoals() {
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+export function ProfileGoals() {
+  const { login } = useOutletContext<{ login: () => void }>();
+  const auth = session();
+
+  if (auth?.token) {
+    return <ProfileGoalsContent />;
+  }
+
+  return (
+    <div className="container page-section">
+      <div className="empty-filter-box">
+        <UserCheck size={36} className="admin-shield-icon" />
+        <h2>Đăng nhập để quản lý hồ sơ và mục tiêu</h2>
+        <p>
+          Thông tin thể trạng, số đo cơ thể và mục tiêu dinh dưỡng – tập luyện của bạn được lưu riêng và đồng bộ an toàn theo tài khoản.
+        </p>
+        <div className="cta-band-actions">
+          <button type="button" className="btn-pill btn-forest" onClick={login}>
+            Đăng nhập
+          </button>
+          <Link to="/dang-ky?redirect=/ho-so" className="btn-pill btn-outline">
+            Tạo tài khoản
+          </Link>
+        </div>
       </div>
     </div>
   );
