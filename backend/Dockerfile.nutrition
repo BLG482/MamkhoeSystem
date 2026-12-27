@@ -1,0 +1,22 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1
+
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt requirements-nutrition.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-nutrition.txt
+
+COPY app ./app
+COPY nutrition_service ./nutrition_service
+RUN mkdir -p /data && chown 10001:10001 /data
+USER 10001:10001
+ENV NUTRITION_HISTORY_PATH=/data/history.sqlite
+EXPOSE 8002
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"
+CMD ["python", "-m", "uvicorn", "nutrition_service.main:app", "--host", "0.0.0.0", "--port", "8002", "--workers", "1"]

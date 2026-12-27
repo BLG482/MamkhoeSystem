@@ -25,6 +25,14 @@ services:
       retries: 12
       start_period: 25s
 
+  nutrition-ai:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.nutrition
+    restart: unless-stopped
+    volumes:
+      - nutrition_history:/data
+
   backend:
     build:
       context: ./backend
@@ -32,6 +40,8 @@ services:
     restart: unless-stopped
     depends_on:
       db:
+        condition: service_healthy
+      nutrition-ai:
         condition: service_healthy
     environment:
       MYSQL_HOST: db
@@ -44,7 +54,8 @@ services:
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-15}
       WORKOUT_RETRAIN_TIMEOUT_SECONDS: ${WORKOUT_RETRAIN_TIMEOUT_SECONDS:-120}
       WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
-      NUTRITION_AI_URL: ${NUTRITION_AI_URL:-}
+      NUTRITION_AI_URL: ${NUTRITION_AI_URL:-http://nutrition-ai:8002/recommend}
+      NUTRITION_AI_TIMEOUT_SECONDS: ${NUTRITION_AI_TIMEOUT_SECONDS:-90}
       WORKOUT_AI_URL: ${WORKOUT_AI_URL:-}
       WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
     ports:
@@ -78,3 +89,4 @@ services:
 
 volumes:
   mysql_data:
+  nutrition_history:

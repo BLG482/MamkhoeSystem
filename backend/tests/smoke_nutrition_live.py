@@ -1,5 +1,6 @@
 """Full local HTTP smoke test using a new synthetic account on demo MySQL."""
 import json
+import os
 import secrets
 import sys
 from datetime import date, timedelta
@@ -7,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 import httpx
 
-base="http://127.0.0.1:5173/api"
+base=os.getenv("MAMKHOE_SMOKE_API", "http://127.0.0.1:5173/api")
 client=httpx.Client(base_url=base,timeout=120)
 def call(method,path,body=None):
     resp=client.request(method,path,json=body)
@@ -128,5 +129,6 @@ if "--shift" in sys.argv:
     report.update(blind=results,stats=stats)
     print("PASS blind choices, change marker, report",account,flush=True)
 path=".local/nutrition-shift-e2e.json" if "--shift" in sys.argv else ".local/nutrition-e2e.json"
+Path(path).parent.mkdir(parents=True,exist_ok=True)
 Path(path).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
 call("POST","/auth/logout")

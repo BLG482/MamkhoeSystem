@@ -1,4 +1,7 @@
 .venv/
+.venv-*/
+.local/
+*.sqlite*
 venv/
 __pycache__/
 *.py[cod]

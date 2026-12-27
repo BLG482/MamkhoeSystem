@@ -1,23 +1,32 @@
 # Hướng dẫn chạy Mầm Khỏe bằng Docker
 
-Bộ cấu hình Docker đóng gói toàn bộ hệ thống thành 3 dịch vụ chính + 1 dịch vụ AI tập luyện tùy chọn:
+Docker Compose khởi động 4 dịch vụ mặc định. AI tập luyện là dịch vụ tùy chọn.
 
 | Dịch vụ | Vai trò | Cổng trên máy host |
 | --- | --- | --- |
 | `db` | MySQL 8.0 (`utf8mb4`), tự động chạy `01_schema.sql` → `04_exercise_outcome.sql` (23 bảng + dữ liệu mẫu) | `3307` (tránh trùng MySQL 3306 có sẵn) |
 | `backend` | FastAPI + Tier 1–2 Intelligence Engine (tự huấn luyện lại artifact `scikit-learn` ngay trong container Linux) | `8000` |
+| `nutrition-ai` | Đề xuất thực đơn V7, nạp model và 370 bữa từ `backend/nutrition_service/model_bundle.zip` | Chỉ mở cổng 8002 trong mạng Docker |
 | `frontend` | React + Vite build tĩnh phục vụ bởi Nginx, reverse proxy `/api/` sang `backend:8000` | `8080` |
 | `workout-ai` *(tùy chọn)* | Dịch vụ LightGBM Workout AI V3 (`--profile workout-ai`) | `8001` |
 
-## 1. Khởi chạy nhanh (mặc định: db + backend + frontend)
+## 1. Khởi chạy nhanh
 
-Yêu cầu đã mở **Docker Desktop**. Từ thư mục gốc dự án (`d:\Hệ thống thông minh`):
+Mở **Docker Desktop**, vào thư mục `MamkhoeSystem` chứa `docker-compose.yml` và chạy lệnh sau.
 
 ```powershell
-docker compose up -d --build
+docker compose up -d --build --wait
 ```
 
-> Không bắt buộc phải tạo `.env` trước — `docker-compose.yml` đã có sẵn giá trị mặc định. Nếu muốn tùy biến cổng/mật khẩu/AI URL, chạy `Copy-Item .env.example .env` rồi chỉnh sửa.
+Compose đã có giá trị mặc định. Nếu đã có `.env` ở thư mục gốc, hãy để trống `NUTRITION_AI_URL` hoặc đặt thành `http://nutrition-ai:8002/recommend`. Địa chỉ `127.0.0.1` bên trong backend chỉ trỏ về chính container đó. Thời gian chờ AI mặc định là 90 giây.
+
+Không cần tải model hay cài Python trên máy. Backend đợi dịch vụ dinh dưỡng nạp model thành công. Để kiểm tra từ bên trong backend, chạy lệnh sau.
+
+```powershell
+docker compose exec backend python -c "import httpx; print(httpx.get('http://nutrition-ai:8002/health').json())"
+```
+
+Kết quả có `catalog_size` bằng 370. Đăng nhập, hoàn thành hồ sơ rồi vào **Đề xuất → Dinh dưỡng** để tạo thực đơn. Lịch sử phản hồi nằm trong volume `nutrition_history`. Compose không tự nhập lịch sử SQLite từ máy chạy Python trước đây.
 
 Sau khi các container ở trạng thái `healthy`:
 - **Giao diện web**: http://localhost:8080
@@ -61,9 +70,9 @@ docker compose logs -f
 # Xem log riêng 1 dịch vụ (vd: backend hoặc db)
 docker compose logs -f backend
 
-# Dừng hệ thống (giữ lại dữ liệu MySQL)
+# Dừng hệ thống, giữ MySQL và lịch sử phản hồi
 docker compose down
 
-# Dừng và xóa sạch volume MySQL (chạy lại các file SQL khởi tạo từ đầu)
+# Cảnh báo! Lệnh sau xóa cả MySQL và lịch sử phản hồi dinh dưỡng
 docker compose down -v
 ```
