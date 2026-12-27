@@ -5,9 +5,7 @@ import {
   Check,
   CheckCircle2,
   Loader2,
-  RefreshCw,
   Sparkles,
-  X,
 } from 'lucide-react';
 import {
   appendRequest,
@@ -18,12 +16,9 @@ import {
   readCurrentUser,
   readProfile,
 } from '../../data/appStore';
-import { requestMealSwap, requestSmartNutrition } from '../../data/intelligenceApi';
-import { swapSingleMealInPlan } from '../../data/nutritionEngine';
+import { requestSmartNutrition } from '../../data/intelligenceApi';
 import type {
-  MealSubstituteOption,
   NutritionGoalType,
-  NutritionPlanData,
   PlanRecord,
   PlannedMeal,
   UserProfile,
@@ -37,40 +32,6 @@ const ACTIVITY_NAME: Record<string, string> = {
   active: 'năng động',
   very_active: 'rất năng động',
 };
-
-function recomputePlanTotals(plan: NutritionPlanData, nextMeals: PlannedMeal[]): NutritionPlanData {
-  const totalKcal = Math.round(nextMeals.reduce((s, m) => s + m.kcal, 0) * 10) / 10;
-  const totalProtein = Math.round(nextMeals.reduce((s, m) => s + m.protein, 0) * 10) / 10;
-  const totalCarbs = Math.round(nextMeals.reduce((s, m) => s + m.carbs, 0) * 10) / 10;
-  const totalFat = Math.round(nextMeals.reduce((s, m) => s + m.fat, 0) * 10) / 10;
-  const totalSodiumMg = Math.round(nextMeals.reduce((s, m) => s + m.sodiumMg, 0));
-  const totalFiberVerifiedMinG =
-    Math.round(nextMeals.reduce((s, m) => s + m.fiberVerifiedMinG, 0) * 10) / 10;
-  const allFiberKnown = nextMeals.every((m) => m.fiberTotalKnown);
-  const warnings: string[] = [];
-  if (!allFiberKnown) {
-    warnings.push(
-      `Một số thành phần chưa có đầy đủ thông tin tổng chất xơ. Mức chất xơ tối thiểu đã xác minh là ${totalFiberVerifiedMinG} g (mục tiêu ≥ ${plan.targets.fiberVerifiedMinG} g).`
-    );
-  }
-  if (totalKcal < plan.targets.kcalMin || totalKcal > plan.targets.kcalMax) {
-    warnings.push(
-      `Tổng năng lượng (${totalKcal} kcal) lệch nhẹ ngoài khoảng mục tiêu (${plan.targets.kcalMin}–${plan.targets.kcalMax} kcal). Bạn có thể thử đổi sang món khác để sát hơn.`
-    );
-  }
-  return {
-    ...plan,
-    meals: nextMeals,
-    totalKcal,
-    totalProtein,
-    totalCarbs,
-    totalFat,
-    totalSodiumMg,
-    totalFiberVerifiedMinG,
-    allFiberKnown,
-    warnings,
-  };
-}
 
 export function NutritionRecommend() {
   const navigate = useNavigate();
@@ -86,11 +47,6 @@ export function NutritionRecommend() {
   const [errorState, setErrorState] = useState<{ status: string; message: string } | null>(null);
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  // Swap modal state
-  const [swapTargetMeal, setSwapTargetMeal] = useState<PlannedMeal | null>(null);
-  const [swapLoading, setSwapLoading] = useState(false);
-  const [swapOptions, setSwapOptions] = useState<MealSubstituteOption[]>([]);
 
   useEffect(() => {
     const sync = () => setProfile(readProfile());
@@ -152,49 +108,6 @@ export function NutritionRecommend() {
       nutritionPlan: result.plan,
     });
     setPreviewPlan(created);
-  };
-
-  const handleOpenSwapModal = async (meal: PlannedMeal) => {
-    if (!previewPlan?.nutritionPlan) return;
-    setSwapTargetMeal(meal);
-    setSwapOptions([]);
-    setSwapLoading(true);
-    const options = await requestMealSwap(previewPlan.nutritionPlan, meal.mealKey);
-    setSwapLoading(false);
-    setSwapOptions(options);
-  };
-
-  const handlePickSubstitute = (opt: MealSubstituteOption) => {
-    if (!previewPlan?.nutritionPlan || !swapTargetMeal) return;
-    const nextMeals = previewPlan.nutritionPlan.meals.map((m) =>
-      m.mealKey === swapTargetMeal.mealKey ? { ...opt.meal, mealKey: m.mealKey } : m
-    );
-    const updatedNutrition = recomputePlanTotals(previewPlan.nutritionPlan, nextMeals);
-    const created = createPreviewPlan({
-      requestId: previewPlan.requestId,
-      domain: 'nutrition',
-      periodLabel: previewPlan.periodLabel,
-      processorVersion: previewPlan.processorVersion,
-      modelVersion: previewPlan.modelVersion,
-      nutritionPlan: updatedNutrition,
-    });
-    setPreviewPlan(created);
-    setSwapTargetMeal(null);
-  };
-
-  const handleQuickFallbackSwap = () => {
-    if (!previewPlan?.nutritionPlan || !swapTargetMeal) return;
-    const updatedNutrition = swapSingleMealInPlan(previewPlan.nutritionPlan, swapTargetMeal.mealKey);
-    const created = createPreviewPlan({
-      requestId: previewPlan.requestId,
-      domain: 'nutrition',
-      periodLabel: previewPlan.periodLabel,
-      processorVersion: previewPlan.processorVersion,
-      modelVersion: previewPlan.modelVersion,
-      nutritionPlan: updatedNutrition,
-    });
-    setPreviewPlan(created);
-    setSwapTargetMeal(null);
   };
 
   const handleApply = () => {
@@ -421,105 +334,10 @@ export function NutritionRecommend() {
                 statusTag="Xem trước"
                 statusTone="preview"
                 onSelect={() => setSelectedMeal(meal)}
-                footerAction={
-                  <button
-                    type="button"
-                    className="meal-swap-btn"
-                    onClick={() => handleOpenSwapModal(meal)}
-                  >
-                    <RefreshCw size={13} /> Đổi món tương đương
-                  </button>
-                }
               />
             ))}
           </div>
         </section>
-      )}
-
-      {swapTargetMeal && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="swap-meal-title"
-          onClick={() => setSwapTargetMeal(null)}
-        >
-          <div className="modal-card swap-modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Đóng bảng chọn món"
-              onClick={() => setSwapTargetMeal(null)}
-            >
-              <X size={18} />
-            </button>
-
-            <div className="swap-modal-head">
-              <span className="food-tag">{swapTargetMeal.role}</span>
-              <h2 id="swap-meal-title">Đổi món tương đương</h2>
-              <p>
-                Đang thay thế: <b>{swapTargetMeal.name}</b> ({Math.round(swapTargetMeal.kcal)} kcal,{' '}
-                {swapTargetMeal.protein} g đạm)
-              </p>
-            </div>
-
-            {swapLoading ? (
-              <div className="swap-loading">
-                <Loader2 size={20} className="spin" /> Đang tìm món có dinh dưỡng gần nhất...
-              </div>
-            ) : swapOptions.length > 0 ? (
-              <div className="swap-options-list">
-                {swapOptions.map((opt) => (
-                  <article key={opt.meal.name} className="swap-option-card">
-                    <img src={opt.meal.image} alt={opt.meal.name} className="swap-opt-img" />
-                    <div className="swap-opt-body">
-                      <div className="swap-opt-top">
-                        <b>{opt.meal.name}</b>
-                        <span
-                          className={`swap-fit-pill ${
-                            opt.passesConstraints ? 'pass' : 'near'
-                          }`}
-                        >
-                          {opt.passesConstraints ? 'Giữ trọn mục tiêu ngày' : `Tương đồng ${opt.similarityPct}%`}
-                        </span>
-                      </div>
-                      <div className="swap-opt-macros">
-                        <span>
-                          {Math.round(opt.meal.kcal)} kcal ({opt.deltaKcal >= 0 ? '+' : ''}
-                          {Math.round(opt.deltaKcal)})
-                        </span>
-                        <span>
-                          Đạm {opt.meal.protein} g ({opt.deltaProtein >= 0 ? '+' : ''}
-                          {opt.deltaProtein})
-                        </span>
-                        <span>Xơ ≥ {opt.meal.fiberVerifiedMinG} g</span>
-                      </div>
-                      <p className="swap-opt-reason">{opt.fitReason}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-pill btn-forest btn-sm"
-                      onClick={() => handlePickSubstitute(opt)}
-                    >
-                      Chọn món này
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="swap-empty">
-                <p>Hiện chưa kết nối được danh sách gợi ý mở rộng. Bạn vẫn có thể đổi nhanh sang món khác trong kho mặc định.</p>
-                <button
-                  type="button"
-                  className="btn-pill btn-forest btn-sm"
-                  onClick={handleQuickFallbackSwap}
-                >
-                  Đổi sang món khác
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       )}
 
       {confirmOpen && (

@@ -38,21 +38,6 @@ class SmartWorkoutRequest(BaseModel):
     feedback_history: list[dict[str, Any]] = Field(default_factory=list)
 
 
-class MealSwapRequest(BaseModel):
-    current_meals: list[dict[str, Any]]
-    target_meal_key: str
-    targets: dict[str, Any] = Field(default_factory=dict)
-    food_logs: list[dict[str, Any]] = Field(default_factory=list)
-    top_k: int = Field(default=3, ge=1, le=5)
-
-
-class ExerciseSwapRequest(BaseModel):
-    exercise_name: str
-    equipment: Literal["Full Gym", "Garage Gym", "At Home", "Dumbbell Only"] = "Full Gym"
-    existing_names: list[str] = Field(default_factory=list)
-    top_k: int = Field(default=3, ge=1, le=5)
-
-
 class InsightsRequest(BaseModel):
     age: int = Field(default=26, ge=10, le=100)
     sex_for_equation: Literal["female", "male"] = "female"

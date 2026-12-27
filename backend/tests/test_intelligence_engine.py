@@ -4,10 +4,6 @@ from fastapi.testclient import TestClient
 from app.intelligence.closed_loop import analyze_closed_loop_context
 from app.intelligence.clustering import predict_user_persona
 from app.intelligence.feedback_nlp import ARTIFACT_PATH, classify_feedback, model_metadata
-from app.intelligence.knn_substitution import (
-    suggest_exercise_substitutes,
-    suggest_meal_substitutes,
-)
 from app.intelligence.warnings_and_dss import generate_early_warnings, simulate_what_if
 from app.main import app
 
@@ -70,43 +66,6 @@ def test_closed_loop_adaptation_clamped_and_flags():
     assert ctx["workout_adherence"] == 0.67
 
 
-def test_knn_meal_and_exercise_substitution():
-    rec = client.post(
-        "/api/intelligence/recommend-nutrition",
-        json={
-            "age": 26,
-            "sex_for_equation": "female",
-            "height_cm": 162,
-            "weight_kg": 58,
-            "activity_level": "low_active",
-            "goal_type": "lose",
-            "snack_count": 1,
-        },
-    )
-    assert rec.status_code == 200
-    body = rec.json()
-    meals = body["payload"]["meals"]
-    targets = body["target_snapshot"]
-
-    swaps = suggest_meal_substitutes(
-        current_meals=meals,
-        target_meal_key=meals[1]["meal_key"],
-        targets=targets,
-        top_k=3,
-    )
-    assert len(swaps) == 3
-    assert all(s["meal"]["meal_name"] != meals[1]["meal_name"] for s in swaps)
-
-    ex_swaps = suggest_exercise_substitutes(
-        exercise_name="Đẩy ngực tạ đơn ghế phẳng",
-        equipment="Dumbbell Only",
-        existing_names=["Đẩy ngực tạ đơn ghế phẳng"],
-        top_k=3,
-    )
-    assert len(ex_swaps) >= 2
-    assert all(e["name"] != "Đẩy ngực tạ đơn ghế phẳng" for e in ex_swaps)
-
-
 def test_early_warnings_and_what_if_ridge_dss():
     today = datetime.now()
     food_logs = [
@@ -157,7 +116,7 @@ def test_intelligence_stateless_http_endpoints():
 
     status_res = client.get("/api/intelligence/status")
     assert status_res.status_code == 200
-    assert len(status_res.json()["modules"]) == 5
+    assert len(status_res.json()["modules"]) == 4
 
     workout = client.post(
         "/api/intelligence/recommend-workout",
@@ -172,18 +131,6 @@ def test_intelligence_stateless_http_endpoints():
     assert workout.status_code == 200
     assert workout.json()["execution_status"] == "passed"
     assert workout.json()["validation_snapshot"]["explanation"]["match_score"] >= 76
-
-    ex_res = client.post(
-        "/api/intelligence/swap-exercise",
-        json={
-            "exercise_name": "Kéo xô máy Lat Pulldown",
-            "equipment": "Full Gym",
-            "existing_names": ["Kéo xô máy Lat Pulldown"],
-            "top_k": 3,
-        },
-    )
-    assert ex_res.status_code == 200
-    assert len(ex_res.json()["options"]) == 3
 
     insights = client.post(
         "/api/intelligence/insights",

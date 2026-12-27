@@ -123,33 +123,6 @@ export type AdaptiveSummary = {
   adaptationFlags: string[];
 };
 
-export type MealSubstituteOption = {
-  meal: PlannedMeal;
-  similarityPct: number;
-  deltaKcal: number;
-  deltaProtein: number;
-  newDayKcal: number;
-  newDayProtein: number;
-  newDaySodiumMg: number;
-  newDayFiberMinG: number;
-  passesConstraints: boolean;
-  fitReason: string;
-};
-
-export type ExerciseSubstituteOption = {
-  sourceExerciseRef: string;
-  name: string;
-  muscle: string;
-  sets: number;
-  repsText: string;
-  prescriptionType: 'reps' | 'duration';
-  restSeconds: number;
-  intensityNote: string;
-  estimatedMinutes: number;
-  similarityPct: number;
-  fitReason: string;
-};
-
 export type WhatIfPoint = {
   week: number;
   label: string;
