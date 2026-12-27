@@ -10,10 +10,8 @@ import { rankWorkoutPrograms } from './programs';
 import type {
   AdaptiveSummary,
   EquipmentGroup,
-  ExerciseSubstituteOption,
   ExperienceLevel,
   FeedbackInsight,
-  MealSubstituteOption,
   NutritionGoalType,
   NutritionPlanData,
   NutritionTargetRange,
@@ -177,53 +175,6 @@ function mapWorkoutCandidate(raw: Record<string, any>): WorkoutProgramCandidate 
     equipmentPurityPct: Number(raw.equipment_purity_pct ?? 100),
     rankScore: Number(raw.rank_score ?? 0.9),
     sessions,
-  };
-}
-
-function mealToApiDict(m: PlannedMeal): Record<string, any> {
-  return {
-    meal_key: m.mealKey,
-    meal_role: m.role,
-    meal_name: m.name,
-    image: m.image,
-    total_grams: m.totalGrams,
-    kcal: m.kcal,
-    protein: m.protein,
-    carbs: m.carbs,
-    fat: m.fat,
-    sodium_mg: m.sodiumMg,
-    fiber_verified_min_g: m.fiberVerifiedMinG,
-    fiber_total_known: m.fiberTotalKnown,
-    items: m.items.map((it) => ({
-      item_order: it.itemOrder,
-      source_food_ref: it.sourceFoodRef,
-      food_name: it.name,
-      quantity_g: it.grams,
-      energy_kcal: it.kcal,
-      protein_g: it.protein,
-      carbohydrate_g: it.carbs,
-      fat_g: it.fat,
-      sodium_mg: it.sodiumMg,
-      fiber_verified_min_g: it.fiberVerifiedMinG,
-      fiber_total_g: it.fiberTotalKnown ? it.fiberVerifiedMinG : null,
-      fruit_veg_verified_min_g: it.fruitVegVerifiedMinG,
-    })),
-  };
-}
-
-function targetsToApiDict(t: NutritionTargetRange): Record<string, any> {
-  return {
-    kcal_min: t.kcalMin,
-    kcal_max: t.kcalMax,
-    protein_min: t.proteinMin,
-    protein_max: t.proteinMax,
-    carbs_min: t.carbsMin,
-    carbs_max: t.carbsMax,
-    fat_min: t.fatMin,
-    fat_max: t.fatMax,
-    sodium_max_mg: t.sodiumMaxMg,
-    fiber_verified_min_g: t.fiberVerifiedMinG,
-    fruit_veg_min_g: t.fruitVegMinG,
   };
 }
 
@@ -412,77 +363,6 @@ export async function requestSmartWorkout(params: {
       modelVersion: 'adaptive-local',
       source: 'local',
     };
-  }
-}
-
-export async function requestMealSwap(
-  plan: NutritionPlanData,
-  targetMealKey: string
-): Promise<MealSubstituteOption[]> {
-  try {
-    const res = await fetch('/api/intelligence/swap-meal', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        current_meals: plan.meals.map(mealToApiDict),
-        target_meal_key: targetMealKey,
-        targets: targetsToApiDict(plan.targets),
-        food_logs: readFoodLogs(),
-        top_k: 3,
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return (Array.isArray(data.options) ? data.options : []).map((opt: Record<string, any>) => ({
-      meal: mapMeal(opt.meal, targetMealKey),
-      similarityPct: Number(opt.similarity_pct ?? 85),
-      deltaKcal: Number(opt.delta_kcal ?? 0),
-      deltaProtein: Number(opt.delta_protein ?? 0),
-      newDayKcal: Number(opt.new_day_kcal ?? plan.totalKcal),
-      newDayProtein: Number(opt.new_day_protein ?? plan.totalProtein),
-      newDaySodiumMg: Number(opt.new_day_sodium_mg ?? plan.totalSodiumMg),
-      newDayFiberMinG: Number(opt.new_day_fiber_min_g ?? plan.totalFiberVerifiedMinG),
-      passesConstraints: Boolean(opt.passes_constraints),
-      fitReason: String(opt.fit_reason || ''),
-    }));
-  } catch {
-    return [];
-  }
-}
-
-export async function requestExerciseSwap(params: {
-  exerciseName: string;
-  equipment: EquipmentGroup;
-  existingNames: string[];
-}): Promise<ExerciseSubstituteOption[]> {
-  try {
-    const res = await fetch('/api/intelligence/swap-exercise', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        exercise_name: params.exerciseName,
-        equipment: params.equipment,
-        existing_names: params.existingNames,
-        top_k: 3,
-      }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return (Array.isArray(data.options) ? data.options : []).map((opt: Record<string, any>) => ({
-      sourceExerciseRef: String(opt.source_exercise_ref || ''),
-      name: String(opt.name || ''),
-      muscle: String(opt.muscle || ''),
-      sets: Number(opt.sets ?? 3),
-      repsText: String(opt.reps_text || '10–12 lần'),
-      prescriptionType: (opt.prescription_type || 'reps') as 'reps' | 'duration',
-      restSeconds: Number(opt.rest_seconds ?? 75),
-      intensityNote: String(opt.intensity_note || 'Mức vừa sức'),
-      estimatedMinutes: Number(opt.estimated_minutes ?? 7),
-      similarityPct: Number(opt.similarity_pct ?? 86),
-      fitReason: String(opt.fit_reason || ''),
-    }));
-  } catch {
-    return [];
   }
 }
 

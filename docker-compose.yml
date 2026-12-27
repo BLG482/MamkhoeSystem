@@ -1,0 +1,80 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-mamkhoe_root_pw}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mam_khoe}
+      MYSQL_USER: ${MYSQL_USER:-mamkhoe}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mamkhoe_pw}
+    ports:
+      - "${MYSQL_PUBLISH_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./backend/sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./backend/sql/03_health_ai.sql:/docker-entrypoint-initdb.d/03_health_ai.sql:ro
+      - ./backend/sql/04_exercise_outcome.sql:/docker-entrypoint-initdb.d/04_exercise_outcome.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:-mamkhoe}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mamkhoe_pw}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mam_khoe}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-15}
+      WORKOUT_RETRAIN_TIMEOUT_SECONDS: ${WORKOUT_RETRAIN_TIMEOUT_SECONDS:-120}
+      WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
+      NUTRITION_AI_URL: ${NUTRITION_AI_URL:-}
+      WORKOUT_AI_URL: ${WORKOUT_AI_URL:-}
+      WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+  workout-ai:
+    profiles: ["workout-ai"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.workout
+    restart: unless-stopped
+    environment:
+      WORKOUT_AI_ROOT: /workout-ai
+      WORKOUT_MODEL_DIR: ${WORKOUT_MODEL_DIR:-models/v3_feedback}
+      WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
+    volumes:
+      - ${WORKOUT_AI_HOST_DIR:-./workout-ai}:/workout-ai
+    ports:
+      - "8001:8001"
+
+volumes:
+  mysql_data:

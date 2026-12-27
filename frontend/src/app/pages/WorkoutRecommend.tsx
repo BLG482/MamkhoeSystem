@@ -8,9 +8,7 @@ import {
   Dumbbell,
   Layers,
   Loader2,
-  RefreshCw,
   Sparkles,
-  X,
 } from 'lucide-react';
 import {
   api,
@@ -30,13 +28,11 @@ import {
   getAppliedPlan,
   readCurrentUser,
 } from '../../data/appStore';
-import { requestExerciseSwap, requestSmartWorkout } from '../../data/intelligenceApi';
+import { requestSmartWorkout } from '../../data/intelligenceApi';
 import type {
   EquipmentGroup,
-  ExerciseSubstituteOption,
   ExperienceLevel,
   PlanRecord,
-  PlannedExercise,
   WorkoutGoalType,
   WorkoutProgramCandidate,
 } from '../../types';
@@ -451,10 +447,6 @@ function GuestSmartWorkoutPlanner({ login }: { login: () => void }) {
   const [infeasibleMsg, setInfeasibleMsg] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const [swapExTarget, setSwapExTarget] = useState<PlannedExercise | null>(null);
-  const [swapExLoading, setSwapExLoading] = useState(false);
-  const [swapExOptions, setSwapExOptions] = useState<ExerciseSubstituteOption[]>([]);
-
   const currentApplied = getAppliedPlan('workout');
 
   const handleRank = async () => {
@@ -525,57 +517,6 @@ function GuestSmartWorkoutPlanner({ login }: { login: () => void }) {
       },
     });
     setPreviewPlan(updated);
-  };
-
-  const handleOpenExerciseSwap = async (ex: PlannedExercise) => {
-    if (!selectedProgram) return;
-    const activeSess = selectedProgram.sessions[activeSessionIdx];
-    const existingNames = activeSess ? activeSess.exercises.map((item) => item.name) : [];
-    setSwapExTarget(ex);
-    setSwapExOptions([]);
-    setSwapExLoading(true);
-    const options = await requestExerciseSwap({
-      exerciseName: ex.name,
-      equipment: selectedProgram.equipment,
-      existingNames,
-    });
-    setSwapExLoading(false);
-    setSwapExOptions(options);
-  };
-
-  const handlePickExercise = (opt: ExerciseSubstituteOption) => {
-    if (!previewPlan?.workoutPlan || !selectedProgram || !swapExTarget) return;
-    const nextSessions = selectedProgram.sessions.map((s, sIdx) => {
-      if (sIdx !== activeSessionIdx) return s;
-      return {
-        ...s,
-        exercises: s.exercises.map((ex) =>
-          ex.exerciseKey === swapExTarget.exerciseKey
-            ? {
-                ...ex,
-                name: opt.name,
-                sets: opt.sets,
-                repsText: opt.repsText,
-                prescriptionType: opt.prescriptionType,
-                restSeconds: opt.restSeconds,
-                intensityNote: opt.intensityNote,
-              }
-            : ex
-        ),
-      };
-    });
-    const nextProgram: WorkoutProgramCandidate = { ...selectedProgram, sessions: nextSessions };
-    setSelectedProgram(nextProgram);
-    const updated = createPreviewPlan({
-      requestId: previewPlan.requestId,
-      domain: 'workout',
-      periodLabel: previewPlan.periodLabel,
-      processorVersion: previewPlan.processorVersion,
-      modelVersion: previewPlan.modelVersion,
-      workoutPlan: { ...previewPlan.workoutPlan, selectedProgram: nextProgram },
-    });
-    setPreviewPlan(updated);
-    setSwapExTarget(null);
   };
 
   const handleApply = () => {
@@ -833,13 +774,6 @@ function GuestSmartWorkoutPlanner({ login }: { login: () => void }) {
                     </div>
                     <div className="workout-row-actions">
                       <span className="rest-time">Nghỉ {ex.restSeconds}s</span>
-                      <button
-                        type="button"
-                        className="ex-swap-btn"
-                        onClick={() => handleOpenExerciseSwap(ex)}
-                      >
-                        <RefreshCw size={12} /> Đổi bài tương đương
-                      </button>
                     </div>
                   </div>
                 ))}
@@ -847,74 +781,6 @@ function GuestSmartWorkoutPlanner({ login }: { login: () => void }) {
             </article>
           )}
         </section>
-      )}
-
-      {swapExTarget && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="swap-ex-title"
-          onClick={() => setSwapExTarget(null)}
-        >
-          <div className="modal-card swap-modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Đóng bảng chọn bài tập"
-              onClick={() => setSwapExTarget(null)}
-            >
-              <X size={18} />
-            </button>
-
-            <div className="swap-modal-head">
-              <span className="food-tag">{selectedProgram?.equipment}</span>
-              <h2 id="swap-ex-title">Đổi bài tập tương đương</h2>
-              <p>
-                Đang thay thế: <b>{swapExTarget.name}</b> ({swapExTarget.sets} hiệp ×{' '}
-                {swapExTarget.repsText})
-              </p>
-            </div>
-
-            {swapExLoading ? (
-              <div className="swap-loading">
-                <Loader2 size={20} className="spin" /> Đang tìm bài tập cùng nhóm cơ và dụng cụ...
-              </div>
-            ) : swapExOptions.length > 0 ? (
-              <div className="swap-options-list">
-                {swapExOptions.map((opt) => (
-                  <article key={opt.sourceExerciseRef} className="swap-option-card ex-opt">
-                    <div className="swap-opt-body">
-                      <div className="swap-opt-top">
-                        <b>{opt.name}</b>
-                        <span className="swap-fit-pill pass">Phù hợp {opt.similarityPct}%</span>
-                      </div>
-                      <div className="swap-opt-macros">
-                        <span>Nhóm cơ: {opt.muscle}</span>
-                        <span>
-                          {opt.sets} hiệp × {opt.repsText}
-                        </span>
-                        <span>Nghỉ {opt.restSeconds}s</span>
-                      </div>
-                      <p className="swap-opt-reason">{opt.fitReason}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-pill btn-forest btn-sm"
-                      onClick={() => handlePickExercise(opt)}
-                    >
-                      Chọn bài này
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="swap-empty">
-                <p>Chưa tìm thấy bài tập thay thế khác phù hợp với dụng cụ hiện tại.</p>
-              </div>
-            )}
-          </div>
-        </div>
       )}
 
       {confirmOpen && (
