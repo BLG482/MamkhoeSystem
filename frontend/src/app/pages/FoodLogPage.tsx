@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useOutletContext } from 'react-router';
-import { AlertTriangle, Check, Plus, SkipForward, Trash2, Utensils } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Plus,
+  Search,
+  SkipForward,
+  Sparkles,
+  Trash2,
+  Utensils,
+} from 'lucide-react';
 import {
   createFoodLog,
   deleteRemoteFoodLog,
@@ -9,6 +18,13 @@ import {
   type RemoteFoodLog,
   type RemoteFoodSummary,
 } from '../../api/health';
+import {
+  QUICK_VN_FOOD_CODES,
+  scaleVnFood,
+  searchVnFoods,
+  VN_FOODS,
+  type VnFoodItem,
+} from '../../data/vnFoods';
 import { useNutrition } from '../useNutrition';
 import type { PlannedMeal } from '../../types';
 
@@ -24,6 +40,19 @@ const EMPTY_SUMMARY: RemoteFoodSummary = {
 };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+const pct = (val: number, max: number) =>
+  max > 0 ? Math.min(100, Math.max(0, Math.round((val / max) * 100))) : 0;
+
+function getMealSortOrder(log: RemoteFoodLog): number {
+  const note = (log.note || '').trim().toLocaleLowerCase('vi');
+  if (note.startsWith('bữa sáng:')) return 1;
+  if (note.startsWith('bữa phụ sáng:')) return 2;
+  if (note.startsWith('bữa trưa:')) return 3;
+  if (note.startsWith('bữa phụ chiều:')) return 4;
+  if (note.startsWith('bữa tối:')) return 5;
+  if (note.startsWith('bữa phụ tối:')) return 6;
+  return 7;
+}
 
 function FoodLogContent() {
   const { current: remoteNutrition, error: nutritionError } = useNutrition();
@@ -35,7 +64,9 @@ function FoodLogContent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // Off-plan custom meal form (nullable nutrition fields)
+  // Quick Vietnamese food search & off-plan custom meal form
+  const [foodQuery, setFoodQuery] = useState('');
+  const [selectedCatalogFood, setSelectedCatalogFood] = useState<VnFoodItem | null>(null);
   const [customName, setCustomName] = useState('');
   const [customGrams, setCustomGrams] = useState('250');
   const [customKcal, setCustomKcal] = useState('');
@@ -62,18 +93,99 @@ function FoodLogContent() {
     void loadDayLogs(date);
   }, [date, loadDayLogs]);
 
+  const searchMatches = useMemo(() => searchVnFoods(foodQuery, 8), [foodQuery]);
+  const quickFoods = useMemo(
+    () =>
+      QUICK_VN_FOOD_CODES.map((code) => VN_FOODS.find((f) => f.code === code)).filter(
+        Boolean
+      ) as VnFoodItem[],
+    []
+  );
+  const suggestionSnacks = useMemo(
+    () =>
+      ['sua-chua-hy-lap', 'trung-ga-luoc', 'uc-ga-ap-chao']
+        .map((code) => VN_FOODS.find((f) => f.code === code))
+        .filter(Boolean) as VnFoodItem[],
+    []
+  );
+
+  const applyCatalogFood = (food: VnFoodItem) => {
+    const scaled = scaleVnFood(food, food.defaultGrams);
+    setSelectedCatalogFood(food);
+    setFoodQuery('');
+    setCustomName(food.name);
+    setCustomGrams(String(food.defaultGrams));
+    setCustomKcal(String(scaled.kcal));
+    setCustomProtein(String(scaled.protein));
+    setCustomCarbs(String(scaled.carbs));
+    setCustomFat(String(scaled.fat));
+    setFormNotice(`Đã điền nhanh "${food.name}" (${food.unitHint}). Bạn có thể chỉnh gram để tự tính lại.`);
+  };
+
+  const handleGramsChange = (rawVal: string) => {
+    setCustomGrams(rawVal);
+    if (selectedCatalogFood && rawVal.trim() !== '') {
+      const g = Number(rawVal);
+      if (Number.isFinite(g) && g > 0) {
+        const scaled = scaleVnFood(selectedCatalogFood, g);
+        setCustomKcal(String(scaled.kcal));
+        setCustomProtein(String(scaled.protein));
+        setCustomCarbs(String(scaled.carbs));
+        setCustomFat(String(scaled.fat));
+      }
+    }
+  };
+
+  const currentPlanMealKeys = useMemo(
+    () => new Set((remoteNutrition?.meals || []).map((m) => m.mealKey.slice(0, 36))),
+    [remoteNutrition]
+  );
+
+  const stalePlanLogs = useMemo(
+    () =>
+      currentPlanMealKeys.size === 0
+        ? []
+        : logs.filter(
+            (l) => Boolean(l.planned_meal_key) && !currentPlanMealKeys.has(l.planned_meal_key!)
+          ),
+    [logs, currentPlanMealKeys]
+  );
+
+  const sortedLogs = useMemo(
+    () =>
+      [...logs].sort((a, b) => {
+        const ordDiff = getMealSortOrder(a) - getMealSortOrder(b);
+        if (ordDiff !== 0) return ordDiff;
+        return a.food_log_id - b.food_log_id;
+      }),
+    [logs]
+  );
+
   const handleLogPlannedMeal = async (meal: PlannedMeal, result: 'logged' | 'skipped') => {
     if (busy) return;
     const rawGrams = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
     const targetGrams = Math.max(1, Math.min(5000, Math.round(rawGrams || meal.totalGrams || 100)));
     const ratio = meal.totalGrams > 0 ? targetGrams / meal.totalGrams : 1;
+    const mealKey = meal.mealKey.slice(0, 36);
+    const rolePrefix = `${meal.role.trim().toLocaleLowerCase('vi')}:`;
 
     setBusy(true);
     setError('');
     setFormNotice('');
     try {
+      // Remove superseded logs for the same meal slot from an earlier plan on the same date
+      const superseded = logs.filter(
+        (l) =>
+          l.planned_meal_key &&
+          l.planned_meal_key !== mealKey &&
+          (l.note || '').trim().toLocaleLowerCase('vi').startsWith(rolePrefix)
+      );
+      for (const old of superseded) {
+        await deleteRemoteFoodLog(old.food_log_id);
+      }
+
       const res = await createFoodLog({
-        planned_meal_key: meal.mealKey.slice(0, 36),
+        planned_meal_key: mealKey,
         eaten_date: date,
         result,
         note: `${meal.role}: ${meal.name}`,
@@ -119,7 +231,10 @@ function FoodLogContent() {
       return;
     }
 
+    const grams = Number(customGrams);
     const toNullable = (val: string) => (val.trim() === '' ? null : Number(val));
+    const catalogScaled = selectedCatalogFood ? scaleVnFood(selectedCatalogFood, grams) : null;
+
     setBusy(true);
     setError('');
     setFormNotice('');
@@ -127,31 +242,34 @@ function FoodLogContent() {
       const res = await createFoodLog({
         eaten_date: date,
         result: 'logged',
-        note: 'Bữa ngoài kế hoạch',
+        note: selectedCatalogFood ? 'Món nhanh (tham khảo)' : 'Bữa ngoài kế hoạch',
         items: [
           {
+            source_food_ref: selectedCatalogFood ? `vn:${selectedCatalogFood.code}` : null,
             food_name: customName.trim(),
             quantity: 1,
             unit_label: 'g',
-            quantity_g: Number(customGrams),
+            quantity_g: grams,
             energy_kcal: toNullable(customKcal),
             protein_g: toNullable(customProtein),
             carbohydrate_g: toNullable(customCarbs),
             fat_g: toNullable(customFat),
-            fiber_total_g: null,
-            fiber_verified_min_g: null,
-            nutrition_source: 'user_custom',
+            sodium_mg: catalogScaled ? catalogScaled.sodiumMg : null,
+            fiber_total_g: catalogScaled ? catalogScaled.fiber : null,
+            fiber_verified_min_g: catalogScaled ? catalogScaled.fiber : null,
+            nutrition_source: selectedCatalogFood ? 'catalog' : 'user_custom',
           },
         ],
       });
       setLogs(res.logs);
       setSummary(res.summary);
+      setSelectedCatalogFood(null);
       setCustomName('');
       setCustomKcal('');
       setCustomProtein('');
       setCustomCarbs('');
       setCustomFat('');
-      setFormNotice('Đã lưu món ngoài kế hoạch vào tài khoản.');
+      setFormNotice('Đã lưu món vào nhật ký tài khoản.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không lưu được món ngoài kế hoạch.');
     } finally {
@@ -173,13 +291,71 @@ function FoodLogContent() {
     }
   };
 
+  const handleCleanupStale = async () => {
+    if (busy || stalePlanLogs.length === 0) return;
+    setBusy(true);
+    setError('');
+    setFormNotice('');
+    try {
+      for (const old of stalePlanLogs) {
+        await deleteRemoteFoodLog(old.food_log_id);
+      }
+      await loadDayLogs(date);
+      setFormNotice(`Đã dọn ${stalePlanLogs.length} bữa từ thực đơn cũ.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không dọn được các bữa thực đơn cũ.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearDay = async () => {
+    if (busy || logs.length === 0) return;
+    if (!window.confirm(`Xóa toàn bộ ${logs.length} bản ghi ăn uống trong ngày ${date}?`)) return;
+    setBusy(true);
+    setError('');
+    setFormNotice('');
+    try {
+      for (const row of logs) {
+        await deleteRemoteFoodLog(row.food_log_id);
+      }
+      await loadDayLogs(date);
+      setFormNotice(`Đã xóa toàn bộ nhật ký ngày ${date}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không xóa được nhật ký ngày.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const targetKcal = remoteNutrition ? Math.round(remoteNutrition.totalKcal) : 0;
+  const targetProtein = remoteNutrition ? Math.round(remoteNutrition.targets.proteinMin) : 0;
+  const remKcal = targetKcal - Math.round(summary.energy_kcal);
+  const remProtein = round1(targetProtein - summary.protein_g);
+  const overKcal = remKcal < -150;
+
+  let budgetMessage = '';
+  if (remoteNutrition) {
+    if (summary.energy_kcal === 0) {
+      budgetMessage = `Hôm nay bạn chưa ghi bữa nào. Ngân sách mục tiêu khoảng ${targetKcal} kcal và tối thiểu ${targetProtein} g đạm.`;
+    } else if (overKcal) {
+      budgetMessage = `Bạn đã vượt khoảng ${Math.abs(remKcal)} kcal so với kế hoạch ngày. Hãy ưu tiên rau xanh, nước lọc và giảm món ngọt/chiên rán ở bữa còn lại.`;
+    } else if (remProtein > 12 && remKcal > 150) {
+      budgetMessage = `Còn dư khoảng ${remKcal} kcal và thiếu ${remProtein} g đạm để đạt mục tiêu. Bạn có thể chọn nhanh một món giàu đạm bên dưới.`;
+    } else if (remKcal >= -150 && remKcal <= 150) {
+      budgetMessage = 'Tuyệt vời! Bạn đã nạp khá sát mục tiêu năng lượng hôm nay.';
+    } else {
+      budgetMessage = `Còn dư khoảng ${remKcal} kcal trong ngày hôm nay${remProtein > 0 ? `, nên ưu tiên thêm khoảng ${remProtein} g đạm` : ''}.`;
+    }
+  }
+
   return (
     <div className="container page-section">
       <section className="page-head-block">
         <div>
           <h1>Nhật ký ăn uống thực tế</h1>
           <p>
-            Kế hoạch đã áp dụng không tự tính là đã ăn. Nếu bạn tự khai món và bỏ trống số liệu chưa rõ, hệ thống sẽ giữ là chưa có thông tin thay vì tự tính thành 0.
+            Kế hoạch đã áp dụng không tự tính là đã ăn. Bạn có thể tìm nhanh món Việt phổ biến để tự điền dinh dưỡng, hoặc tự khai và bỏ trống số liệu chưa rõ.
           </p>
         </div>
         <label className="date-picker-pill">
@@ -196,7 +372,7 @@ function FoodLogContent() {
       )}
 
       <section className="panel-card meal-log-summary-card">
-        <div className="meal-log-totals">
+        <div className="meal-log-totals five">
           <div>
             <span>Tổng kcal đã xác minh</span>
             <b>{summary.energy_kcal} kcal</b>
@@ -213,6 +389,10 @@ function FoodLogContent() {
             <span>Chất béo</span>
             <b>{summary.fat_g} g</b>
           </div>
+          <div>
+            <span>Chất xơ</span>
+            <b>{summary.all_fiber_known ? '' : '≥ '}{summary.fiber_verified_min_g} g</b>
+          </div>
         </div>
 
         {(summary.has_unknown_nutrition || !summary.all_fiber_known) && (
@@ -222,11 +402,80 @@ function FoodLogContent() {
               {summary.has_unknown_nutrition
                 ? 'Tổng trên là một phần vì có món tự khai chưa rõ thông tin dinh dưỡng (không tự tính thành 0). '
                 : ''}
-              {!summary.all_fiber_known ? 'Tổng chất xơ chưa đầy đủ trên toàn bộ món đã ghi.' : ''}
+              {!summary.all_fiber_known
+                ? 'Một số món bạn ghi chưa có đủ số liệu chất xơ, nên con số chất xơ phía trên là mức tối thiểu đã xác minh.'
+                : ''}
             </span>
           </div>
         )}
       </section>
+
+      {remoteNutrition && (
+        <section className={`panel-card daily-budget-card ${overKcal ? 'is-over' : ''}`}>
+          <div className="panel-head">
+            <div>
+              <h2>Ngân sách dinh dưỡng còn lại hôm nay</h2>
+              <p className="muted-line">{budgetMessage}</p>
+            </div>
+            <span className="panel-icon">
+              <Sparkles size={18} />
+            </span>
+          </div>
+
+          <div className="budget-meters">
+            <div className="budget-meter-item">
+              <div className="budget-meter-top">
+                <span>Năng lượng</span>
+                <b>
+                  {Math.round(summary.energy_kcal)} / {targetKcal} kcal ({remKcal >= 0 ? `còn ${remKcal}` : `vượt ${Math.abs(remKcal)}`} kcal)
+                </b>
+              </div>
+              <div className="budget-bar">
+                <i
+                  className={overKcal ? 'over' : ''}
+                  style={{ width: `${pct(summary.energy_kcal, targetKcal)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="budget-meter-item">
+              <div className="budget-meter-top">
+                <span>Chất đạm tối thiểu</span>
+                <b>
+                  {summary.protein_g} / {targetProtein} g ({remProtein > 0 ? `thiếu ${remProtein} g` : 'đã đạt'})
+                </b>
+              </div>
+              <div className="budget-bar">
+                <i
+                  className="protein"
+                  style={{ width: `${pct(summary.protein_g, targetProtein)}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {!overKcal && (remProtein > 12 || remKcal > 150) && (
+            <div className="budget-quick-suggestions">
+              <small>Gợi ý bù đạm nhanh:</small>
+              <div className="vn-food-chips">
+                {suggestionSnacks.map((food) => {
+                  const s = scaleVnFood(food, food.defaultGrams);
+                  return (
+                    <button
+                      key={food.code}
+                      type="button"
+                      className="vn-food-chip"
+                      onClick={() => applyCatalogFood(food)}
+                    >
+                      + {food.name} ({s.kcal} kcal · {s.protein}g đạm)
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="two-col-grid">
         <section className="panel-card">
@@ -322,13 +571,68 @@ function FoodLogContent() {
             </span>
           </div>
 
+          <div className="vn-food-lookup">
+            <div className="vn-food-search-wrap">
+              <Search size={15} />
+              <input
+                type="search"
+                value={foodQuery}
+                onChange={(e) => setFoodQuery(e.target.value)}
+                placeholder="Tìm nhanh món Việt (vd: phở bò, cơm tấm, ức gà...)"
+                aria-label="Tìm nhanh món ăn Việt Nam"
+              />
+            </div>
+
+            {searchMatches.length > 0 && (
+              <div className="vn-food-dropdown" role="listbox">
+                {searchMatches.map((food) => {
+                  const s = scaleVnFood(food, food.defaultGrams);
+                  return (
+                    <button
+                      key={food.code}
+                      type="button"
+                      className="vn-food-option"
+                      onClick={() => applyCatalogFood(food)}
+                    >
+                      <div>
+                        <b>{food.name}</b>
+                        <small>{food.unitHint}</small>
+                      </div>
+                      <span>
+                        {s.kcal} kcal · {s.protein}g đạm
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="vn-food-chips">
+              {quickFoods.map((food) => (
+                <button
+                  key={food.code}
+                  type="button"
+                  className={`vn-food-chip ${selectedCatalogFood?.code === food.code ? 'active' : ''}`}
+                  onClick={() => applyCatalogFood(food)}
+                >
+                  {food.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <form className="form-fields" onSubmit={(e) => void handleAddOffPlan(e)}>
             <label>
               Tên món ăn thực tế
               <input
                 type="text"
                 value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
+                onChange={(e) => {
+                  setCustomName(e.target.value);
+                  if (selectedCatalogFood && e.target.value !== selectedCatalogFood.name) {
+                    setSelectedCatalogFood(null);
+                  }
+                }}
                 placeholder="Ví dụ: Phở bò tái, cà phê sữa"
               />
             </label>
@@ -340,7 +644,7 @@ function FoodLogContent() {
                   min={1}
                   max={5000}
                   value={customGrams}
-                  onChange={(e) => setCustomGrams(e.target.value)}
+                  onChange={(e) => handleGramsChange(e.target.value)}
                 />
               </label>
               <label>
@@ -348,6 +652,7 @@ function FoodLogContent() {
                 <input
                   type="number"
                   min={0}
+                  step="0.1"
                   value={customKcal}
                   onChange={(e) => setCustomKcal(e.target.value)}
                   placeholder="Bỏ trống nếu chưa rõ"
@@ -389,6 +694,12 @@ function FoodLogContent() {
                 />
               </label>
             </div>
+            {selectedCatalogFood && (
+              <small className="vn-food-note">
+                Số liệu tham khảo từ danh mục món Việt (tự tính theo {customGrams} g). Chất xơ ước tính:{' '}
+                <b>{scaleVnFood(selectedCatalogFood, Number(customGrams) || 0).fiber} g</b>.
+              </small>
+            )}
 
             <div className="panel-foot-actions">
               <button type="submit" disabled={busy} className="btn-pill btn-forest btn-sm">
@@ -401,15 +712,50 @@ function FoodLogContent() {
       </div>
 
       <section className="panel-card log-history-card">
-        <h2>Nhật ký ngày {date} ({logs.length})</h2>
+        <div className="panel-head" style={{ marginBottom: 10 }}>
+          <div>
+            <h2>Nhật ký ngày {date} ({logs.length})</h2>
+            {stalePlanLogs.length > 0 && (
+              <p className="muted-line">
+                Có {stalePlanLogs.length} bữa được ghi từ thực đơn cũ trước khi bạn đổi sang thực đơn mới — dễ làm tổng kcal bị cộng trùng.
+              </p>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {stalePlanLogs.length > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                className="btn-pill btn-forest-soft btn-sm"
+                onClick={() => void handleCleanupStale()}
+              >
+                Dọn {stalePlanLogs.length} bữa thực đơn cũ
+              </button>
+            )}
+            {logs.length > 0 && (
+              <button
+                type="button"
+                disabled={busy}
+                className="btn-pill btn-outline btn-sm"
+                onClick={() => void handleClearDay()}
+              >
+                <Trash2 size={13} /> Xóa cả ngày
+              </button>
+            )}
+          </div>
+        </div>
         {loadingLogs ? (
           <p className="muted-line">Đang tải nhật ký ăn uống...</p>
-        ) : logs.length === 0 ? (
+        ) : sortedLogs.length === 0 ? (
           <p className="muted-line">Chưa có bản ghi ăn uống nào trong ngày này.</p>
         ) : (
           <div className="meal-log-list">
-            {logs.map((log) => {
+            {sortedLogs.map((log) => {
               const isOffPlan = !log.planned_meal_key;
+              const isStalePlan =
+                Boolean(log.planned_meal_key) &&
+                currentPlanMealKeys.size > 0 &&
+                !currentPlanMealKeys.has(log.planned_meal_key!);
               const label =
                 log.note || (log.planned_meal_key ? 'Bữa theo kế hoạch' : 'Bữa ngoài kế hoạch');
               return (
@@ -417,6 +763,7 @@ function FoodLogContent() {
                   <div className="meal-log-info">
                     <b>
                       {label}
+                      {isStalePlan && <span className="status-pill replaced">Thực đơn cũ</span>}
                       {isOffPlan && <span className="food-tag">Ngoài kế hoạch</span>}
                       {log.result === 'skipped' && <span className="status-pill stopped">Bỏ qua</span>}
                     </b>

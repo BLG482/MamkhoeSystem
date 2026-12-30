@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import {
   api,
-  createRemoteGoal,
   session,
   updateRemoteGoalStatus,
   type Bundle,
@@ -19,18 +18,14 @@ import {
 import { ageAt, latest, needsConfirmation, today } from '../../api/profile';
 import {
   addMeasurement,
-  finishOrStopGoal,
   readGoals,
   readProfile,
   saveProfile,
-  setActiveGoal,
 } from '../../data/appStore';
 import type {
   ActivityLevel,
-  NutritionGoalType,
   UserGoal,
   UserProfile,
-  WorkoutGoalType,
 } from '../../types';
 
 const ACTIVITY_LABELS: { value: ActivityLevel; label: string; desc: string }[] = [
@@ -38,18 +33,6 @@ const ACTIVITY_LABELS: { value: ActivityLevel; label: string; desc: string }[] =
   { value: 'low_active', label: 'Vận động nhẹ', desc: 'Sinh hoạt đi lại bình thường, tập nhẹ' },
   { value: 'active', label: 'Năng động', desc: 'Vận động hoặc tập luyện 3–5 ngày/tuần' },
   { value: 'very_active', label: 'Rất năng động', desc: 'Lao động thể lực hoặc tập cường độ cao' },
-];
-
-const NUTRITION_GOALS: { value: NutritionGoalType; label: string }[] = [
-  { value: 'maintain', label: 'Duy trì cân nặng' },
-  { value: 'lose', label: 'Giảm cân an toàn' },
-  { value: 'gain', label: 'Tăng cơ hoặc tăng cân nhẹ' },
-];
-
-const WORKOUT_GOALS: { value: WorkoutGoalType; label: string }[] = [
-  { value: 'hypertrophy', label: 'Tăng cơ' },
-  { value: 'strength', label: 'Tăng sức mạnh' },
-  { value: 'fitness', label: 'Cải thiện thể lực' },
 ];
 
 const GOAL_LABEL_MAP: Record<string, string> = {
@@ -72,9 +55,6 @@ const GOAL_LABEL_MAP: Record<string, string> = {
 function ProfileGoalsContent() {
   const [profile, setProfile] = useState<UserProfile>(() => readProfile());
   const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
-  const [nutritionGoalType, setNutritionGoalType] = useState<NutritionGoalType>('lose');
-  const [targetWeight, setTargetWeight] = useState<string>('');
-  const [workoutGoalType, setWorkoutGoalType] = useState<WorkoutGoalType>('hypertrophy');
   const [saveNotice, setSaveNotice] = useState('');
   const [logMeasurementToo, setLogMeasurementToo] = useState(true);
 
@@ -88,6 +68,10 @@ function ProfileGoalsContent() {
   const [confirmed, setConfirmed] = useState(false);
   const [loadingError, setLoadingError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savingGoal, setSavingGoal] = useState(false);
+  const [goalFeedback, setGoalFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
+    null
+  );
   const [attempt, setAttempt] = useState(0);
 
   const unusual = needsConfirmation({
@@ -163,25 +147,9 @@ function ProfileGoalsContent() {
   const activeRemoteNutritionGoal = remoteGoals.find(
     (g) => g.domain === 'nutrition' && g.status === 'active'
   );
-  const activeNutritionGoal: UserGoal | undefined = token
-    ? activeRemoteNutritionGoal
-      ? {
-          id: String(activeRemoteNutritionGoal.goal_id),
-          domain: 'nutrition',
-          goalType: activeRemoteNutritionGoal.goal_type,
-          label:
-            GOAL_LABEL_MAP[activeRemoteNutritionGoal.goal_type] ||
-            activeRemoteNutritionGoal.goal_type,
-          status: 'active',
-          startedAt: activeRemoteNutritionGoal.started_at || new Date().toISOString(),
-          targetWeightKg:
-            activeRemoteNutritionGoal.target_weight_kg != null
-              ? Number(activeRemoteNutritionGoal.target_weight_kg)
-              : null,
-        }
-      : undefined
-    : goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
-  const activeWorkoutGoal = goals.find((g) => g.domain === 'workout' && g.status === 'active');
+  const activeRemoteWorkoutGoal = remoteGoals.find(
+    (g) => g.domain === 'workout' && g.status === 'active'
+  );
   const displayedGoalsHistory: UserGoal[] = token
     ? remoteGoals.map((g) => ({
         id: String(g.goal_id),
@@ -276,73 +244,40 @@ function ProfileGoalsContent() {
     }
   };
 
-  const handleSetNutritionGoal = async () => {
-    const label =
-      NUTRITION_GOALS.find((g) => g.value === nutritionGoalType)?.label || nutritionGoalType;
-    const tw = targetWeight.trim() ? Number(targetWeight) : null;
-    if (token) {
-      setSaving(true);
-      setSaveNotice('');
-      try {
-        await createRemoteGoal({
-          domain: 'nutrition',
-          goal_type: nutritionGoalType,
-          starting_weight_kg: profile.weightKg || null,
-          target_weight_kg: tw,
-        });
-        const refreshed = await api<Bundle>('/profile');
-        setBundle(refreshed);
-        setTargetWeight('');
-        setSaveNotice('Đã lưu mục tiêu dinh dưỡng vào tài khoản.');
-      } catch (err) {
-        setSaveNotice(err instanceof Error ? err.message : 'Không lưu được mục tiêu.');
-      } finally {
-        setSaving(false);
-      }
-      return;
-    }
-    setGoals(setActiveGoal('nutrition', nutritionGoalType, label, tw));
-  };
-
-  const handleUpdateNutritionGoalStatus = async (status: 'completed' | 'stopped') => {
-    if (!activeNutritionGoal) return;
-    if (token && activeRemoteNutritionGoal) {
-      setSaving(true);
-      setSaveNotice('');
-      try {
-        await updateRemoteGoalStatus(
-          activeRemoteNutritionGoal.goal_id,
-          status,
-          activeRemoteNutritionGoal.row_version
-        );
-        const refreshed = await api<Bundle>('/profile');
-        setBundle(refreshed);
-        setSaveNotice(
+  const handleUpdateGoalStatus = async (
+    goal: Bundle['goals'][number],
+    status: 'completed' | 'stopped'
+  ) => {
+    if (savingGoal) return;
+    setSavingGoal(true);
+    setGoalFeedback(null);
+    const domainLabel = goal.domain === 'nutrition' ? 'dinh dưỡng' : 'tập luyện';
+    try {
+      await updateRemoteGoalStatus(goal.goal_id, status, goal.row_version);
+      const refreshed = await api<Bundle>('/profile');
+      setBundle(refreshed);
+      setGoalFeedback({
+        kind: 'ok',
+        text:
           status === 'completed'
-            ? 'Đã đánh dấu hoàn thành mục tiêu dinh dưỡng.'
-            : 'Đã dừng mục tiêu dinh dưỡng.'
-        );
-      } catch (err) {
-        setSaveNotice(err instanceof Error ? err.message : 'Không cập nhật được mục tiêu.');
-      } finally {
-        setSaving(false);
-      }
-      return;
+            ? `Đã đánh dấu hoàn thành mục tiêu ${domainLabel}.`
+            : `Đã dừng mục tiêu ${domainLabel}.`,
+      });
+    } catch (err) {
+      setGoalFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Không cập nhật được mục tiêu.',
+      });
+    } finally {
+      setSavingGoal(false);
     }
-    setGoals(finishOrStopGoal(activeNutritionGoal.id, status));
-  };
-
-  const handleSetWorkoutGoal = () => {
-    const label =
-      WORKOUT_GOALS.find((g) => g.value === workoutGoalType)?.label || workoutGoalType;
-    setGoals(setActiveGoal('workout', workoutGoalType, label, null));
   };
 
   return (
     <div className="container page-section">
       <section className="page-head-block">
         <div>
-          <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ thể trạng và mục tiêu'}</h1>
+          <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ thể trạng'}</h1>
           <p>
             Thông tin này dùng để ước tính nhu cầu năng lượng hằng ngày và đảm bảo gợi ý nằm trong phạm vi an toàn. Việc cập nhật hồ sơ không làm thay đổi các kế hoạch đã lưu trước đó.
           </p>
@@ -556,154 +491,148 @@ function ProfileGoalsContent() {
             <section className="panel-card">
               <div className="panel-head">
                 <div>
-                  <h2>Mục tiêu dinh dưỡng</h2>
+                  <h2>Mục tiêu đang chạy</h2>
                 </div>
                 <span className="panel-icon">
-                  <Utensils size={18} />
+                  <Target size={18} />
                 </span>
               </div>
 
-              {activeNutritionGoal ? (
-                <div className="active-goal-box">
-                  <div>
-                    <span className="status-pill active">Đang thực hiện</span>
-                    <h3>{activeNutritionGoal.label}</h3>
-                    <small>
-                      Bắt đầu: {new Date(activeNutritionGoal.startedAt).toLocaleDateString('vi-VN')}
-                      {activeNutritionGoal.targetWeightKg
-                        ? `, cân nặng đích ${activeNutritionGoal.targetWeightKg} kg`
-                        : ''}
-                    </small>
-                  </div>
-                  <div className="goal-mini-actions">
-                    <button
-                      type="button"
-                      disabled={saving}
-                      className="btn-pill btn-forest-soft btn-sm"
-                      onClick={() => void handleUpdateNutritionGoalStatus('completed')}
-                    >
-                      <CheckCircle2 size={14} /> Hoàn thành
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      className="btn-pill btn-outline btn-sm"
-                      onClick={() => void handleUpdateNutritionGoalStatus('stopped')}
-                    >
-                      Dừng
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="muted-line">Chưa có mục tiêu dinh dưỡng đang hoạt động.</p>
-              )}
-
-              <div className="goal-form-row">
-                <select
-                  aria-label="Chọn mục tiêu dinh dưỡng"
-                  value={nutritionGoalType}
-                  onChange={(e) => setNutritionGoalType(e.target.value as NutritionGoalType)}
-                >
-                  {NUTRITION_GOALS.map((g) => (
-                    <option key={g.value} value={g.value}>
-                      {g.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="Cân nặng đích (kg)"
-                  value={targetWeight}
-                  onChange={(e) => setTargetWeight(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn-pill btn-forest btn-sm"
-                  onClick={handleSetNutritionGoal}
-                >
-                  Đặt mục tiêu
-                </button>
-              </div>
-            </section>
-
-            <section className="panel-card">
-              <div className="panel-head">
-                <div>
-                  <h2>Mục tiêu tập luyện</h2>
-                </div>
-                <span className="panel-icon">
-                  <Dumbbell size={18} />
-                </span>
-              </div>
-
-              {token ? (
-                <>
-                  <p className="muted-line">
-                    Dùng hồ sơ đã lưu để chọn mục tiêu, thời gian và dụng cụ phù hợp cho lịch tập tuần.
-                  </p>
-                  <div className="panel-foot-actions">
-                    <Link className="btn-pill btn-forest btn-sm" to="/de-xuat/tap-luyen">
-                      Thiết lập lịch tập
+              <div className="goal-domain-list">
+                <div className="goal-domain-item">
+                  <div className="goal-domain-header">
+                    <span className="goal-domain-title">
+                      <Utensils size={15} /> Dinh dưỡng
+                    </span>
+                    <Link to="/de-xuat/dinh-duong" className="goal-domain-link">
+                      {activeRemoteNutritionGoal ? 'Đổi ở Đề xuất thực đơn' : 'Đề xuất thực đơn'}
                     </Link>
                   </div>
-                </>
-              ) : (
-                <>
-                  {activeWorkoutGoal ? (
+                  {activeRemoteNutritionGoal ? (
                     <div className="active-goal-box">
                       <div>
                         <span className="status-pill active">Đang thực hiện</span>
-                        <h3>{activeWorkoutGoal.label}</h3>
+                        <h3>
+                          {GOAL_LABEL_MAP[activeRemoteNutritionGoal.goal_type] ||
+                            activeRemoteNutritionGoal.goal_type}
+                        </h3>
                         <small>
-                          Bắt đầu: {new Date(activeWorkoutGoal.startedAt).toLocaleDateString('vi-VN')}
+                          Bắt đầu:{' '}
+                          {new Date(
+                            activeRemoteNutritionGoal.started_at || new Date().toISOString()
+                          ).toLocaleDateString('vi-VN')}
+                          {activeRemoteNutritionGoal.target_weight_kg != null
+                            ? `, cân nặng đích ${Number(activeRemoteNutritionGoal.target_weight_kg)} kg`
+                            : ''}
                         </small>
                       </div>
                       <div className="goal-mini-actions">
                         <button
                           type="button"
+                          disabled={savingGoal}
                           className="btn-pill btn-forest-soft btn-sm"
                           onClick={() =>
-                            setGoals(finishOrStopGoal(activeWorkoutGoal.id, 'completed'))
+                            void handleUpdateGoalStatus(activeRemoteNutritionGoal, 'completed')
                           }
                         >
                           <CheckCircle2 size={14} /> Hoàn thành
                         </button>
                         <button
                           type="button"
+                          disabled={savingGoal}
                           className="btn-pill btn-outline btn-sm"
-                          onClick={() => setGoals(finishOrStopGoal(activeWorkoutGoal.id, 'stopped'))}
+                          onClick={() =>
+                            void handleUpdateGoalStatus(activeRemoteNutritionGoal, 'stopped')
+                          }
                         >
                           Dừng
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <p className="muted-line">Chưa có mục tiêu tập luyện đang hoạt động.</p>
+                    <div className="goal-domain-empty">
+                      <p className="muted-line">Chưa có mục tiêu dinh dưỡng đang chạy.</p>
+                      <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/dinh-duong">
+                        Đề xuất thực đơn
+                      </Link>
+                    </div>
                   )}
+                </div>
 
-                  <div className="goal-form-row">
-                    <select
-                      aria-label="Chọn mục tiêu tập luyện"
-                      value={workoutGoalType}
-                      onChange={(e) => setWorkoutGoalType(e.target.value as WorkoutGoalType)}
-                    >
-                      {WORKOUT_GOALS.map((g) => (
-                        <option key={g.value} value={g.value}>
-                          {g.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="btn-pill btn-forest btn-sm"
-                      onClick={handleSetWorkoutGoal}
-                    >
-                      Đặt mục tiêu
-                    </button>
+                <div className="goal-domain-item">
+                  <div className="goal-domain-header">
+                    <span className="goal-domain-title">
+                      <Dumbbell size={15} /> Tập luyện
+                    </span>
+                    <Link to="/de-xuat/tap-luyen" className="goal-domain-link">
+                      {activeRemoteWorkoutGoal ? 'Đổi ở Đề xuất lịch tập' : 'Thiết lập lịch tập'}
+                    </Link>
                   </div>
-                </>
+                  {activeRemoteWorkoutGoal ? (
+                    <div className="active-goal-box">
+                      <div>
+                        <span className="status-pill active">Đang thực hiện</span>
+                        <h3>
+                          {GOAL_LABEL_MAP[activeRemoteWorkoutGoal.goal_type] ||
+                            activeRemoteWorkoutGoal.goal_type}
+                        </h3>
+                        <small>
+                          Bắt đầu:{' '}
+                          {new Date(
+                            activeRemoteWorkoutGoal.started_at || new Date().toISOString()
+                          ).toLocaleDateString('vi-VN')}
+                        </small>
+                      </div>
+                      <div className="goal-mini-actions">
+                        <button
+                          type="button"
+                          disabled={savingGoal}
+                          className="btn-pill btn-forest-soft btn-sm"
+                          onClick={() =>
+                            void handleUpdateGoalStatus(activeRemoteWorkoutGoal, 'completed')
+                          }
+                        >
+                          <CheckCircle2 size={14} /> Hoàn thành
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingGoal}
+                          className="btn-pill btn-outline btn-sm"
+                          onClick={() =>
+                            void handleUpdateGoalStatus(activeRemoteWorkoutGoal, 'stopped')
+                          }
+                        >
+                          Dừng
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="goal-domain-empty">
+                      <p className="muted-line">Chưa có mục tiêu tập luyện đang chạy.</p>
+                      <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/tap-luyen">
+                        Thiết lập lịch tập
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {goalFeedback && (
+                <p
+                  className={`goal-feedback ${goalFeedback.kind}`}
+                  role={goalFeedback.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {goalFeedback.text}
+                </p>
               )}
+
+              <p className="goal-hint">
+                Mục tiêu mới được thiết lập trực tiếp ở trang Đề xuất; bạn có thể đặt hoặc đổi cân nặng đích trong{' '}
+                <Link to="/tien-do" className="goal-inline-link">
+                  Tiến độ
+                </Link>
+                .
+              </p>
             </section>
 
             {displayedGoalsHistory.length > 0 && (
@@ -721,6 +650,7 @@ function ProfileGoalsContent() {
                     <div key={g.id} className="history-row">
                       <span>
                         <b>{g.domain === 'nutrition' ? 'Dinh dưỡng' : 'Tập luyện'}:</b> {g.label}
+                        {g.targetWeightKg != null ? ` (đích ${g.targetWeightKg} kg)` : ''}
                       </span>
                       <span className={`status-pill ${g.status}`}>
                         {g.status === 'active'

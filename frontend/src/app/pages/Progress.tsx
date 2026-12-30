@@ -9,11 +9,13 @@ import {
   Dumbbell,
   Plus,
   SlidersHorizontal,
+  Target,
   Trash2,
   Utensils,
 } from 'lucide-react';
 import {
   api,
+  createRemoteGoal,
   createRemoteMeasurement,
   deleteRemoteMeasurement,
   getFoodLogs,
@@ -54,6 +56,13 @@ function ProgressContent() {
   const [workoutsPerWeek, setWorkoutsPerWeek] = useState(3);
   const [horizonWeeks, setHorizonWeeks] = useState(8);
   const [simResult, setSimResult] = useState<WhatIfResult | null>(null);
+
+  // Target weight state (synced to active nutrition goal)
+  const [targetWeightInput, setTargetWeightInput] = useState('');
+  const [savingTarget, setSavingTarget] = useState(false);
+  const [targetFeedback, setTargetFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
+    null
+  );
 
   useEffect(() => {
     let live = true;
@@ -98,6 +107,14 @@ function ProgressContent() {
   const goalType = normalizeNutritionGoalType(activeNutriGoal?.goal_type);
   const targetWeight =
     activeNutriGoal?.target_weight_kg != null ? Number(activeNutriGoal.target_weight_kg) : null;
+
+  useEffect(() => {
+    setTargetWeightInput(
+      activeNutriGoal?.target_weight_kg != null
+        ? String(Number(activeNutriGoal.target_weight_kg))
+        : ''
+    );
+  }, [activeNutriGoal?.goal_id, activeNutriGoal?.target_weight_kg]);
 
   const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
   const latestWeight =
@@ -276,6 +293,56 @@ function ProgressContent() {
       setNotice(err instanceof Error ? err.message : 'Không xóa được bản đo.');
     } finally {
       setSavingMeasurement(false);
+    }
+  };
+
+  const handleSaveTargetWeight = async (e: FormEvent) => {
+    e.preventDefault();
+    if (savingTarget) return;
+    setTargetFeedback(null);
+    const raw = targetWeightInput.trim().replace(',', '.');
+    const tw = raw ? Number(raw) : null;
+    if (tw !== null && (Number.isNaN(tw) || tw < 25 || tw > 300)) {
+      setTargetFeedback({
+        kind: 'error',
+        text: 'Cân nặng đích phải từ 25 đến 300 kg (nhập tổng số cân muốn đạt, ví dụ 65 kg).',
+      });
+      return;
+    }
+    const goalTypeToSave =
+      activeNutriGoal?.goal_type ||
+      (tw !== null && latestWeight !== undefined && tw < latestWeight
+        ? 'lose_weight'
+        : tw !== null && latestWeight !== undefined && tw > latestWeight
+        ? 'gain_muscle'
+        : 'maintenance');
+    const startingWeight =
+      latestWeight !== undefined && latestWeight >= 25 && latestWeight <= 300
+        ? latestWeight
+        : null;
+
+    setSavingTarget(true);
+    try {
+      await createRemoteGoal({
+        domain: 'nutrition',
+        goal_type: goalTypeToSave,
+        starting_weight_kg: startingWeight,
+        target_weight_kg: tw,
+      });
+      const refreshed = await api<Bundle>('/profile');
+      setBundle(refreshed);
+      setTargetFeedback({
+        kind: 'ok',
+        text:
+          tw !== null ? `Đã lưu cân nặng đích ${tw} kg.` : 'Đã xóa mốc cân nặng đích.',
+      });
+    } catch (err) {
+      setTargetFeedback({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Không lưu được cân nặng đích.',
+      });
+    } finally {
+      setSavingTarget(false);
     }
   };
 
@@ -462,16 +529,68 @@ function ProgressContent() {
               </div>
             </div>
 
+            <form
+              className="whatif-target-box"
+              noValidate
+              onSubmit={(e) => void handleSaveTargetWeight(e)}
+            >
+              <div className="slider-label-row">
+                <span className="whatif-target-label">
+                  <Target size={15} /> Cân nặng đích
+                </span>
+                <b>{targetWeight != null ? `${targetWeight} kg` : 'Chưa đặt'}</b>
+              </div>
+              <div className="whatif-target-row">
+                <input
+                  type="number"
+                  min={25}
+                  max={300}
+                  step="0.1"
+                  placeholder="Ví dụ: 65"
+                  value={targetWeightInput}
+                  onChange={(e) => {
+                    setTargetWeightInput(e.target.value);
+                    setTargetFeedback(null);
+                  }}
+                  aria-label="Cân nặng đích (kg)"
+                />
+                <button
+                  type="submit"
+                  disabled={savingTarget}
+                  className="btn-pill btn-forest btn-sm"
+                >
+                  {savingTarget ? 'Đang lưu...' : 'Lưu mốc'}
+                </button>
+              </div>
+              <p className="goal-hint">
+                Để trống rồi bấm Lưu mốc để xóa; dùng để ước tính số tuần chạm mục tiêu.
+              </p>
+              {targetFeedback && (
+                <p
+                  className={`goal-feedback ${targetFeedback.kind}`}
+                  role={targetFeedback.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {targetFeedback.text}
+                </p>
+              )}
+            </form>
+
             {simResult && (
               <div className={`whatif-verdict tone-${simResult.safetyLevel}`}>
                 <b>{simResult.summary}</b>
                 <p>{simResult.safetyNote}</p>
-                {simResult.weeksToTarget && targetWeight && (
-                  <small>
-                    Ước tính chạm mốc mục tiêu <b>{targetWeight} kg</b> trong khoảng{' '}
-                    <b>{simResult.weeksToTarget} tuần</b>.
-                  </small>
-                )}
+                {targetWeight != null &&
+                  (simResult.weeksToTarget ? (
+                    <small>
+                      Ước tính chạm mốc mục tiêu <b>{targetWeight} kg</b> trong khoảng{' '}
+                      <b>{simResult.weeksToTarget} tuần</b>.
+                    </small>
+                  ) : (
+                    <small>
+                      Mốc mục tiêu đã lưu: <b>{targetWeight} kg</b> (hãy điều chỉnh thanh năng
+                      lượng hoặc số buổi tập để xem số tuần chạm mốc).
+                    </small>
+                  ))}
               </div>
             )}
           </div>

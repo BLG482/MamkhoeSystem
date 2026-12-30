@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
-import { AlertTriangle, Check, Dumbbell, Plus, SkipForward, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Dumbbell,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  SkipForward,
+  Timer,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 import {
   createWorkoutLog,
   deleteRemoteWorkoutLog,
@@ -18,6 +30,99 @@ const STATUS_LABEL: Record<string, string> = {
   skipped: 'Bỏ qua',
 };
 
+type OverloadHint = {
+  message: string;
+  suggestedWeightKg: number | null;
+};
+
+function computeOverloadHint(exerciseName: string, logs: RemoteWorkoutLog[]): OverloadHint | null {
+  const key = exerciseName.trim().toLowerCase();
+  if (!key) return null;
+
+  for (const log of logs) {
+    if (log.recording_mode !== 'detailed' || log.result === 'skipped') continue;
+    const match = log.exercises.find(
+      (ex) => ex.exercise_name.trim().toLowerCase() === key && ex.sets.length > 0
+    );
+    if (!match) continue;
+
+    const dateLabel = String(log.workout_date).slice(0, 10).split('-').reverse().join('/');
+    const allCompleted =
+      match.result === 'completed' && match.sets.every((s) => s.outcome === 'completed');
+    const weights = match.sets
+      .map((s) => (s.weight_kg != null ? Number(s.weight_kg) : 0))
+      .filter((w) => Number.isFinite(w) && w > 0);
+
+    if (weights.length > 0) {
+      const maxWeight = Math.max(...weights);
+      const reps = match.sets.map((s) => (s.reps != null ? Number(s.reps) : 0)).filter((r) => r > 0);
+      const avgReps = reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : 0;
+      if (allCompleted) {
+        const step = maxWeight >= 20 ? 2.5 : 1;
+        const nextWeight = Math.round((maxWeight + step) * 2) / 2;
+        return {
+          message: `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} mức ${maxWeight} kg (đạt hết) → Hôm nay thử ${nextWeight} kg.`,
+          suggestedWeightKg: nextWeight,
+        };
+      }
+      return {
+        message: `Lần trước (${dateLabel}) chưa đạt trọn bộ ở ${maxWeight} kg → Nên giữ mức ${maxWeight} kg để ổn định kỹ thuật.`,
+        suggestedWeightKg: maxWeight,
+      };
+    }
+
+    if (match.prescription_type === 'duration') {
+      const durs = match.sets
+        .map((s) => (s.duration_seconds != null ? Number(s.duration_seconds) : 0))
+        .filter((d) => d > 0);
+      const avgDur = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
+      return {
+        message: allCompleted
+          ? `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgDur ? ` × ${avgDur}s` : ''} (đạt hết) → Thử tăng thêm 5–10 giây mỗi hiệp.`
+          : `Lần trước (${dateLabel}): giữ mốc ${avgDur || 30}s và tập trung giữ form chắc hơn.`,
+        suggestedWeightKg: null,
+      };
+    }
+
+    const reps = match.sets.map((s) => (s.reps != null ? Number(s.reps) : 0)).filter((r) => r > 0);
+    const avgReps = reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : 0;
+    return {
+      message: allCompleted
+        ? `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} (đạt hết) → Hôm nay thử tăng thêm 1–2 lần mỗi hiệp.`
+        : `Lần trước (${dateLabel}): giữ mốc ${avgReps || 10} lần và kiểm soát nhịp độ tốt hơn.`,
+      suggestedWeightKg: null,
+    };
+  }
+
+  return null;
+}
+
+function formatTimer(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function playBeep() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.18);
+  } catch {
+    // Ignore audio errors on restricted devices
+  }
+}
+
 function WorkoutLogContent() {
   const { current: remoteWorkout, error: workoutError } = useWorkout();
   const [logs, setLogs] = useState<RemoteWorkoutLog[]>([]);
@@ -31,6 +136,48 @@ function WorkoutLogContent() {
     'in_progress' | 'completed' | 'partial' | 'skipped'
   >('completed');
   const [notice, setNotice] = useState('');
+
+  // Rest timer state
+  const [restTotalSec, setRestTotalSec] = useState(60);
+  const [restRemainingSec, setRestRemainingSec] = useState(60);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [timerFinished, setTimerFinished] = useState(false);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    if (restRemainingSec <= 0) {
+      setTimerRunning(false);
+      setTimerFinished(true);
+      playBeep();
+      return;
+    }
+    const id = window.setInterval(() => {
+      setRestRemainingSec((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          setTimerFinished(true);
+          playBeep();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, restRemainingSec]);
+
+  const startRestTimer = (seconds: number) => {
+    const safe = Math.max(10, Math.min(600, Math.round(seconds || 60)));
+    setRestTotalSec(safe);
+    setRestRemainingSec(safe);
+    setTimerFinished(false);
+    setTimerRunning(true);
+  };
+
+  const resetRestTimer = () => {
+    setTimerRunning(false);
+    setTimerFinished(false);
+    setRestRemainingSec(restTotalSec);
+  };
 
   const loadLogs = useCallback(async () => {
     setLoadingLogs(true);
@@ -97,6 +244,19 @@ function WorkoutLogContent() {
         };
       })
     );
+  };
+
+  const applySuggestedWeight = (exIdx: number, weightKg: number) => {
+    setExerciseLogs((prev) =>
+      prev.map((ex, i) => {
+        if (i !== exIdx) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map((s) => ({ ...s, weightKg })),
+        };
+      })
+    );
+    setNotice(`Đã điền mức tạ gợi ý ${weightKg} kg cho tất cả các hiệp.`);
   };
 
   const handleSaveDetailed = async () => {
@@ -177,13 +337,16 @@ function WorkoutLogContent() {
     }
   };
 
+  const timerPct =
+    restTotalSec > 0 ? Math.min(100, Math.max(0, ((restTotalSec - restRemainingSec) / restTotalSec) * 100)) : 0;
+
   return (
     <div className="container page-section">
       <section className="page-head-block">
         <div>
           <h1>Nhật ký tập luyện thực tế</h1>
           <p>
-            Ghi nhận rõ trạng thái buổi tập và từng hiệp. Mức tạ bỏ trống sẽ để là chưa có thông tin; xác nhận nhanh chỉ lưu kết quả buổi tập mà không tự tạo số liệu.
+            Ghi nhận rõ trạng thái buổi tập, xem gợi ý tăng tạ từ buổi trước và dùng đồng hồ đếm ngược nghỉ giữa hiệp.
           </p>
         </div>
         <label className="date-picker-pill">
@@ -301,43 +464,149 @@ function WorkoutLogContent() {
               </select>
             </div>
 
+            {/* Rest Timer */}
+            <div className={`rest-timer-bar ${timerFinished ? 'finished' : ''}`}>
+              <div className="rest-timer-top">
+                <div className="rest-timer-readout">
+                  <Timer size={18} />
+                  <span>Nghỉ giữa hiệp:</span>
+                  <b>{formatTimer(restRemainingSec)}</b>
+                </div>
+                <div className="rest-timer-presets">
+                  {[45, 60, 90, 120].map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      className={`rest-preset-btn ${restTotalSec === sec ? 'active' : ''}`}
+                      onClick={() => startRestTimer(sec)}
+                    >
+                      {sec}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rest-timer-progress">
+                <i style={{ width: `${timerPct}%` }} />
+              </div>
+
+              <div className="rest-timer-actions">
+                <button
+                  type="button"
+                  className="btn-pill btn-forest btn-sm"
+                  onClick={() => {
+                    if (restRemainingSec <= 0) {
+                      startRestTimer(restTotalSec);
+                    } else {
+                      setTimerFinished(false);
+                      setTimerRunning((v) => !v);
+                    }
+                  }}
+                >
+                  {timerRunning ? <Pause size={13} /> : <Play size={13} />}
+                  {timerRunning ? 'Tạm dừng' : 'Bắt đầu'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill btn-outline btn-sm"
+                  onClick={() => {
+                    setTimerFinished(false);
+                    setRestTotalSec((t) => Math.max(t, restRemainingSec + 15));
+                    setRestRemainingSec((r) => Math.min(600, r + 15));
+                  }}
+                >
+                  +15s
+                </button>
+                <button
+                  type="button"
+                  className="btn-pill btn-outline btn-sm"
+                  onClick={resetRestTimer}
+                >
+                  <RotateCcw size={13} /> Đặt lại
+                </button>
+                {timerFinished && (
+                  <span className="rest-timer-done">
+                    Hết giờ nghỉ — sẵn sàng vào hiệp tiếp theo!
+                  </span>
+                )}
+              </div>
+            </div>
+
             <div className="sets-editor-list">
-              {exerciseLogs.map((ex, exIdx) => (
-                <details key={`${activeSessionKey}-${exIdx}`} className="exercise-log-block">
-                  <summary>{exIdx + 1}. {ex.name} · {ex.sets.length} hiệp</summary>
-                  <div className="sets-rows">
-                    {ex.sets.map((s, setIdx) => (
-                      <div key={s.setOrder} className="set-input-row">
-                        <span>Hiệp {s.setOrder}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={s.durationSeconds ?? s.reps ?? ''}
-                          onChange={(e) =>
-                            updateSetField(
-                              exIdx,
-                              setIdx,
-                              timed(exIdx) ? 'durationSeconds' : 'reps',
-                              e.target.value
-                            )
-                          }
-                          placeholder={timed(exIdx) ? 'Giây' : 'Số lần lặp'}
-                          aria-label={`${timed(exIdx) ? 'Giây' : 'Số lần lặp'} hiệp ${s.setOrder}`}
-                        />
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.5"
-                          value={s.weightKg ?? ''}
-                          onChange={(e) => updateSetField(exIdx, setIdx, 'weightKg', e.target.value)}
-                          placeholder="Mức tạ kg (để trống nếu chưa rõ)"
-                          aria-label={`Mức tạ hiệp ${s.setOrder}`}
-                        />
+              {exerciseLogs.map((ex, exIdx) => {
+                const restSec = selected?.exercises[exIdx]?.restSeconds || 60;
+                const hint = computeOverloadHint(ex.name, logs);
+                return (
+                  <details key={`${activeSessionKey}-${exIdx}`} className="exercise-log-block">
+                    <summary className="exercise-summary-row">
+                      <span>
+                        {exIdx + 1}. {ex.name} · {ex.sets.length} hiệp
+                      </span>
+                      <button
+                        type="button"
+                        className="exercise-rest-btn"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          startRestTimer(restSec);
+                        }}
+                      >
+                        <Timer size={12} /> Nghỉ {restSec}s
+                      </button>
+                    </summary>
+
+                    {hint && (
+                      <div className="overload-hint-box">
+                        <div className="overload-hint-text">
+                          <TrendingUp size={15} />
+                          <span>{hint.message}</span>
+                        </div>
+                        {hint.suggestedWeightKg !== null && (
+                          <button
+                            type="button"
+                            className="btn-pill btn-forest-soft btn-sm"
+                            onClick={() => applySuggestedWeight(exIdx, hint.suggestedWeightKg!)}
+                          >
+                            Áp dụng {hint.suggestedWeightKg} kg
+                          </button>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </details>
-              ))}
+                    )}
+
+                    <div className="sets-rows">
+                      {ex.sets.map((s, setIdx) => (
+                        <div key={s.setOrder} className="set-input-row">
+                          <span>Hiệp {s.setOrder}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={s.durationSeconds ?? s.reps ?? ''}
+                            onChange={(e) =>
+                              updateSetField(
+                                exIdx,
+                                setIdx,
+                                timed(exIdx) ? 'durationSeconds' : 'reps',
+                                e.target.value
+                              )
+                            }
+                            placeholder={timed(exIdx) ? 'Giây' : 'Số lần lặp'}
+                            aria-label={`${timed(exIdx) ? 'Giây' : 'Số lần lặp'} hiệp ${s.setOrder}`}
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.5"
+                            value={s.weightKg ?? ''}
+                            onChange={(e) => updateSetField(exIdx, setIdx, 'weightKg', e.target.value)}
+                            placeholder="Mức tạ kg (để trống nếu chưa rõ)"
+                            aria-label={`Mức tạ hiệp ${s.setOrder}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                );
+              })}
             </div>
 
             <div className="panel-foot-actions">

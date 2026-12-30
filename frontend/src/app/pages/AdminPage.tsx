@@ -166,13 +166,19 @@ const GOAL_STATUS_LABEL: Record<string, { label: string; cls: string }> = {
 
 const GOAL_TYPE_LABEL: Record<string, string> = {
   lose: 'Giảm cân',
+  lose_weight: 'Giảm cân',
   maintain: 'Giữ cân',
+  maintenance: 'Duy trì cân nặng',
   gain: 'Tăng cân',
+  gain_muscle: 'Tăng cơ',
+  muscle_gain: 'Tăng cơ',
   hypertrophy: 'Tăng cơ',
   strength: 'Tăng sức mạnh',
   fat_loss: 'Giảm mỡ',
+  fitness: 'Thể lực',
   general_fitness: 'Thể lực chung',
   endurance: 'Sức bền',
+  flexibility: 'Linh hoạt',
 };
 
 const KIND_LABEL: Record<string, string> = {

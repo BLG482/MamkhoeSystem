@@ -50,6 +50,33 @@ export async function api<T>(
       MEASUREMENT_CONFIRMATION_REQUIRED: 'Vui lòng xác nhận lại chiều cao và cân nặng.',
       UNSUPPORTED_WORKOUT_GOAL: 'Hãy chọn mục tiêu tập luyện.',
     };
+    if (Array.isArray(detail) && detail.length > 0) {
+      const first = detail[0] as {
+        type?: string;
+        loc?: (string | number)[];
+        msg?: string;
+        ctx?: { ge?: number; le?: number };
+      };
+      const fieldMap: Record<string, string> = {
+        target_weight_kg: 'Cân nặng đích',
+        starting_weight_kg: 'Cân nặng ban đầu',
+        weight_kg: 'Cân nặng',
+        height_cm: 'Chiều cao',
+        date_of_birth: 'Ngày sinh',
+        goal_type: 'Loại mục tiêu',
+      };
+      const rawField = Array.isArray(first.loc)
+        ? String(first.loc[first.loc.length - 1] ?? '')
+        : '';
+      const fieldLabel = fieldMap[rawField] || rawField || 'Giá trị';
+      if (first.type === 'greater_than_equal' && first.ctx?.ge !== undefined) {
+        throw new Error(`${fieldLabel} phải từ ${first.ctx.ge} trở lên.`);
+      }
+      if (first.type === 'less_than_equal' && first.ctx?.le !== undefined) {
+        throw new Error(`${fieldLabel} phải nhỏ hơn hoặc bằng ${first.ctx.le}.`);
+      }
+      throw new Error(first.msg || 'Dữ liệu không hợp lệ. Hãy kiểm tra lại biểu mẫu.');
+    }
     if (detail?.code === 'INVALID_PROFILE' && detail?.field === 'resistance_training')
       throw new Error('Vui lòng chọn Có hoặc Không ở mục Tập kháng lực.');
     if (response.status === 503 || response.status >= 500)

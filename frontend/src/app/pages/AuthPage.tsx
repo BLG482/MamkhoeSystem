@@ -26,6 +26,13 @@ type RegisterResponse = {
   message?: string;
 };
 
+type ForgotResponse = {
+  sent?: boolean;
+  email_sent?: boolean;
+  delivery_mode?: 'smtp' | 'demo';
+  reset_demo_code?: string | null;
+};
+
 function safeRedirect(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
   if (raw.startsWith('/dang-nhap') || raw.startsWith('/dang-ky')) return '/';
@@ -58,6 +65,12 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
+  // Forgot / Reset Password flow
+  const [forgotMode, setForgotMode] = useState<false | 'request' | 'confirm'>(false);
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
   useEffect(() => {
     setError('');
     setInfoNotice('');
@@ -66,6 +79,10 @@ export function AuthPage({ mode }: AuthPageProps) {
     setDemoCode('');
     setCode('');
     setShowPassword(false);
+    setForgotMode(false);
+    setResetCode('');
+    setNewPassword('');
+    setConfirmPassword('');
   }, [mode]);
 
   const current = session();
@@ -75,7 +92,77 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const isRegister = mode === 'register';
 
+  const handleForgotRequest = async (isResend = false) => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError('Vui lòng nhập email tài khoản của bạn.');
+      return;
+    }
+    setError('');
+    setInfoNotice('');
+    if (isResend) setResending(true);
+    else setBusy(true);
+    try {
+      const data = await api<ForgotResponse>('/auth/forgot-password', 'POST', {
+        email: cleanEmail,
+      });
+      setForgotMode('confirm');
+      setEmailSent(Boolean(data.email_sent));
+      setDemoCode(data.reset_demo_code || '');
+      setInfoNotice(
+        data.email_sent
+          ? `Đã gửi mã khôi phục 6 ký tự đến ${cleanEmail}. Vui lòng kiểm tra hộp thư Gmail.`
+          : 'Đã tạo yêu cầu khôi phục. Nếu email tồn tại trong hệ thống, hãy nhập mã khôi phục 6 ký tự.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu khôi phục mật khẩu.');
+    } finally {
+      setBusy(false);
+      setResending(false);
+    }
+  };
+
+  const handleResetSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError('');
+    setInfoNotice('');
+    if (newPassword !== confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp với mật khẩu mới.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await api('/auth/reset-password', 'POST', {
+        email: email.trim(),
+        code: resetCode.trim(),
+        new_password: newPassword,
+      });
+      setForgotMode(false);
+      setPassword('');
+      setResetCode('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setDemoCode('');
+      setEmailSent(false);
+      setInfoNotice('Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể đặt lại mật khẩu.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
+    if (forgotMode === 'request') {
+      e.preventDefault();
+      if (!busy) await handleForgotRequest(false);
+      return;
+    }
+    if (forgotMode === 'confirm') {
+      await handleResetSubmit(e);
+      return;
+    }
     e.preventDefault();
     if (busy) return;
     setError('');
@@ -222,9 +309,21 @@ export function AuthPage({ mode }: AuthPageProps) {
           </div>
 
           <header className="auth-form-head">
-            <h2>{isRegister ? 'Tạo tài khoản mới' : 'Đăng nhập tài khoản'}</h2>
+            <h2>
+              {forgotMode === 'request'
+                ? 'Khôi phục mật khẩu'
+                : forgotMode === 'confirm'
+                ? 'Đặt mật khẩu mới'
+                : isRegister
+                ? 'Tạo tài khoản mới'
+                : 'Đăng nhập tài khoản'}
+            </h2>
             <p>
-              {isRegister
+              {forgotMode === 'request'
+                ? 'Nhập email đã đăng ký để nhận mã khôi phục 6 ký tự qua Gmail.'
+                : forgotMode === 'confirm'
+                ? 'Nhập mã khôi phục đã nhận và thiết lập mật khẩu mới cho tài khoản của bạn.'
+                : isRegister
                 ? 'Sau khi đăng ký, hệ thống sẽ gửi mã xác minh 6 ký tự tới Gmail của bạn.'
                 : 'Nhập email và mật khẩu để truy cập hồ sơ, kế hoạch và nhật ký đã lưu.'}
             </p>
@@ -244,7 +343,7 @@ export function AuthPage({ mode }: AuthPageProps) {
           )}
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            {isRegister && (
+            {isRegister && !forgotMode && (
               <label className="auth-field">
                 <span>Tên hiển thị</span>
                 <div className="auth-input-wrap">
@@ -268,7 +367,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <Mail size={17} />
                 <input
                   required
-                  readOnly={awaitingCode}
+                  readOnly={awaitingCode || forgotMode === 'confirm'}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -278,32 +377,131 @@ export function AuthPage({ mode }: AuthPageProps) {
               </div>
             </label>
 
-            <label className="auth-field">
-              <span>Mật khẩu</span>
-              <div className="auth-input-wrap">
-                <Lock size={17} />
-                <input
-                  required
-                  readOnly={awaitingCode}
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
-                  minLength={6}
-                  autoComplete={isRegister ? 'new-password' : 'current-password'}
-                />
-                <button
-                  type="button"
-                  className="auth-eye-btn"
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  onClick={() => setShowPassword((v) => !v)}
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </label>
+            {!forgotMode && (
+              <label className="auth-field">
+                <div className="auth-field-head">
+                  <span>Mật khẩu</span>
+                  {!isRegister && (
+                    <button
+                      type="button"
+                      className="auth-forgot-link"
+                      onClick={() => {
+                        setError('');
+                        setInfoNotice('');
+                        setDemoCode('');
+                        setForgotMode('request');
+                      }}
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  )}
+                </div>
+                <div className="auth-input-wrap">
+                  <Lock size={17} />
+                  <input
+                    required
+                    readOnly={awaitingCode}
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Tối thiểu 6 ký tự"
+                    minLength={6}
+                    autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  />
+                  <button
+                    type="button"
+                    className="auth-eye-btn"
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </label>
+            )}
 
-            {awaitingCode && (
+            {forgotMode === 'confirm' && (
+              <>
+                <div className="auth-verify-block">
+                  <label className="auth-field">
+                    <span>
+                      Mã khôi phục 6 ký tự
+                      {!emailSent && demoCode ? (
+                        <>
+                          {' '}
+                          (chế độ thử nghiệm: <b>{demoCode}</b>)
+                        </>
+                      ) : null}
+                    </span>
+                    <div className="auth-input-wrap">
+                      <ShieldCheck size={17} />
+                      <input
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value)}
+                        required
+                        maxLength={6}
+                        placeholder="Nhập mã 6 ký tự"
+                        autoFocus
+                      />
+                    </div>
+                  </label>
+                  <div className="auth-resend-row">
+                    <small>Chưa nhận được mã?</small>
+                    <button
+                      type="button"
+                      className="auth-resend-btn"
+                      disabled={resending}
+                      onClick={() => void handleForgotRequest(true)}
+                    >
+                      <RefreshCw size={13} className={resending ? 'spin' : ''} />
+                      {resending ? 'Đang gửi…' : 'Gửi lại mã'}
+                    </button>
+                  </div>
+                </div>
+
+                <label className="auth-field">
+                  <span>Mật khẩu mới</span>
+                  <div className="auth-input-wrap">
+                    <Lock size={17} />
+                    <input
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Tối thiểu 6 ký tự"
+                      minLength={6}
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      className="auth-eye-btn"
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      onClick={() => setShowPassword((v) => !v)}
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </label>
+
+                <label className="auth-field">
+                  <span>Xác nhận mật khẩu mới</span>
+                  <div className="auth-input-wrap">
+                    <Lock size={17} />
+                    <input
+                      required
+                      type={showPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Nhập lại mật khẩu mới"
+                      minLength={6}
+                      autoComplete="new-password"
+                    />
+                  </div>
+                </label>
+              </>
+            )}
+
+            {awaitingCode && !forgotMode && (
               <div className="auth-verify-block">
                 <label className="auth-field">
                   <span>
@@ -345,6 +543,10 @@ export function AuthPage({ mode }: AuthPageProps) {
             <button type="submit" disabled={busy} className="btn-pill btn-forest auth-submit-lg">
               {busy
                 ? 'Đang xử lý...'
+                : forgotMode === 'request'
+                ? 'Gửi mã khôi phục'
+                : forgotMode === 'confirm'
+                ? 'Xác nhận đặt lại mật khẩu'
                 : awaitingCode
                 ? 'Xác minh & đăng nhập'
                 : isRegister
@@ -353,19 +555,36 @@ export function AuthPage({ mode }: AuthPageProps) {
             </button>
           </form>
 
-          <p className="auth-switch-hint">
-            {isRegister ? (
-              <>
-                Đã có tài khoản?{' '}
-                <Link to={`/dang-nhap${redirectQuery}`}>Đăng nhập ngay</Link>
-              </>
-            ) : (
-              <>
-                Chưa có tài khoản?{' '}
-                <Link to={`/dang-ky${redirectQuery}`}>Tạo tài khoản miễn phí</Link>
-              </>
-            )}
-          </p>
+          {forgotMode ? (
+            <p className="auth-switch-hint">
+              <button
+                type="button"
+                className="auth-forgot-link"
+                onClick={() => {
+                  setForgotMode(false);
+                  setError('');
+                  setInfoNotice('');
+                  setDemoCode('');
+                }}
+              >
+                ← Quay lại đăng nhập
+              </button>
+            </p>
+          ) : (
+            <p className="auth-switch-hint">
+              {isRegister ? (
+                <>
+                  Đã có tài khoản?{' '}
+                  <Link to={`/dang-nhap${redirectQuery}`}>Đăng nhập ngay</Link>
+                </>
+              ) : (
+                <>
+                  Chưa có tài khoản?{' '}
+                  <Link to={`/dang-ky${redirectQuery}`}>Tạo tài khoản miễn phí</Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
       </main>
     </div>

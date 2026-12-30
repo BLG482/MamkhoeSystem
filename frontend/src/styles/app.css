@@ -1484,6 +1484,108 @@ textarea {
   min-width: 150px;
 }
 
+.goal-hint {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.goal-feedback {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.goal-feedback.ok {
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.goal-feedback.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.goal-domain-list {
+  display: grid;
+  gap: 14px;
+}
+
+.goal-domain-item {
+  display: grid;
+  gap: 8px;
+}
+
+.goal-domain-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.goal-domain-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.goal-domain-link,
+.goal-inline-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.goal-domain-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  border: 1px dashed var(--rule);
+  background: var(--sage-mist);
+}
+
+.whatif-target-box {
+  padding: 12px 14px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--rule);
+  background: var(--sage-mist);
+  display: grid;
+  gap: 6px;
+}
+
+.whatif-target-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.whatif-target-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.whatif-target-row input {
+  flex: 1;
+  min-width: 110px;
+  background: #fff;
+}
+
 .history-list {
   display: grid;
 }
@@ -5344,5 +5446,393 @@ textarea {
 
   .admin-search-input {
     min-width: 160px;
+  }
+}
+
+
+/* ==========================================================================
+   Priority 2 UX Enhancements: Budget Card, VN Food Lookup, Rest Timer,
+   Progressive Overload Hints & Forgot Password Link
+   ========================================================================== */
+.meal-log-totals.five {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.daily-budget-card {
+  margin-bottom: 20px;
+  display: grid;
+  gap: 14px;
+  background: linear-gradient(135deg, #f6fbf8 0%, #ffffff 100%);
+  border: 1px solid #c5ded1;
+}
+
+.daily-budget-card.is-over {
+  background: linear-gradient(135deg, #fff6f5 0%, #ffffff 100%);
+  border-color: #f3c6c2;
+}
+
+.budget-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.budget-meter-item {
+  display: grid;
+  gap: 6px;
+}
+
+.budget-meter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.budget-meter-top span {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.budget-meter-top b {
+  color: var(--forest-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-bar {
+  height: 9px;
+  border-radius: 999px;
+  background: #e5efe9;
+  overflow: hidden;
+}
+
+.budget-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--forest);
+  transition: width 0.25s ease;
+}
+
+.budget-bar i.protein {
+  background: #2f855a;
+}
+
+.budget-bar i.over {
+  background: #b42318;
+}
+
+.budget-quick-suggestions {
+  display: grid;
+  gap: 7px;
+  padding-top: 4px;
+  border-top: 1px solid #e2ece6;
+}
+
+.budget-quick-suggestions small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.vn-food-lookup {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+
+.vn-food-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #c0d2c7;
+  border-radius: var(--r-control);
+  padding: 0 12px;
+  min-height: 40px;
+  background: var(--white);
+  color: var(--muted);
+}
+
+.vn-food-search-wrap:focus-within {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 2px rgba(17, 75, 54, 0.12);
+}
+
+.vn-food-search-wrap input {
+  flex: 1;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 6px 0 !important;
+  background: transparent !important;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.vn-food-dropdown {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--white);
+  box-shadow: 0 10px 26px rgba(10, 49, 35, 0.1);
+  overflow: hidden;
+  display: grid;
+}
+
+.vn-food-option {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #f0f4f1;
+  background: transparent;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.vn-food-option:last-child {
+  border-bottom: 0;
+}
+
+.vn-food-option:hover {
+  background: var(--sage-tint);
+}
+
+.vn-food-option b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.vn-food-option small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.vn-food-option > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--forest);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vn-food-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vn-food-chip {
+  border: 1px solid #d1dfd7;
+  background: var(--sage-mist);
+  color: var(--forest-deep);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.vn-food-chip:hover {
+  background: #e3f0e8;
+  border-color: var(--forest);
+}
+
+.vn-food-chip.active {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--white);
+}
+
+.vn-food-note {
+  font-size: 12px;
+  color: var(--forest);
+}
+
+/* Workout Rest Timer & Progressive Overload Hints */
+.rest-timer-bar {
+  border: 1px solid #c5ded1;
+  background: #f6fbf8;
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rest-timer-bar.finished {
+  border-color: #2f855a;
+  background: #edf9f2;
+}
+
+.rest-timer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rest-timer-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--forest-deep);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.rest-timer-readout b {
+  font-family: var(--display);
+  font-size: 20px;
+  color: var(--forest);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-timer-presets {
+  display: flex;
+  gap: 5px;
+}
+
+.rest-preset-btn {
+  border: 1px solid #c5ded1;
+  background: var(--white);
+  color: var(--forest-deep);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rest-preset-btn.active {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--white);
+}
+
+.rest-timer-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #dcebe2;
+  overflow: hidden;
+}
+
+.rest-timer-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--forest);
+  transition: width 0.25s linear;
+}
+
+.rest-timer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.rest-timer-done {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #166534;
+}
+
+.exercise-summary-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.exercise-rest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #c5ded1;
+  background: #f4f9f6;
+  color: var(--forest);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exercise-rest-btn:hover {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--white);
+}
+
+.overload-hint-box {
+  margin: 8px 0 6px;
+  padding: 9px 11px;
+  border-radius: var(--r-control);
+  background: #f2f8f5;
+  border: 1px solid #c8e0d2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.overload-hint-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--forest-deep);
+  flex: 1;
+  min-width: 180px;
+}
+
+.auth-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth-forgot-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--forest);
+  cursor: pointer;
+}
+
+.auth-forgot-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .meal-log-totals.five {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .budget-meters {
+    grid-template-columns: 1fr;
   }
 }
