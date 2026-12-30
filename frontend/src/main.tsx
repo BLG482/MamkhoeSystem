@@ -3,6 +3,7 @@
   import App from "./app/App.tsx";
   import "./styles/index.css";
   import "./styles/app.css";
+  import "./styles/desktop.css";
 
   createRoot(document.getElementById("root")!).render(<App />);
   

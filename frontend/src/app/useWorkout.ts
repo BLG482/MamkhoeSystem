@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getWeek, listWeeks, session, type Week } from '../api/health';
 import type { PlannedSession } from '../types';
 
 function program(plan: Week) {
   const sessions: PlannedSession[] = plan.sessions.map((s, i) => ({
     sessionKey: s.session_key,
+    scheduledDate: s.scheduled_date.slice(0, 10),
     sessionOrder: i + 1,
     name: s.session_name,
     dayLabel: new Date(s.scheduled_date + 'T12:00:00').toLocaleDateString('vi-VN', {
@@ -15,6 +16,7 @@ function program(plan: Week) {
     estimatedDurationMinutes: Number(s.estimated_duration_minutes),
     exercises: s.exercises.map((e) => ({
       exerciseKey: String(e.planned_exercise_id),
+      sourceExerciseRef: e.source_exercise_ref ?? null,
       name: e.exercise_name,
       sets: e.sets,
       prescriptionType: e.prescription_type,
@@ -26,6 +28,7 @@ function program(plan: Week) {
   }));
   const avg = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / sessions.length);
   return {
+    planId: plan.plan_id,
     periodStart: plan.period_start,
     periodEnd: plan.period_end,
     name: 'Lịch tuần từ ' + plan.period_start.split('-').reverse().join('/'),
@@ -40,23 +43,45 @@ function program(plan: Week) {
 export function useWorkout() {
   const [current, setCurrent] = useState<ReturnType<typeof program>>();
   const [error, setError] = useState('');
-  useEffect(() => {
-    let live = true;
-    if (session())
-      listWeeks()
-        .then(async (rows) => {
-          const plan = rows.find((r) => r.status === 'applied');
-          if (plan) {
-            const week = await getWeek(plan.plan_id);
-            if (live) setCurrent(program(week));
-          }
-        })
-        .catch((err) => {
-          if (live) setError(err.message);
-        });
-    return () => {
-      live = false;
-    };
+  const [loading, setLoading] = useState(() => Boolean(session()));
+  const reqIdRef = useRef(0);
+
+  const reload = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
+    if (!session()) {
+      setCurrent(undefined);
+      setError('');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const rows = await listWeeks();
+      if (reqIdRef.current !== reqId) return;
+      const plan = rows.find((r) => r.status === 'applied');
+      if (plan) {
+        const week = await getWeek(plan.plan_id);
+        if (reqIdRef.current !== reqId) return;
+        setCurrent(program(week));
+      } else {
+        setCurrent(undefined);
+      }
+    } catch (err) {
+      if (reqIdRef.current === reqId) {
+        setError(err instanceof Error ? err.message : 'Không tải được lịch tập tuần.');
+      }
+    } finally {
+      if (reqIdRef.current === reqId) setLoading(false);
+    }
   }, []);
-  return { current, error };
+
+  useEffect(() => {
+    void reload();
+    return () => {
+      reqIdRef.current += 1;
+    };
+  }, [reload]);
+
+  return { current, error, loading, reload };
 }

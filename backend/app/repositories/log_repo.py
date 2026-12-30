@@ -101,6 +101,58 @@ def list_food_logs(cur: DictCursor, account_id: int, eaten_date: Optional[date] 
     return logs
 
 
+def find_owned_food_logs_on_date(
+    cur: DictCursor, account_id: int, eaten_date: date, food_log_ids: list[int]
+) -> list[int]:
+    if not food_log_ids:
+        return []
+    placeholders = ", ".join(["%s"] * len(food_log_ids))
+    cur.execute(
+        f"""
+        SELECT food_log_id FROM food_logs
+        WHERE account_id = %s AND eaten_date = %s AND deleted_at IS NULL
+          AND food_log_id IN ({placeholders})
+        """,
+        (account_id, eaten_date, *food_log_ids),
+    )
+    return [int(r["food_log_id"]) for r in cur.fetchall()]
+
+
+def find_food_logs_state_on_date(
+    cur: DictCursor, account_id: int, eaten_date: date, food_log_ids: list[int]
+) -> dict[int, Optional[object]]:
+    if not food_log_ids:
+        return {}
+    placeholders = ", ".join(["%s"] * len(food_log_ids))
+    cur.execute(
+        f"""
+        SELECT food_log_id, deleted_at FROM food_logs
+        WHERE account_id = %s AND eaten_date = %s
+          AND food_log_id IN ({placeholders})
+        """,
+        (account_id, eaten_date, *food_log_ids),
+    )
+    return {int(r["food_log_id"]): r["deleted_at"] for r in cur.fetchall()}
+
+
+def soft_delete_food_logs_by_ids(
+    cur: DictCursor, account_id: int, eaten_date: date, food_log_ids: list[int]
+) -> int:
+    if not food_log_ids:
+        return 0
+    placeholders = ", ".join(["%s"] * len(food_log_ids))
+    cur.execute(
+        f"""
+        UPDATE food_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE account_id = %s AND eaten_date = %s AND deleted_at IS NULL
+          AND food_log_id IN ({placeholders})
+        """,
+        (account_id, eaten_date, *food_log_ids),
+    )
+    return cur.rowcount
+
+
 def withdraw_food_log(cur: DictCursor, account_id: int, food_log_id: int, eaten_date: date) -> int:
     cur.execute(
         """
@@ -109,6 +161,80 @@ def withdraw_food_log(cur: DictCursor, account_id: int, food_log_id: int, eaten_
         WHERE food_log_id = %s AND account_id = %s AND eaten_date = %s AND deleted_at IS NULL
         """,
         (food_log_id, account_id, eaten_date),
+    )
+    return cur.rowcount
+
+
+def find_existing_planned_workout_log(
+    cur: DictCursor, account_id: int, workout_date: date, planned_session_key: str
+) -> Optional[dict]:
+    cur.execute(
+        """
+        SELECT wl.*,
+               (SELECT COUNT(*) FROM workout_exercises we WHERE we.workout_log_id = wl.workout_log_id) AS exercise_count
+        FROM workout_logs wl
+        WHERE wl.account_id = %s AND wl.workout_date = %s
+          AND wl.planned_session_key = %s AND wl.deleted_at IS NULL
+        ORDER BY (wl.recording_mode = 'detailed') DESC, wl.workout_log_id DESC
+        LIMIT 1
+        """,
+        (account_id, workout_date, planned_session_key),
+    )
+    return cur.fetchone()
+
+
+def update_workout_log_result(
+    cur: DictCursor,
+    account_id: int,
+    workout_log_id: int,
+    result: str,
+    workout_date: Optional[date] = None,
+    planned_session_key: Optional[str] = None,
+    expected_row_version: Optional[int] = None,
+) -> int:
+    clauses = ["workout_log_id = %s", "account_id = %s", "deleted_at IS NULL"]
+    params: list[object] = [result, workout_log_id, account_id]
+    if workout_date is not None:
+        clauses.append("workout_date = %s")
+        params.append(workout_date)
+    if planned_session_key is not None:
+        clauses.append("planned_session_key = %s")
+        params.append(planned_session_key)
+    if expected_row_version is not None:
+        clauses.append("row_version = %s")
+        params.append(expected_row_version)
+    where_sql = " AND ".join(clauses)
+    cur.execute(
+        f"""
+        UPDATE workout_logs
+        SET result = %s, row_version = row_version + 1
+        WHERE {where_sql}
+        """,
+        tuple(params),
+    )
+    return cur.rowcount
+
+
+def soft_delete_planned_workout_log_exact(
+    cur: DictCursor,
+    account_id: int,
+    workout_date: date,
+    planned_session_key: str,
+    workout_log_id: int,
+    expected_row_version: int,
+) -> int:
+    cur.execute(
+        """
+        UPDATE workout_logs
+        SET deleted_at = NOW(), row_version = row_version + 1
+        WHERE workout_log_id = %s
+          AND account_id = %s
+          AND workout_date = %s
+          AND planned_session_key = %s
+          AND row_version = %s
+          AND deleted_at IS NULL
+        """,
+        (workout_log_id, account_id, workout_date, planned_session_key, expected_row_version),
     )
     return cur.rowcount
 
@@ -192,16 +318,40 @@ def insert_workout_set(cur: DictCursor, workout_exercise_id: int, s: dict) -> No
     )
 
 
-def list_workout_logs(cur: DictCursor, account_id: int) -> list[dict]:
-    cur.execute(
-        """
-        SELECT * FROM workout_logs
-        WHERE account_id = %s AND deleted_at IS NULL
-        ORDER BY workout_date DESC, workout_log_id DESC
-        LIMIT 100
-        """,
-        (account_id,),
-    )
+def list_workout_logs(
+    cur: DictCursor,
+    account_id: int,
+    workout_date: Optional[date] = None,
+    planned_session_key: Optional[str] = None,
+) -> list[dict]:
+    if workout_date is not None or planned_session_key is not None:
+        clauses = ["account_id = %s", "deleted_at IS NULL"]
+        params: list[object] = [account_id]
+        if workout_date is not None:
+            clauses.append("workout_date = %s")
+            params.append(workout_date)
+        if planned_session_key is not None:
+            clauses.append("planned_session_key = %s")
+            params.append(planned_session_key)
+        where_sql = " AND ".join(clauses)
+        cur.execute(
+            f"""
+            SELECT * FROM workout_logs
+            WHERE {where_sql}
+            ORDER BY workout_date DESC, workout_log_id DESC
+            """,
+            tuple(params),
+        )
+    else:
+        cur.execute(
+            """
+            SELECT * FROM workout_logs
+            WHERE account_id = %s AND deleted_at IS NULL
+            ORDER BY workout_date DESC, workout_log_id DESC
+            LIMIT 100
+            """,
+            (account_id,),
+        )
     logs = list(cur.fetchall())
     for log in logs:
         cur.execute(

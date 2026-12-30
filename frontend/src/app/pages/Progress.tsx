@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useOutletContext } from 'react-router';
+import { Link, useLocation, useOutletContext } from 'react-router';
 import {
   Activity,
   AlertTriangle,
@@ -27,11 +27,14 @@ import {
 } from '../../api/health';
 import { ageAt, dailyWeights, latest, measurementDay, today as todayStr } from '../../api/profile';
 import { useNutrition } from '../useNutrition';
+import { useDesktop } from '../useDesktop';
 import { useWorkout } from '../useWorkout';
 import {
   fetchSmartInsights,
   normalizeNutritionGoalType,
   runWhatIfSimulation,
+  WHAT_IF_MAX_KG,
+  WHAT_IF_MIN_KG,
   type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
 import { computeWeeklyReadiness } from '../../data/weeklyReadiness';
@@ -43,6 +46,15 @@ function ProgressContent() {
   const { current: remoteWorkout } = useWorkout();
 
   const [bundle, setBundle] = useState<Bundle | null>(null);
+  const location = useLocation();
+  const desktop = useDesktop();
+  const [forecastOpen, setForecastOpen] = useState(false);
+  useEffect(() => {
+    if (location.hash !== '#can-nang') return;
+    const form = document.getElementById('can-nang');
+    form?.querySelector('input')?.focus({ preventScroll: true });
+    form?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [location.key, location.hash]);
   const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
   const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -183,8 +195,21 @@ function ProgressContent() {
     workoutLogs.length,
   ]);
 
+  const whatIfOutOfRangeReason = useMemo(() => {
+    if (latestWeight !== undefined && (latestWeight < WHAT_IF_MIN_KG || latestWeight > WHAT_IF_MAX_KG)) {
+      return `Cân nặng hiện tại (${latestWeight} kg) nằm ngoài phạm vi mô phỏng ${WHAT_IF_MIN_KG}–${WHAT_IF_MAX_KG} kg. Hệ thống giữ nguyên số đo thật và không ép số về biên.`;
+    }
+    if (targetWeight !== null && (targetWeight < WHAT_IF_MIN_KG || targetWeight > WHAT_IF_MAX_KG)) {
+      return `Cân nặng đích (${targetWeight} kg) nằm ngoài phạm vi mô phỏng ${WHAT_IF_MIN_KG}–${WHAT_IF_MAX_KG} kg. Hệ thống giữ nguyên mốc bạn đã lưu và chưa thể vẽ đường mô phỏng.`;
+    }
+    return '';
+  }, [latestWeight, targetWeight]);
+
   useEffect(() => {
-    if (!bundle || latestWeight === undefined) return;
+    if (!bundle || latestWeight === undefined || whatIfOutOfRangeReason) {
+      setSimResult(null);
+      return;
+    }
     let active = true;
     const timer = window.setTimeout(() => {
       runWhatIfSimulation({
@@ -206,6 +231,7 @@ function ProgressContent() {
   }, [
     bundle,
     latestWeight,
+    whatIfOutOfRangeReason,
     goalType,
     targetWeight,
     calorieDelta,
@@ -324,7 +350,7 @@ function ProgressContent() {
         ? 'lose_weight'
         : tw !== null && latestWeight !== undefined && tw > latestWeight
         ? 'gain_muscle'
-        : 'maintenance');
+        : 'maintain');
     const startingWeight =
       latestWeight !== undefined && latestWeight >= 25 && latestWeight <= 300
         ? latestWeight
@@ -370,106 +396,8 @@ function ProgressContent() {
   const completedWorkouts = remoteWorkout?.sessions.filter((s) => completedKeys.has(s.sessionKey.slice(0, 36))).length ?? 0;
   const plannedSessionsCount = remoteWorkout?.sessions.length || 0;
 
-  return (
-    <div className="container page-section progress-page">
-      <section className="page-head-block">
-        <div>
-          <h1>Tiến độ và dự đoán cân nặng</h1>
-          <p>
-            Theo dõi xu hướng thực tế từ tài khoản của bạn, xem lưu ý thói quen 7 ngày gần nhất và thử điều chỉnh lượng ăn hoặc số buổi tập để dự đoán lộ trình phù hợp.
-          </p>
-        </div>
-        <div className="head-quick-links">
-          <Link to="/nhat-ky/an-uong" className="btn-pill btn-forest btn-sm">
-            Nhật ký ăn uống
-          </Link>
-          <Link to="/nhat-ky/tap-luyen" className="btn-pill btn-outline btn-sm">
-            Nhật ký tập luyện
-          </Link>
-        </div>
-      </section>
-
-      {loadError && (
-        <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
-          <AlertTriangle size={16} />
-          <span>{loadError}</span>
-        </div>
-      )}
-
-      <div className="summary-grid">
-        <article className="summary-card">
-          <div className="summary-top">
-            <span>Ăn uống hôm nay</span>
-            <span className="summary-icon">
-              <Utensils size={16} />
-            </span>
-          </div>
-          <div className="summary-value">
-            {remoteNutrition ? <>{todayMealsLogged} <small>/ {remoteNutrition.meals.length} bữa kế hoạch</small></>
-              : <>{foodLogs.filter((l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged').length} <small>bữa đã ghi</small></>}
-          </div>
-          <span className="summary-foot">Đã bỏ qua hôm nay: {todayMealsSkipped} bữa</span>
-        </article>
-
-        <article className="summary-card">
-          <div className="summary-top">
-            <span>Tập luyện thực tế</span>
-            <span className="summary-icon">
-              <Dumbbell size={16} />
-            </span>
-          </div>
-          <div className="summary-value">
-            {remoteWorkout ? <>{completedWorkouts} <small>/ {plannedSessionsCount} buổi kế hoạch</small></> : <small>Chưa có lịch tập</small>}
-          </div>
-          <span className="summary-foot">{remoteWorkout ? 'Số buổi đã hoàn thành trong lịch đang áp dụng' : 'Áp dụng lịch tập để theo dõi tiến độ'}</span>
-        </article>
-
-        <article className="summary-card">
-          <div className="summary-top">
-            <span>Mục tiêu đang chạy</span>
-            <span className="summary-icon">
-              <Activity size={16} />
-            </span>
-          </div>
-          <div className="summary-value">
-            {goals.filter((g) => g.status === 'active').length} <small>mục tiêu</small>
-          </div>
-          <span className="summary-foot">
-            Đã hoàn thành: {goals.filter((g) => g.status === 'completed').length}
-          </span>
-        </article>
-      </div>
-
-      {readiness && <WeeklyScoreCard data={readiness} />}
-
-      {insights && (
-        <section className="panel-card warnings-panel">
-          <div className="panel-head">
-            <div>
-              <h2>Lưu ý sức khỏe và thói quen 7 ngày</h2>
-              <p className="muted-line">
-                Nhóm thói quen hiện tại: <b>{insights.persona.label}</b> — {insights.persona.summary}
-              </p>
-            </div>
-          </div>
-          <div className="warning-grid-horizontal">
-            {insights.warnings.map((w) => (
-              <article key={w.id} className={`smart-warning-card sev-${w.severity}`}>
-                <div className="smart-warning-head">
-                  {w.severity === 'info' ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
-                  <h3>{w.title}</h3>
-                </div>
-                <p>{w.message}</p>
-                <Link to={w.actionRoute} className="smart-warning-link">
-                  {w.actionLabel} →
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="panel-card whatif-card">
+  const prediction = (
+      <section id="du-doan" className="panel-card whatif-card" hidden={desktop && !forecastOpen}>
         <div className="panel-head">
           <div>
             <h2>Dự đoán tiến độ cân nặng</h2>
@@ -561,7 +489,7 @@ function ProgressContent() {
                   type="number"
                   min={25}
                   max={300}
-                  step="0.1"
+                  step="0.01"
                   placeholder="Ví dụ: 65"
                   value={targetWeightInput}
                   onChange={(e) => {
@@ -581,6 +509,16 @@ function ProgressContent() {
               <p className="goal-hint">
                 Để trống rồi bấm Lưu mốc để xóa; dùng để ước tính số tuần chạm mục tiêu.
               </p>
+              {targetWeight != null &&
+                latestWeight !== undefined &&
+                ((goalType === 'lose' && targetWeight >= latestWeight) ||
+                  (goalType === 'gain' && targetWeight < latestWeight) ||
+                  (goalType === 'maintain' && targetWeight !== latestWeight)) && (
+                  <p className="goal-feedback error" role="status">
+                    Mốc {targetWeight} kg đang lệch chiều so với mục tiêu hiện tại (cân hiện tại{' '}
+                    {latestWeight} kg). Bạn có thể điều chỉnh lại mốc đích hoặc đổi mục tiêu ở trang Đề xuất thực đơn.
+                  </p>
+                )}
               {targetFeedback && (
                 <p
                   className={`goal-feedback ${targetFeedback.kind}`}
@@ -616,6 +554,11 @@ function ProgressContent() {
               <div className="chart-empty">
                 <b>Cần cập nhật cân nặng để tính dự đoán</b>
                 <small>Hãy thêm số đo cân nặng ở biểu mẫu bên dưới.</small>
+              </div>
+            ) : whatIfOutOfRangeReason ? (
+              <div className="chart-empty">
+                <b>Số liệu ngoài phạm vi mô phỏng ({WHAT_IF_MIN_KG}–{WHAT_IF_MAX_KG} kg)</b>
+                <small>{whatIfOutOfRangeReason}</small>
               </div>
             ) : simChart ? (
               <>
@@ -683,7 +626,38 @@ function ProgressContent() {
           </div>
         </div>
       </section>
+  );
+  const measurementForm = (
+          <form id="can-nang" className="weight-form" onSubmit={(e) => void handleAddMeasurement(e)}>
+            <label>Thêm bản đo mới (nhập cân nặng hoặc chiều cao)</label>
+            <div className="measurement-inputs">
+              <input
+                type="number"
+                min={25}
+                max={300}
+                step="0.01"
+                value={newWeight}
+                onChange={(e) => setNewWeight(e.target.value)}
+                placeholder="Cân nặng (kg)"
+              />
+              <input
+                type="number"
+                min={100}
+                max={230}
+                step="0.1"
+                value={newHeight}
+                onChange={(e) => setNewHeight(e.target.value)}
+                placeholder="Chiều cao (cm)"
+              />
+              <button type="submit" disabled={savingMeasurement}>
+                <Plus size={16} /> {savingMeasurement ? 'Đang lưu...' : 'Lưu số đo'}
+              </button>
+            </div>
+            {notice && <small role="status" className="save-toast">{notice}</small>}
+          </form>
+  );
 
+  const tracking = (
       <div className="progress-grid">
         <section className="tracking-card weight-card">
           <div className="tracking-head">
@@ -722,7 +696,7 @@ function ProgressContent() {
           <div className="weight-chart">
             {chartCoords.length > 1 ? (
               <>
-                <svg viewBox="0 0 600 226" role="img" aria-label="Biểu đồ cân nặng theo thời gian">
+                <svg viewBox={desktop ? "0 25 600 217" : "0 0 600 226"} role="img" aria-label="Biểu đồ cân nặng theo thời gian">
                   <line x1="30" y1="58" x2="570" y2="58" />
                   <line x1="30" y1="126" x2="570" y2="126" />
                   <line x1="30" y1="196" x2="570" y2="196" />
@@ -741,11 +715,14 @@ function ProgressContent() {
                         <text x={p.x} y={p.y - 12} textAnchor="middle" className="chart-value">
                           {p.weightKg}
                         </text>
+                        {desktop && <text x={p.x} y={231} textAnchor="middle" className="weight-day">
+                          {weightEntries[idx].measuredAt.slice(5).split('-').reverse().join('/')}
+                        </text>}
                       </g>
                     );
                   })}
                 </svg>
-                <div className="chart-date-labels">
+                {!desktop && <div className="chart-date-labels">
                   {weightEntries.map((e) => (
                     <span key={e.id}>
                       {new Date(`${e.measuredAt}T00:00:00`).toLocaleDateString('vi-VN', {
@@ -754,7 +731,7 @@ function ProgressContent() {
                       })}
                     </span>
                   ))}
-                </div>
+                </div>}
               </>
             ) : (
               <div className="chart-empty">
@@ -764,36 +741,11 @@ function ProgressContent() {
             )}
           </div>
 
-          <form className="weight-form" onSubmit={(e) => void handleAddMeasurement(e)}>
-            <label>Thêm bản đo mới (nhập cân nặng hoặc chiều cao)</label>
-            <div className="measurement-inputs">
-              <input
-                type="number"
-                min={25}
-                max={300}
-                step="0.1"
-                value={newWeight}
-                onChange={(e) => setNewWeight(e.target.value)}
-                placeholder="Cân nặng (kg)"
-              />
-              <input
-                type="number"
-                min={100}
-                max={230}
-                step="0.1"
-                value={newHeight}
-                onChange={(e) => setNewHeight(e.target.value)}
-                placeholder="Chiều cao (cm)"
-              />
-              <button type="submit" disabled={savingMeasurement}>
-                <Plus size={16} /> {savingMeasurement ? 'Đang lưu...' : 'Lưu số đo'}
-              </button>
-            </div>
-            {notice && <small role="status" className="save-toast">{notice}</small>}
-          </form>
+          {!desktop && measurementForm}
         </section>
 
         <section className="tracking-card">
+          {desktop && measurementForm}
           <div className="tracking-head">
             <div>
               <h2>Các lần đo gần đây ({measurements.length})</h2>
@@ -826,6 +778,122 @@ function ProgressContent() {
           )}
         </section>
       </div>
+  );
+
+  return (
+    <div className="container page-section progress-page">
+      <section className="page-head-block">
+        <div>
+          <h1>Tiến độ và dự đoán cân nặng</h1>
+          <p>
+            {desktop ? 'Theo dõi bữa ăn, buổi tập và 7 ngày có số đo cân nặng gần nhất.' :
+              'Theo dõi xu hướng thực tế từ tài khoản của bạn, xem lưu ý thói quen 7 ngày gần nhất và thử điều chỉnh lượng ăn hoặc số buổi tập để dự đoán lộ trình phù hợp.'}
+          </p>
+        </div>
+        <div className="head-quick-links">
+          <Link to="/nhat-ky/an-uong" className="btn-pill btn-forest btn-sm">
+            Nhật ký ăn uống
+          </Link>
+          <Link to="/nhat-ky/tap-luyen" className="btn-pill btn-outline btn-sm">
+            Nhật ký tập luyện
+          </Link>
+        </div>
+      </section>
+
+      {loadError && (
+        <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={16} />
+          <span>{loadError}</span>
+        </div>
+      )}
+
+      <div className="summary-grid">
+        <article className="summary-card">
+          <div className="summary-top">
+            <span>Ăn uống hôm nay</span>
+            <span className="summary-icon">
+              <Utensils size={16} />
+            </span>
+          </div>
+          <div className="summary-value">
+            {remoteNutrition ? <>{todayMealsLogged} <small>/ {remoteNutrition.meals.length} bữa kế hoạch</small></>
+              : <>{foodLogs.filter((l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged').length} <small>bữa đã ghi</small></>}
+          </div>
+          <span className="summary-foot">Đã bỏ qua hôm nay: {todayMealsSkipped} bữa</span>
+        </article>
+
+        <article className="summary-card">
+          <div className="summary-top">
+            <span>Tập luyện thực tế</span>
+            <span className="summary-icon">
+              <Dumbbell size={16} />
+            </span>
+          </div>
+          <div className="summary-value">
+            {remoteWorkout ? <>{completedWorkouts} <small>/ {plannedSessionsCount} buổi kế hoạch</small></> : <small>Chưa có lịch tập</small>}
+          </div>
+          <span className="summary-foot">{remoteWorkout ? 'Số buổi đã hoàn thành trong lịch đang áp dụng' : 'Áp dụng lịch tập để theo dõi tiến độ'}</span>
+        </article>
+
+        <article className="summary-card">
+          <div className="summary-top">
+            <span>Mục tiêu đang chạy</span>
+            <span className="summary-icon">
+              <Activity size={16} />
+            </span>
+          </div>
+          <div className="summary-value">
+            {goals.filter((g) => g.status === 'active').length} <small>mục tiêu</small>
+          </div>
+          <span className="summary-foot">
+            Đã hoàn thành: {goals.filter((g) => g.status === 'completed').length}
+          </span>
+        </article>
+      </div>
+
+      {desktop && (
+        <>
+          {tracking}
+          <button type="button" className="forecast-toggle" aria-controls="du-doan"
+            aria-expanded={forecastOpen} onClick={() => setForecastOpen((open) => !open)}>
+            <SlidersHorizontal size={18} /> Dự đoán cân nặng và đặt mục tiêu
+            <span>{forecastOpen ? 'Thu gọn' : 'Mở dự đoán'}</span>
+          </button>
+          {prediction}
+        </>
+      )}
+      {readiness && <WeeklyScoreCard data={readiness} />}
+
+      {insights && (
+        <section className="panel-card warnings-panel">
+          <div className="panel-head">
+            <div>
+              <h2>Lưu ý sức khỏe và thói quen 7 ngày</h2>
+              <p className="muted-line">
+                Nhóm thói quen hiện tại: <b>{insights.persona.label}</b> — {insights.persona.summary}
+              </p>
+            </div>
+          </div>
+          <div className="warning-grid-horizontal">
+            {insights.warnings.map((w) => (
+              <article key={w.id} className={`smart-warning-card sev-${w.severity}`}>
+                <div className="smart-warning-head">
+                  {w.severity === 'info' ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
+                  <h3>{w.title}</h3>
+                </div>
+                <p>{w.message}</p>
+                <Link to={w.actionRoute} className="smart-warning-link">
+                  {w.actionLabel} →
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!desktop && prediction}
+
+      {!desktop && tracking}
     </div>
   );
 }

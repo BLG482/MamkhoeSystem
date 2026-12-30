@@ -485,6 +485,9 @@ export async function fetchSmartInsights(
   }
 }
 
+export const WHAT_IF_MIN_KG = 30;
+export const WHAT_IF_MAX_KG = 250;
+
 export async function runWhatIfSimulation(params: {
   currentWeightKg: number;
   goalType: NutritionGoalType | string;
@@ -494,19 +497,26 @@ export async function runWhatIfSimulation(params: {
   horizonWeeks: number;
   measurements?: Record<string, unknown>[];
 }): Promise<WhatIfResult | null> {
-  const safeCurrentWeight = clamp(params.currentWeightKg, 30, 250);
-  const safeTargetWeight =
-    params.targetWeightKg != null && Number.isFinite(Number(params.targetWeightKg))
-      ? clamp(Number(params.targetWeightKg), 30, 250)
-      : null;
+  const currentWeight = Number(params.currentWeightKg);
+  if (!Number.isFinite(currentWeight) || currentWeight < WHAT_IF_MIN_KG || currentWeight > WHAT_IF_MAX_KG) {
+    return null;
+  }
+  const hasTarget = params.targetWeightKg != null && String(params.targetWeightKg).trim() !== '';
+  const targetWeight = hasTarget ? Number(params.targetWeightKg) : null;
+  if (
+    targetWeight !== null &&
+    (!Number.isFinite(targetWeight) || targetWeight < WHAT_IF_MIN_KG || targetWeight > WHAT_IF_MAX_KG)
+  ) {
+    return null;
+  }
   try {
     const res = await fetch('/api/intelligence/what-if', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        current_weight_kg: safeCurrentWeight,
+        current_weight_kg: currentWeight,
         goal_type: normalizeNutritionGoalType(params.goalType),
-        target_weight_kg: safeTargetWeight,
+        target_weight_kg: targetWeight,
         calorie_delta_kcal: params.calorieDeltaKcal,
         workouts_per_week: params.workoutsPerWeek,
         horizon_weeks: params.horizonWeeks,

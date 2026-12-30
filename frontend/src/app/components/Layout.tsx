@@ -4,6 +4,8 @@ import { ChevronDown, Leaf, LogOut, Menu, Shield, User, X } from 'lucide-react';
 import { signOut } from '../../api/health';
 import { logoutDemoUser, readCurrentUser } from '../../data/appStore';
 import type { DemoUser } from '../../types';
+import { QuickNav } from './QuickNav';
+import '../../styles/daily.css';
 
 export function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -21,7 +23,13 @@ export function Layout() {
   useEffect(() => {
     setMobileOpen(false);
     setOpenMenu(null);
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (!location.hash && !location.pathname.startsWith('/de-xuat/')) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const syncUser = () => setUser(readCurrentUser());
@@ -221,6 +229,7 @@ export function Layout() {
         />
       </main>
 
+      {user && !mobileOpen && !location.pathname.startsWith('/de-xuat/') && <QuickNav />}
       <footer className="site-footer">
         <div className="footer-inner">
           <Link to="/" className="brand footer-brand">

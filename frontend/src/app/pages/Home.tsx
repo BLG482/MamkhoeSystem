@@ -1,3 +1,4 @@
+import { Today } from './Today';
 import { useWorkout } from '../useWorkout';
 import { useNutrition } from '../useNutrition';
 import {
@@ -7,6 +8,7 @@ import {
   session,
   type Bundle,
   type RemoteFoodLog,
+  type RemoteFoodLogsResponse,
   type RemoteWorkoutLog,
 } from '../../api/health';
 import { ageAt, latest, today as getLocalToday } from '../../api/profile';
@@ -66,15 +68,30 @@ const faqs = [
 const clampPct = (value: number, target: number) =>
   target > 0 ? Math.min(100, Math.max(4, Math.round((value / target) * 100))) : 0;
 
+function formatViDate(isoDate: string): string {
+  const clean = String(isoDate || '').slice(0, 10);
+  const parts = clean.split('-');
+  if (parts.length !== 3) return clean;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
 export function Home() {
   const isSignedIn = Boolean(session()?.token);
-  const { current: remoteWorkout, error: workoutError } = useWorkout();
-  const { current: remoteNutrition } = useNutrition();
+  const { current: remoteWorkout, error: workoutError, loading: loadingWorkout } = useWorkout();
+  const { current: remoteNutrition, periodStart: nutritionPeriodStart, error: foodError, loading: loadingMeals } = useNutrition();
   const [bundle, setBundle] = useState<Bundle | null>(null);
+  const today = getLocalToday();
+  const [daily, setDaily] = useState<{ date: string; data: RemoteFoodLogsResponse | null }>();
+  const [revision, refresh] = useState(0);
   const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
+  const [otherDay, setMealDay] = useState<{
+    date: string;
+    logs: RemoteFoodLog[] | null;
+  } | null>(null);
   const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
   const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
+  const [showAllMeals, setShowAllMeals] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -96,9 +113,19 @@ export function Home() {
     return () => {
       live = false;
     };
-  }, [isSignedIn]);
+  }, [isSignedIn, revision, today]);
 
-  const today = getLocalToday();
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let live = true;
+    getFoodLogs(today).then((data) => {
+      if (live) setDaily({ date: today, data });
+    }).catch(() => {
+      if (live) setDaily({ date: today, data: null });
+    });
+    return () => { live = false; };
+  }, [isSignedIn, today, revision]);
+
   const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
   const activeGoal = bundle?.goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
   const activeGoalType = normalizeNutritionGoalType(activeGoal?.goal_type);
@@ -184,6 +211,31 @@ export function Home() {
 
   const activeNutritionData = isSignedIn ? remoteNutrition : undefined;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
+  const appliedNutritionDate = activeNutritionData
+    ? String(activeNutritionData.date || nutritionPeriodStart || '').slice(0, 10)
+    : '';
+  const isAppliedNutritionToday = Boolean(
+    activeNutritionData && appliedNutritionDate && appliedNutritionDate === today
+  );
+  // The overview only includes the latest 100 logs. Badges need the entire plan day.
+  useEffect(() => {
+    setMealDay(null);
+    if (!appliedNutritionDate || isAppliedNutritionToday) return;
+    let active = true;
+    getFoodLogs(appliedNutritionDate)
+      .then(({ logs }) => {
+        if (active) setMealDay({ date: appliedNutritionDate, logs });
+      })
+      .catch(() => {
+        if (active) setMealDay({ date: appliedNutritionDate, logs: null });
+      });
+    return () => { active = false; };
+  }, [appliedNutritionDate, isAppliedNutritionToday]);
+  const mealDay = isAppliedNutritionToday && daily?.date === today
+    ? { date: today, logs: daily.data?.logs ?? null }
+    : otherDay;
+  const extraMealsCount = Math.max(0, displayPlan.meals.length - 3);
+  const visibleMeals = showAllMeals ? displayPlan.meals : displayPlan.meals.slice(0, 3);
   const heroWorkoutProgram = (isSignedIn && remoteWorkout) || boostcampPrograms[0];
   const hasAppliedWorkout = Boolean(isSignedIn && remoteWorkout);
 
@@ -193,9 +245,15 @@ export function Home() {
     if (!activeNutritionData) {
       return { label: 'Minh họa', tone: 'preview' };
     }
+    if (!appliedNutritionDate || (mealDay?.date === appliedNutritionDate && !mealDay.logs)) {
+      return { label: 'Chưa tải được nhật ký', tone: 'default' };
+    }
+    if (mealDay?.date !== appliedNutritionDate) {
+      return { label: 'Đang tải nhật ký', tone: 'default' };
+    }
     const keyShort = mealKey.slice(0, 36);
-    const log = foodLogs.find(
-      (l) => String(l.eaten_date).slice(0, 10) === today && l.planned_meal_key === keyShort
+    const log = mealDay.logs?.find(
+      (l) => String(l.eaten_date).slice(0, 10) === appliedNutritionDate && l.planned_meal_key === keyShort
     );
     if (!log) return { label: 'Chưa ghi', tone: 'default' };
     return log.result === 'skipped'
@@ -207,6 +265,14 @@ export function Home() {
 
   return (
     <div className="home-page">
+      {isSignedIn ? (
+        <Today key={today} date={today} plan={isAppliedNutritionToday ? remoteNutrition : undefined}
+          workout={remoteWorkout} workoutError={workoutError} foodError={foodError}
+          loadingWorkout={loadingWorkout} loadingMeals={loadingMeals}
+          day={daily?.date === today ? daily.data : undefined}
+          refresh={() => refresh((n) => n + 1)}
+          showMeal={setSelectedMeal} />
+      ) : <>
       <section className="hero-banner" aria-label="Hệ thống đề xuất thực đơn và lịch tập">
         <div className="hero-banner-bg" aria-hidden="true" />
         <div className="hero-banner-overlay" aria-hidden="true" />
@@ -283,6 +349,235 @@ export function Home() {
                 : 'Thiết lập hồ sơ'}
             </Link>
           </div>
+        </div>
+      </section>
+      </>}
+
+      <section className="container home-section">
+        <div className="section-head-row">
+          <div>
+            <h2>
+              {!activeNutritionData
+                ? 'Thực đơn mẫu cân đối cả ngày'
+                : isAppliedNutritionToday
+                ? `Thực đơn hôm nay của bạn (${formatViDate(today)})`
+                : `Thực đơn đang áp dụng (ngày ${formatViDate(appliedNutritionDate)})`}
+            </h2>
+            <p className="section-lead">
+              {!activeNutritionData
+                ? 'Minh họa cách phân bổ bữa ăn rõ ràng theo từng gram nguyên liệu. Bạn chưa áp dụng kế hoạch này.'
+                : isAppliedNutritionToday
+                ? 'Bấm vào từng bữa để xem định lượng thành phần và đối chiếu với tổng dinh dưỡng ngày.'
+                : `Kế hoạch hiện hành áp dụng cho ngày ${formatViDate(appliedNutritionDate)} (khác hôm nay ${formatViDate(today)}). Bấm vào từng bữa để xem chi tiết.`}
+            </p>
+          </div>
+          <Link
+            to={activeNutritionData ? '/nhat-ky/an-uong' : '/de-xuat/dinh-duong'}
+            className="section-more-link"
+          >
+            {activeNutritionData ? 'Ghi nhật ký ăn uống' : 'Tạo thực đơn của bạn'}
+          </Link>
+        </div>
+
+        <div className="meals-grid-4">
+          {visibleMeals.map((meal) => {
+            const st = getMealLogStatus(meal.mealKey);
+            return (
+              <MealCard
+                key={meal.mealKey}
+                meal={meal}
+                statusTag={st.label}
+                statusTone={st.tone}
+                onSelect={() => setSelectedMeal(meal)}
+              />
+            );
+          })}
+
+          <article className="target-summary-card">
+            <div className="target-summary-head">
+              <span className="target-mode-label">
+                {activeNutritionData ? 'Đối chiếu toàn ngày' : 'Bản minh họa'}
+              </span>
+              <CheckCircle2 size={18} className="target-check-icon" />
+            </div>
+            <h3>
+              {activeNutritionData && appliedNutritionDate && !isAppliedNutritionToday
+                ? `Tổng dinh dưỡng ngày ${formatViDate(appliedNutritionDate)}`
+                : 'Tổng dinh dưỡng ngày'}
+            </h3>
+            <div className="target-rows">
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Năng lượng</span>
+                  <b>{displayPlan.totalKcal} kcal</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalKcal, displayPlan.targets.kcalMax)}%`,
+                    }}
+                  />
+                </div>
+                <small>
+                  Khoảng mục tiêu: {displayPlan.targets.kcalMin}–{displayPlan.targets.kcalMax} kcal
+                </small>
+              </div>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Chất đạm</span>
+                  <b>{displayPlan.totalProtein} g</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalProtein, displayPlan.targets.proteinMax)}%`,
+                    }}
+                  />
+                </div>
+                <small>
+                  Khoảng mục tiêu: {displayPlan.targets.proteinMin}–{displayPlan.targets.proteinMax} g
+                </small>
+              </div>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Muối (Natri)</span>
+                  <b>{displayPlan.totalSodiumMg} mg</b>
+                </div>
+                <div className="target-bar">
+                  <i
+                    style={{
+                      width: `${clampPct(displayPlan.totalSodiumMg, displayPlan.targets.sodiumMaxMg)}%`,
+                    }}
+                  />
+                </div>
+                <small>Giới hạn tối đa: {displayPlan.targets.sodiumMaxMg} mg</small>
+              </div>
+              <div className="target-row-item">
+                <div className="target-row-top">
+                  <span>Chất xơ đã xác minh</span>
+                  <b>{displayPlan.totalFiberVerifiedMinG} g</b>
+                </div>
+                <small>
+                  {displayPlan.allFiberKnown
+                    ? 'Đầy đủ thông tin'
+                    : 'Một số nguyên liệu chưa đủ thông tin xơ'}
+                </small>
+              </div>
+            </div>
+            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-citrus btn-sm target-card-btn">
+              Tạo đề xuất mới
+            </Link>
+          </article>
+        </div>
+
+        {extraMealsCount > 0 && (
+          <div className="home-meals-expand-row">
+            <button
+              type="button"
+              className="btn-pill btn-outline btn-sm"
+              aria-expanded={showAllMeals}
+              onClick={() => setShowAllMeals((prev) => !prev)}
+            >
+              {showAllMeals
+                ? 'Thu gọn danh sách bữa'
+                : `Xem thêm ${extraMealsCount} bữa còn lại`}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {!isSignedIn && (
+      <section className="steps-band">
+        <div className="container">
+          <div className="section-head-row">
+            <div>
+              <h2>Quy trình từ hồ sơ đến nhật ký thực tế</h2>
+              <p className="section-lead">
+                Ba bước đơn giản giúp kế hoạch luôn rõ ràng và dễ điều chỉnh theo nhịp sống thật của bạn.
+              </p>
+            </div>
+            <Link to="/ho-so" className="section-more-link">
+              Cập nhật hồ sơ
+            </Link>
+          </div>
+
+          <div className="steps-rail">
+            {steps.map((step) => (
+              <article key={step.n} className="step-rail-item">
+                <span className="step-num">{step.n}</span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      )}
+
+      <section className="container home-section">
+        <div className="section-head-row">
+          <div>
+            <h2>
+              {heroWorkoutProgram.name} ({heroWorkoutProgram.daysPerWeek} buổi/tuần)
+            </h2>
+            <p className="section-lead">
+              {hasAppliedWorkout
+                ? 'Lịch tập tuần bạn đang áp dụng trong kế hoạch chính thức.'
+                : 'Minh họa một lịch tập cân đối theo nhóm cơ và khớp hoàn toàn với dụng cụ sẵn có.'}
+            </p>
+          </div>
+          <Link to="/de-xuat/tap-luyen" className="section-more-link">
+            Chọn lịch tập của bạn
+          </Link>
+        </div>
+
+        <div className="workout-meta-strip">
+          {'equipment' in heroWorkoutProgram && (
+            <span>
+              <Dumbbell size={15} /> {heroWorkoutProgram.equipment}
+            </span>
+          )}
+          <span>
+            <Layers size={15} /> {heroWorkoutProgram.avgExercisesPerSession} bài/buổi, trung bình{' '}
+            {heroWorkoutProgram.avgSetsPerSession} hiệp
+          </span>
+          <span>Thời lượng dự kiến: khoảng {heroWorkoutProgram.estimatedMinutes} phút/buổi</span>
+          {'equipmentPurityPct' in heroWorkoutProgram && (
+            <span>Độ khớp dụng cụ: {heroWorkoutProgram.equipmentPurityPct}%</span>
+          )}
+          {workoutError && <span role="alert">{workoutError}</span>}
+        </div>
+
+        <div className="steps-grid-3">
+          {heroWorkoutProgram.sessions.slice(0, 3).map((session, idx) => {
+            const coverImg =
+              session.image ||
+              ['/images/workout-push.svg', '/images/workout-pull.svg', '/images/workout-legs.svg'][
+                idx % 3
+              ];
+            return (
+              <article key={session.sessionKey} className="session-preview-card">
+                <div className="session-card-cover">
+                  <img src={coverImg} alt={session.name} loading="lazy" />
+                </div>
+                <div className="session-card-meta">
+                  <span className="food-tag">{session.dayLabel}</span>
+                  <span className="food-time">~{session.estimatedDurationMinutes} phút</span>
+                </div>
+                <h3>{session.name}</h3>
+                <ul className="session-ex-list">
+                  {session.exercises.map((ex) => (
+                    <li key={ex.exerciseKey}>
+                      <span>{ex.name}</span>
+                      <b>
+                        {ex.sets} × {ex.repsText}
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -369,209 +664,7 @@ export function Home() {
         </section>
       )}
 
-      <section className="container home-section">
-        <div className="section-head-row">
-          <div>
-            <h2>
-              {activeNutritionData
-                ? 'Thực đơn hôm nay của bạn'
-                : 'Thực đơn mẫu cân đối cả ngày'}
-            </h2>
-            <p className="section-lead">
-              {activeNutritionData
-                ? 'Bấm vào từng bữa để xem định lượng thành phần và đối chiếu với tổng dinh dưỡng ngày.'
-                : 'Minh họa cách phân bổ bữa ăn rõ ràng theo từng gram nguyên liệu. Bạn chưa áp dụng kế hoạch này.'}
-            </p>
-          </div>
-          <Link
-            to={activeNutritionData ? '/nhat-ky/an-uong' : '/de-xuat/dinh-duong'}
-            className="section-more-link"
-          >
-            {activeNutritionData ? 'Ghi nhật ký ăn uống' : 'Tạo thực đơn của bạn'}
-          </Link>
-        </div>
-
-        <div className="meals-grid-4">
-          {displayPlan.meals.slice(0, 3).map((meal) => {
-            const st = getMealLogStatus(meal.mealKey);
-            return (
-              <MealCard
-                key={meal.mealKey}
-                meal={meal}
-                statusTag={st.label}
-                statusTone={st.tone}
-                onSelect={() => setSelectedMeal(meal)}
-              />
-            );
-          })}
-
-          <article className="target-summary-card">
-            <div className="target-summary-head">
-              <span className="target-mode-label">
-                {activeNutritionData ? 'Đối chiếu toàn ngày' : 'Bản minh họa'}
-              </span>
-              <CheckCircle2 size={18} className="target-check-icon" />
-            </div>
-            <h3>Tổng dinh dưỡng ngày</h3>
-            <div className="target-rows">
-              <div className="target-row-item">
-                <div className="target-row-top">
-                  <span>Năng lượng</span>
-                  <b>{displayPlan.totalKcal} kcal</b>
-                </div>
-                <div className="target-bar">
-                  <i
-                    style={{
-                      width: `${clampPct(displayPlan.totalKcal, displayPlan.targets.kcalMax)}%`,
-                    }}
-                  />
-                </div>
-                <small>
-                  Khoảng mục tiêu: {displayPlan.targets.kcalMin}–{displayPlan.targets.kcalMax} kcal
-                </small>
-              </div>
-              <div className="target-row-item">
-                <div className="target-row-top">
-                  <span>Chất đạm</span>
-                  <b>{displayPlan.totalProtein} g</b>
-                </div>
-                <div className="target-bar">
-                  <i
-                    style={{
-                      width: `${clampPct(displayPlan.totalProtein, displayPlan.targets.proteinMax)}%`,
-                    }}
-                  />
-                </div>
-                <small>
-                  Khoảng mục tiêu: {displayPlan.targets.proteinMin}–{displayPlan.targets.proteinMax} g
-                </small>
-              </div>
-              <div className="target-row-item">
-                <div className="target-row-top">
-                  <span>Muối (Natri)</span>
-                  <b>{displayPlan.totalSodiumMg} mg</b>
-                </div>
-                <div className="target-bar">
-                  <i
-                    style={{
-                      width: `${clampPct(displayPlan.totalSodiumMg, displayPlan.targets.sodiumMaxMg)}%`,
-                    }}
-                  />
-                </div>
-                <small>Giới hạn tối đa: {displayPlan.targets.sodiumMaxMg} mg</small>
-              </div>
-              <div className="target-row-item">
-                <div className="target-row-top">
-                  <span>Chất xơ đã xác minh</span>
-                  <b>{displayPlan.totalFiberVerifiedMinG} g</b>
-                </div>
-                <small>
-                  {displayPlan.allFiberKnown
-                    ? 'Đầy đủ thông tin'
-                    : 'Một số nguyên liệu chưa đủ thông tin xơ'}
-                </small>
-              </div>
-            </div>
-            <Link to="/de-xuat/dinh-duong" className="btn-pill btn-citrus btn-sm target-card-btn">
-              Tạo đề xuất mới
-            </Link>
-          </article>
-        </div>
-      </section>
-
-      <section className="steps-band">
-        <div className="container">
-          <div className="section-head-row">
-            <div>
-              <h2>Quy trình từ hồ sơ đến nhật ký thực tế</h2>
-              <p className="section-lead">
-                Ba bước đơn giản giúp kế hoạch luôn rõ ràng và dễ điều chỉnh theo nhịp sống thật của bạn.
-              </p>
-            </div>
-            <Link to="/ho-so" className="section-more-link">
-              Cập nhật hồ sơ
-            </Link>
-          </div>
-
-          <div className="steps-rail">
-            {steps.map((step) => (
-              <article key={step.n} className="step-rail-item">
-                <span className="step-num">{step.n}</span>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="container home-section">
-        <div className="section-head-row">
-          <div>
-            <h2>
-              {heroWorkoutProgram.name} ({heroWorkoutProgram.daysPerWeek} buổi/tuần)
-            </h2>
-            <p className="section-lead">
-              {hasAppliedWorkout
-                ? 'Lịch tập tuần bạn đang áp dụng trong kế hoạch chính thức.'
-                : 'Minh họa một lịch tập cân đối theo nhóm cơ và khớp hoàn toàn với dụng cụ sẵn có.'}
-            </p>
-          </div>
-          <Link to="/de-xuat/tap-luyen" className="section-more-link">
-            Chọn lịch tập của bạn
-          </Link>
-        </div>
-
-        <div className="workout-meta-strip">
-          {'equipment' in heroWorkoutProgram && (
-            <span>
-              <Dumbbell size={15} /> {heroWorkoutProgram.equipment}
-            </span>
-          )}
-          <span>
-            <Layers size={15} /> {heroWorkoutProgram.avgExercisesPerSession} bài/buổi, trung bình{' '}
-            {heroWorkoutProgram.avgSetsPerSession} hiệp
-          </span>
-          <span>Thời lượng dự kiến: khoảng {heroWorkoutProgram.estimatedMinutes} phút/buổi</span>
-          {'equipmentPurityPct' in heroWorkoutProgram && (
-            <span>Độ khớp dụng cụ: {heroWorkoutProgram.equipmentPurityPct}%</span>
-          )}
-          {workoutError && <span role="alert">{workoutError}</span>}
-        </div>
-
-        <div className="steps-grid-3">
-          {heroWorkoutProgram.sessions.slice(0, 3).map((session, idx) => {
-            const coverImg =
-              session.image ||
-              ['/images/workout-push.svg', '/images/workout-pull.svg', '/images/workout-legs.svg'][
-                idx % 3
-              ];
-            return (
-              <article key={session.sessionKey} className="session-preview-card">
-                <div className="session-card-cover">
-                  <img src={coverImg} alt={session.name} loading="lazy" />
-                </div>
-                <div className="session-card-meta">
-                  <span className="food-tag">{session.dayLabel}</span>
-                  <span className="food-time">~{session.estimatedDurationMinutes} phút</span>
-                </div>
-                <h3>{session.name}</h3>
-                <ul className="session-ex-list">
-                  {session.exercises.map((ex) => (
-                    <li key={ex.exerciseKey}>
-                      <span>{ex.name}</span>
-                      <b>
-                        {ex.sets} × {ex.repsText}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
+      {!isSignedIn && <>
       <section className="container faq-block">
         <div className="faq-grid">
           <div className="faq-left">
@@ -611,6 +704,7 @@ export function Home() {
           </div>
         </div>
       </section>
+      </>}
 
       <MealDetailModal
         meal={selectedMeal}

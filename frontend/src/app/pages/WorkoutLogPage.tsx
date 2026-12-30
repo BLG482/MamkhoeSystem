@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Link, useOutletContext } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useOutletContext } from 'react-router';
 import {
   AlertTriangle,
   Check,
@@ -13,90 +13,20 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import { session } from '../../api/health';
+import { useWorkoutLogController } from './useWorkoutLogController';
+import { useDesktop } from '../useDesktop';
 import {
-  createWorkoutLog,
-  deleteRemoteWorkoutLog,
-  getWorkoutLogs,
-  session,
-  type RemoteWorkoutLog,
-} from '../../api/health';
-import { today } from '../../api/profile';
-import { useWorkout } from '../useWorkout';
-import type { PlannedSession, WorkoutExerciseLog } from '../../types';
-
-const STATUS_LABEL: Record<string, string> = {
-  completed: 'Hoàn thành',
-  partial: 'Một phần',
-  in_progress: 'Đang tập',
-  skipped: 'Bỏ qua',
-};
-
-type OverloadHint = {
-  message: string;
-  suggestedWeightKg: number | null;
-};
-
-function computeOverloadHint(exerciseName: string, logs: RemoteWorkoutLog[]): OverloadHint | null {
-  const key = exerciseName.trim().toLowerCase();
-  if (!key) return null;
-
-  for (const log of logs) {
-    if (log.recording_mode !== 'detailed' || log.result === 'skipped') continue;
-    const match = log.exercises.find(
-      (ex) => ex.exercise_name.trim().toLowerCase() === key && ex.sets.length > 0
-    );
-    if (!match) continue;
-
-    const dateLabel = String(log.workout_date).slice(0, 10).split('-').reverse().join('/');
-    const allCompleted =
-      match.result === 'completed' && match.sets.every((s) => s.outcome === 'completed');
-    const weights = match.sets
-      .map((s) => (s.weight_kg != null ? Number(s.weight_kg) : 0))
-      .filter((w) => Number.isFinite(w) && w > 0);
-
-    if (weights.length > 0) {
-      const maxWeight = Math.max(...weights);
-      const reps = match.sets.map((s) => (s.reps != null ? Number(s.reps) : 0)).filter((r) => r > 0);
-      const avgReps = reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : 0;
-      if (allCompleted) {
-        const step = maxWeight >= 20 ? 2.5 : 1;
-        const nextWeight = Math.round((maxWeight + step) * 2) / 2;
-        return {
-          message: `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} mức ${maxWeight} kg (đạt hết) → Hôm nay thử ${nextWeight} kg.`,
-          suggestedWeightKg: nextWeight,
-        };
-      }
-      return {
-        message: `Lần trước (${dateLabel}) chưa đạt trọn bộ ở ${maxWeight} kg → Nên giữ mức ${maxWeight} kg để ổn định kỹ thuật.`,
-        suggestedWeightKg: maxWeight,
-      };
-    }
-
-    if (match.prescription_type === 'duration') {
-      const durs = match.sets
-        .map((s) => (s.duration_seconds != null ? Number(s.duration_seconds) : 0))
-        .filter((d) => d > 0);
-      const avgDur = durs.length ? Math.round(durs.reduce((a, b) => a + b, 0) / durs.length) : 0;
-      return {
-        message: allCompleted
-          ? `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgDur ? ` × ${avgDur}s` : ''} (đạt hết) → Thử tăng thêm 5–10 giây mỗi hiệp.`
-          : `Lần trước (${dateLabel}): giữ mốc ${avgDur || 30}s và tập trung giữ form chắc hơn.`,
-        suggestedWeightKg: null,
-      };
-    }
-
-    const reps = match.sets.map((s) => (s.reps != null ? Number(s.reps) : 0)).filter((r) => r > 0);
-    const avgReps = reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : 0;
-    return {
-      message: allCompleted
-        ? `Lần trước (${dateLabel}): ${match.sets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} (đạt hết) → Hôm nay thử tăng thêm 1–2 lần mỗi hiệp.`
-        : `Lần trước (${dateLabel}): giữ mốc ${avgReps || 10} lần và kiểm soát nhịp độ tốt hơn.`,
-      suggestedWeightKg: null,
-    };
-  }
-
-  return null;
-}
+  computeOverloadHint,
+  findExistingForSession,
+  isDetailedServerLog,
+  isRecordedWorkoutSet,
+  parsePlannedTargetValue,
+  STATUS_LABEL,
+  summarizeDetailedLog,
+  summarizeDraftSets,
+  type WorkoutStatus,
+} from './workoutLogState';
 
 function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -107,7 +37,9 @@ function formatTimer(seconds: number): string {
 
 function playBeep() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const osc = ctx.createOscillator();
@@ -125,20 +57,43 @@ function playBeep() {
 }
 
 function WorkoutLogContent() {
-  const { current: remoteWorkout, error: workoutError } = useWorkout();
-  const [logs, setLogs] = useState<RemoteWorkoutLog[]>([]);
-  const [loadingLogs, setLoadingLogs] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [date, setDate] = useState(today);
-  const [activeSessionKey, setActiveSessionKey] = useState<string>('');
-  const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
-  const [sessionStatus, setSessionStatus] = useState<
-    'in_progress' | 'completed' | 'partial' | 'skipped'
-  >('completed');
-  const [notice, setNotice] = useState('');
+  const desktop = useDesktop();
+  const c = useWorkoutLogController();
+  const {
+    remoteWorkout,
+    workoutError,
+    loadingPlan,
+    reloadWorkoutPlan,
+    sessions,
+    historyLogs,
+    loadingHistory,
+    dayLogs,
+    dayLogsStatus,
+    dayLogsError,
+    dayDataReady,
+    editorReadyForActive,
+    interactionLocked,
+    activeSessionHasConflict,
+    busy,
+    error,
+    date,
+    activeSessionKey,
+    exerciseLogs,
+    sessionStatus,
+    detailDirty,
+    reloadingSaved,
+    reloadSavedError,
+    notice,
+    visiblePendingQuick,
+    pendingSwitch,
+    visibleConflict,
+    conflictDraftChanged,
+    conflictLiveDraftResolution,
+    recoverableDraft,
+    deleteLocked,
+  } = c;
 
-  // Rest timer state
+  // Rest timer state (UI-only)
   const [restTotalSec, setRestTotalSec] = useState(60);
   const [restRemainingSec, setRestRemainingSec] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -180,190 +135,537 @@ function WorkoutLogContent() {
     setRestRemainingSec(restTotalSec);
   };
 
-  const loadLogs = useCallback(async () => {
-    setLoadingLogs(true);
-    setError('');
-    try {
-      const rows = await getWorkoutLogs();
-      setLogs(rows);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không tải được nhật ký tập luyện.');
-    } finally {
-      setLoadingLogs(false);
-    }
-  }, []);
+  const editor = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const handled = useRef('');
+  const [requested, setRequested] = useState('');
+  const [focus, setFocus] = useState<{ key: string; index: number }>();
+  const binding = date + '/' + activeSessionKey;
+  const index = focus?.key === binding && exerciseLogs[focus.index] ? focus.index : -1;
+  const { requestSessionChange } = c;
 
   useEffect(() => {
-    void loadLogs();
-  }, [loadLogs]);
-
-  const sessions = remoteWorkout?.sessions || [];
-
-  const loadSessionIntoEditor = useCallback((s: PlannedSession) => {
-    setActiveSessionKey(s.sessionKey);
-    setExerciseLogs(
-      s.exercises.map((ex) => ({
-        name: ex.name,
-        result: 'completed',
-        sets: Array.from({ length: ex.sets }, (_, idx) => ({
-          setOrder: idx + 1,
-          reps: ex.prescriptionType === 'reps' ? parseInt(ex.repsText, 10) || 10 : null,
-          durationSeconds: ex.prescriptionType === 'duration' ? parseInt(ex.repsText, 10) || 30 : null,
-          weightKg: null,
-          outcome: 'completed',
-        })),
-      }))
-    );
-    setNotice('');
-  }, []);
+    if (interactionLocked || !editorReadyForActive || handled.current === location.key) return;
+    handled.current = location.key;
+    const key = new URLSearchParams(location.search).get('buoi');
+    const target = sessions.find((s) => s.sessionKey === key);
+    if (target) {
+      setRequested(target.sessionKey);
+      requestSessionChange(target);
+    }
+  }, [location, sessions, interactionLocked, editorReadyForActive, requestSessionChange]);
 
   useEffect(() => {
-    if (sessions.length > 0 && !activeSessionKey) {
-      loadSessionIntoEditor(sessions[0]);
+    if (pendingSwitch || recoverableDraft || visibleConflict || visiblePendingQuick || error) {
+      document.querySelector('.training-log [role="alertdialog"], .training-log .workout-draft-banner, .training-log [role="alert"]')
+        ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      return;
     }
-  }, [sessions, activeSessionKey, loadSessionIntoEditor]);
+    if (!requested || requested !== activeSessionKey || !editorReadyForActive) return;
+    setRequested('');
+    const unfinished = exerciseLogs.findIndex((ex) => ex.sets.some((s) => s.outcome === 'pending'));
+    setFocus({ key: binding, index: index >= 0 ? index : Math.max(0, unfinished) });
+  }, [requested, activeSessionKey, binding, editorReadyForActive, exerciseLogs, index,
+      pendingSwitch, recoverableDraft, visibleConflict, visiblePendingQuick, error]);
+
+  useEffect(() => {
+    if (!focus || focus.key !== binding) return;
+    const panel = editor.current;
+    const exercise = panel?.querySelector<HTMLDetailsElement>('details.exercise-log-block:not([hidden])');
+    if (exercise) exercise.open = true;
+    panel?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    panel?.focus({ preventScroll: true });
+  }, [focus, binding]);
+
+  useEffect(() => {
+    setTimerRunning(false);
+    setTimerFinished(false);
+    setRestRemainingSec(60);
+    setRestTotalSec(60);
+    // A deep link may already have queued focus for the new session in this render.
+    setFocus((current) => current?.key === binding ? current : undefined);
+  }, [binding]);
 
   const selected = sessions.find((s) => s.sessionKey === activeSessionKey);
   const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
-
-  const updateSetField = (
-    exIdx: number,
-    setIdx: number,
-    field: 'reps' | 'durationSeconds' | 'weightKg',
-    rawVal: string
-  ) => {
-    setExerciseLogs((prev) =>
-      prev.map((ex, i) => {
-        if (i !== exIdx) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s, j) => {
-            if (j !== setIdx) return s;
-            const val = rawVal.trim() === '' ? null : Number(rawVal);
-            return { ...s, [field]: val };
-          }),
-        };
-      })
-    );
-  };
-
-  const applySuggestedWeight = (exIdx: number, weightKg: number) => {
-    setExerciseLogs((prev) =>
-      prev.map((ex, i) => {
-        if (i !== exIdx) return ex;
-        return {
-          ...ex,
-          sets: ex.sets.map((s) => ({ ...s, weightKg })),
-        };
-      })
-    );
-    setNotice(`Đã điền mức tạ gợi ý ${weightKg} kg cho tất cả các hiệp.`);
-  };
-
-  const handleSaveDetailed = async () => {
-    if (busy) return;
-    const sessionObj = sessions.find((s) => s.sessionKey === activeSessionKey);
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const res = await createWorkoutLog({
-        planned_session_key: sessionObj ? sessionObj.sessionKey.slice(0, 36) : null,
-        workout_date: date,
-        result: sessionStatus,
-        recording_mode: 'detailed',
-        note: sessionObj ? `${sessionObj.dayLabel}: ${sessionObj.name}` : 'Buổi tập tự do',
-        exercises:
-          sessionStatus === 'skipped'
-            ? []
-            : exerciseLogs.map((ex, idx) => ({
-                exercise_name: ex.name,
-                prescription_type: timed(idx) ? 'duration' : 'reps',
-                result: ex.result,
-                sets: ex.sets.map((s) => ({
-                  set_order: s.setOrder,
-                  set_type: 'working',
-                  outcome: s.outcome,
-                  reps: s.reps,
-                  duration_seconds: s.durationSeconds,
-                  weight_kg: s.weightKg,
-                })),
-              })),
-      });
-      setLogs(res.logs);
-      setNotice('Đã lưu nhật ký chi tiết từng hiệp vào tài khoản (mức tạ bỏ trống để là chưa có thông tin).');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được buổi tập.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleQuickComplete = async (s: PlannedSession, result: 'completed' | 'skipped') => {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const res = await createWorkoutLog({
-        planned_session_key: s.sessionKey.slice(0, 36),
-        workout_date: date,
-        result,
-        recording_mode: 'quick',
-        exercises: [],
-        note: `${s.dayLabel}: ${s.name}`,
-      });
-      setLogs(res.logs);
-      setNotice(
-        `Đã lưu trạng thái "${result === 'completed' ? 'Hoàn thành' : 'Bỏ qua'}" cho ${s.dayLabel}.`
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không lưu được trạng thái buổi tập.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDelete = async (workoutLogId: number) => {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      await deleteRemoteWorkoutLog(workoutLogId);
-      setLogs((prev) => prev.filter((l) => l.workout_log_id !== workoutLogId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không xóa được bản ghi buổi tập.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const timerPct =
-    restTotalSec > 0 ? Math.min(100, Math.max(0, ((restTotalSec - restRemainingSec) / restTotalSec) * 100)) : 0;
+    restTotalSec > 0
+      ? Math.min(100, Math.max(0, ((restTotalSec - restRemainingSec) / restTotalSec) * 100))
+      : 0;
+  const loadIssueMessage = workoutError || dayLogsError;
 
   return (
-    <div className="container page-section">
+    <div className="container page-section daily-log training-log">
       <section className="page-head-block">
         <div>
           <h1>Nhật ký tập luyện thực tế</h1>
-          <p>
-            Ghi nhận rõ trạng thái buổi tập, xem gợi ý tăng tạ từ buổi trước và dùng đồng hồ đếm ngược nghỉ giữa hiệp.
-          </p>
+          <p>Chọn Xong nhanh để ghi cả buổi hoặc Ghi từng hiệp để nhập số lần và mức tạ.</p>
         </div>
         <label className="date-picker-pill">
           <span>Ngày tập</span>
-          <input type="date" disabled={busy} value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
+          <input
+            type="date"
+            disabled={busy}
+            value={date}
+            onChange={(e) => {
+              if (e.target.value) c.requestDateChange(e.target.value);
+            }}
+          />
         </label>
       </section>
 
-      {(error || workoutError) && (
+      {(error || reloadSavedError || loadIssueMessage) && (
         <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
           <AlertTriangle size={16} />
-          <span>{error || workoutError}</span>
+          <span>{error || reloadSavedError || loadIssueMessage}</span>
+          {reloadSavedError && !loadIssueMessage && (
+            <button
+              type="button"
+              disabled={busy || reloadingSaved}
+              className="btn-pill btn-outline btn-xs"
+              style={{ marginLeft: 'auto' }}
+              onClick={c.requestReloadSaved}
+            >
+              Thử lại tải bản đã lưu
+            </button>
+          )}
+          {loadIssueMessage && (
+            <button
+              type="button"
+              disabled={busy}
+              className="btn-pill btn-outline btn-xs"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => {
+                if (workoutError) void reloadWorkoutPlan();
+                if (dayLogsStatus === 'error') void c.loadDayLogs(date);
+              }}
+            >
+              Thử lại
+            </button>
+          )}
         </div>
       )}
 
-      {sessions.length === 0 ? (
+      {pendingSwitch && (
+        <div className="inline-confirm-card info" role="alertdialog" aria-label="Thay đổi chưa lưu">
+          <b>
+            <AlertTriangle size={15} /> Bạn có thay đổi chưa lưu ở ngày {date}
+          </b>
+          <p>
+            {pendingSwitch.kind === 'reload_saved' ? (
+              <>
+                Nếu tải lại bản đã lưu từ máy chủ, các chỉnh sửa chưa lưu hiện tại sẽ bị bỏ.
+              </>
+            ) : (
+              <>
+                Nếu chuyển sang{' '}
+                <b>
+                  {pendingSwitch.kind === 'date'
+                    ? `ngày ${pendingSwitch.nextDate}`
+                    : `${pendingSwitch.nextSession.dayLabel}: ${pendingSwitch.nextSession.name}`}
+                </b>
+                , các chỉnh sửa chưa lưu hiện tại sẽ bị bỏ để tránh mang dữ liệu cũ sang buổi khác.
+              </>
+            )}
+          </p>
+          <div className="inline-confirm-actions">
+            {pendingSwitch.kind !== 'reload_saved' && (
+              <button
+                type="button"
+                disabled={busy}
+                className="btn-pill btn-forest btn-xs"
+                onClick={c.keepDraftAndConfirmPendingSwitch}
+              >
+                Giữ bản nháp và chuyển
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              className="btn-pill btn-forest-soft btn-xs"
+              onClick={c.confirmPendingSwitch}
+            >
+              {pendingSwitch.kind === 'reload_saved'
+                ? 'Bỏ thay đổi và tải lại bản đã lưu'
+                : 'Bỏ thay đổi và chuyển'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="btn-pill btn-outline btn-xs"
+              onClick={() => { setRequested(''); c.cancelPendingSwitch(); }}
+            >
+              Ở lại để lưu
+            </button>
+          </div>
+        </div>
+      )}
+
+      {recoverableDraft && (() => {
+        const activeSess = sessions.find((s) => s.sessionKey === activeSessionKey);
+        const serverExisting = activeSess ? findExistingForSession(activeSess, date, dayLogs) : undefined;
+        const serverChanged =
+          (serverExisting?.workout_log_id ?? null) !== recoverableDraft.baseLogId ||
+          (serverExisting?.row_version ?? null) !== recoverableDraft.baseRowVersion;
+        return (
+          <div
+            className="inline-confirm-card info workout-draft-banner"
+            role="region"
+            aria-label="Bản nháp cục bộ chưa lưu"
+          >
+            <b>
+              <AlertTriangle size={15} /> Có bản nháp cục bộ chưa lưu cho buổi ngày {recoverableDraft.workoutDate}
+            </b>
+            <p>
+              Đang hiển thị dữ liệu thật từ máy chủ
+              {serverExisting
+                ? ` (#${serverExisting.workout_log_id}, v${serverExisting.row_version ?? 1} · ${STATUS_LABEL[serverExisting.result] || serverExisting.result})`
+                : ' (chưa có bản ghi nào)'}
+              . Bản nháp trên trình duyệt: <b>{summarizeDraftSets(recoverableDraft.exerciseLogs)}</b> ·
+              trạng thái <b>{STATUS_LABEL[recoverableDraft.sessionStatus] || recoverableDraft.sessionStatus}</b>.
+              {' '}Chọn tiếp tục hoặc bỏ bản nháp trước khi sửa buổi này.
+              {serverChanged && (
+                <> Lưu ý: bản máy chủ đã thay đổi sau khi lưu nháp — khi lưu lại hệ thống sẽ đối chiếu xung đột.</>
+              )}
+            </p>
+            <div className="inline-confirm-actions">
+              <button
+                type="button"
+                disabled={interactionLocked}
+                className="btn-pill btn-forest btn-xs"
+                onClick={c.restoreRecoverableDraft}
+              >
+                Tiếp tục bản nháp
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="btn-pill btn-outline btn-xs"
+                onClick={c.discardRecoverableDraft}
+              >
+                Bỏ bản nháp này
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {visibleConflict && (() => {
+        const op = visibleConflict.operation;
+        const isQuickConflict = op.actionType !== 'save_detailed';
+        const latest = visibleConflict.latestServerLog;
+        const latestHasDetails = isDetailedServerLog(latest);
+        const showDraftContext = detailDirty && visibleConflict.sessionKey === activeSessionKey;
+        return (
+          <div className="inline-confirm-card" role="alertdialog" aria-label="Xung đột phiên bản buổi tập">
+            <b>
+              <AlertTriangle size={15} /> Xung đột dữ liệu buổi "{visibleConflict.session.name}" ngày{' '}
+              {visibleConflict.workoutDate}
+            </b>
+            <p>
+              {visibleConflict.message}{' '}
+              {isQuickConflict ? (
+                showDraftContext ? (
+                  <>
+                    Thao tác trước đó là chỉ đổi trạng thái sang{' '}
+                    <b>{STATUS_LABEL[op.targetResult] || op.targetResult}</b> (không thay hiệp/tạ).
+                    Bản nháp của bạn (<b>{summarizeDraftSets(exerciseLogs)}</b>) vẫn được giữ nguyên.
+                  </>
+                ) : (
+                  <>
+                    Thao tác trước đó là chỉ đổi trạng thái sang{' '}
+                    <b>{STATUS_LABEL[op.targetResult] || op.targetResult}</b> (không lấy hiệp mặc định để ghi đè dữ liệu máy chủ).
+                  </>
+                )
+              ) : (
+                <>
+                  Thao tác trước đó dự định lưu chi tiết với trạng thái{' '}
+                  <b>{STATUS_LABEL[op.targetResult] || op.targetResult}</b> (
+                  <b>{summarizeDraftSets(op.confirmedExercises)}</b>). Nút Lưu thường đã tạm khóa để
+                  tránh ghi đè bằng mã bản ghi cũ
+                  {visibleConflict.staleLogId ? ` (#${visibleConflict.staleLogId})` : ''}.
+                </>
+              )}
+            </p>
+
+            {conflictDraftChanged && conflictLiveDraftResolution && (
+              <p className="muted-line" style={{ color: '#9a3412', fontWeight: 600 }}>
+                {conflictLiveDraftResolution.mode === 'quick_status_skipped' ? (
+                  <>
+                    Bạn vừa đổi trạng thái sang <b>Bỏ qua</b> sau khi xung đột xảy ra (bản nháp:{' '}
+                    <b>{summarizeDraftSets(exerciseLogs)}</b>). Thao tác Bỏ qua chỉ đổi trạng thái,
+                    không lưu các hiệp chi tiết; vui lòng chọn giữ hoặc bỏ bản nháp.
+                  </>
+                ) : (
+                  <>
+                    Bạn vừa chỉnh sửa bản nháp sau khi xung đột xảy ra (
+                    <b>{summarizeDraftSets(exerciseLogs)}</b> · trạng thái sắp gửi:{' '}
+                    <b>
+                      {STATUS_LABEL[conflictLiveDraftResolution.targetResult] ||
+                        conflictLiveDraftResolution.targetResult}
+                    </b>
+                    ). Vui lòng xác nhận lại nội dung đã cập nhật trước khi gửi lên máy chủ.
+                  </>
+                )}
+              </p>
+            )}
+
+            {visibleConflict.fetchStatus === 'loading' ? (
+              <p className="muted-line">Đang tải bản ghi mới nhất từ máy chủ để đối chiếu...</p>
+            ) : visibleConflict.fetchStatus === 'error' ? (
+              <>
+                <p className="muted-line">{visibleConflict.fetchError}</p>
+                <div className="inline-confirm-actions">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn-pill btn-forest btn-xs"
+                    onClick={() =>
+                      void c.refreshConflictLatest(
+                        visibleConflict.workoutDate,
+                        visibleConflict.session
+                      )
+                    }
+                  >
+                    Tải lại bản mới nhất
+                  </button>
+                </div>
+              </>
+            ) : latest ? (
+              <>
+                <p>
+                  Bản hiện hành trên máy chủ: <b>#{latest.workout_log_id}</b> (v
+                  {latest.row_version ?? 1}) ·{' '}
+                  <b>{STATUS_LABEL[latest.result] || latest.result}</b> ·{' '}
+                  {latest.recording_mode === 'quick'
+                    ? 'Chế độ nhanh (không có hiệp)'
+                    : summarizeDetailedLog(latest)}
+                  .
+                </p>
+                <div className="inline-confirm-actions">
+                  {isQuickConflict ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-pill btn-forest btn-xs"
+                        onClick={() => void c.retryConflictOperation()}
+                      >
+                        Xác nhận chỉ đổi trạng thái bản #{latest.workout_log_id} sang "
+                        {STATUS_LABEL[op.targetResult] || op.targetResult}"
+                        {latestHasDetails ? ' (giữ nguyên các hiệp)' : ''}
+                      </button>
+                      {op.targetResult === 'completed' && showDraftContext && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest-soft btn-xs"
+                          onClick={() =>
+                            void c.retryConflictOperation({
+                              useLiveDraft: true,
+                              overrideActionType: 'save_detailed',
+                              overrideResult: 'completed',
+                            })
+                          }
+                        >
+                          Lưu chi tiết bản nháp và hoàn thành lên bản #{latest.workout_log_id}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-pill btn-outline btn-xs"
+                        onClick={c.discardConflictAndLoadLatest}
+                      >
+                        {showDraftContext
+                          ? 'Tải bản mới từ máy chủ (bỏ nháp)'
+                          : 'Hủy và tải bản mới (không ghi)'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {conflictDraftChanged && conflictLiveDraftResolution ? (
+                        conflictLiveDraftResolution.mode === 'quick_status_skipped' ? (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="btn-pill btn-forest btn-xs"
+                              onClick={() =>
+                                void c.retryConflictOperation({
+                                  useLiveDraft: true,
+                                  overrideActionType: 'quick_status_only',
+                                  overrideResult: 'skipped',
+                                })
+                              }
+                            >
+                              Chỉ đổi trạng thái bản #{latest.workout_log_id} sang "Bỏ qua", giữ bản nháp
+                              {latestHasDetails ? ' (giữ nguyên các hiệp)' : ''}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="btn-pill btn-outline btn-xs"
+                              onClick={() =>
+                                void c.retryConflictOperation({
+                                  useLiveDraft: true,
+                                  overrideActionType: 'quick_status_discard_draft',
+                                  overrideResult: 'skipped',
+                                })
+                              }
+                            >
+                              Bỏ nháp và chỉ đổi trạng thái bản #{latest.workout_log_id} sang "Bỏ qua"
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="btn-pill btn-forest btn-xs"
+                            onClick={() =>
+                              void c.retryConflictOperation({ useLiveDraft: true })
+                            }
+                          >
+                            Xác nhận áp dụng bản nháp đã cập nhật lên bản #{latest.workout_log_id}
+                          </button>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest btn-xs"
+                          onClick={() => void c.retryConflictOperation()}
+                        >
+                          Áp dụng bản nháp lên bản mới (#{latest.workout_log_id})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-pill btn-outline btn-xs"
+                        onClick={c.discardConflictAndLoadLatest}
+                      >
+                        Tải bản mới từ máy chủ (bỏ nháp)
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn-pill btn-outline btn-xs"
+                    onClick={() =>
+                      void c.refreshConflictLatest(
+                        visibleConflict.workoutDate,
+                        visibleConflict.session
+                      )
+                    }
+                  >
+                    Làm mới đối chiếu
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  Bản ghi cũ
+                  {visibleConflict.staleLogId ? ` #${visibleConflict.staleLogId}` : ''} đã bị xóa ở
+                  phiên khác nên hiện không còn bản đang hoạt động.
+                </p>
+                <div className="inline-confirm-actions">
+                  {isQuickConflict ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="btn-pill btn-forest btn-xs"
+                      onClick={() => void c.retryConflictOperation()}
+                    >
+                      Tạo mới trạng thái "{STATUS_LABEL[op.targetResult] || op.targetResult}" (chế độ nhanh)
+                    </button>
+                  ) : conflictDraftChanged && conflictLiveDraftResolution ? (
+                    conflictLiveDraftResolution.mode === 'quick_status_skipped' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest btn-xs"
+                          onClick={() =>
+                            void c.retryConflictOperation({
+                              useLiveDraft: true,
+                              overrideActionType: 'quick_status_only',
+                              overrideResult: 'skipped',
+                            })
+                          }
+                        >
+                          Tạo mới trạng thái "Bỏ qua" (chế độ nhanh), giữ bản nháp
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-outline btn-xs"
+                          onClick={() =>
+                            void c.retryConflictOperation({
+                              useLiveDraft: true,
+                              overrideActionType: 'quick_status_discard_draft',
+                              overrideResult: 'skipped',
+                            })
+                          }
+                        >
+                          Bỏ nháp và tạo mới trạng thái "Bỏ qua"
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-pill btn-forest btn-xs"
+                        onClick={() => void c.retryConflictOperation({ useLiveDraft: true })}
+                      >
+                        Xác nhận tạo lại bản mới từ bản nháp đã cập nhật
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="btn-pill btn-forest btn-xs"
+                      onClick={() => void c.retryConflictOperation()}
+                    >
+                      Tạo lại bản ghi mới từ bản nháp
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn-pill btn-outline btn-xs"
+                    onClick={c.discardConflictAndLoadLatest}
+                  >
+                    {showDraftContext ? 'Bỏ nháp và làm mới ngày này' : 'Hủy và làm mới ngày này'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
+
+      {loadingPlan ? (
+        <div className="empty-filter-box">
+          <h2>Đang tải lịch tập tuần...</h2>
+          <p>Vui lòng chờ hệ thống đồng bộ lịch tập và nhật ký ngày {date}.</p>
+        </div>
+      ) : workoutError ? (
+        <div className="empty-filter-box">
+          <h2>Không tải được lịch tập tuần</h2>
+          <p>{workoutError}</p>
+          <button
+            type="button"
+            className="btn-pill btn-forest"
+            onClick={() => void reloadWorkoutPlan()}
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : sessions.length === 0 ? (
         <div className="empty-filter-box">
           <h2>Chưa có lịch tập tuần đang áp dụng</h2>
           <p>Hãy tạo và áp dụng một lịch tập tuần để ghi nhận theo từng buổi kế hoạch.</p>
@@ -377,15 +679,130 @@ function WorkoutLogContent() {
             <div className="panel-head">
               <div>
                 <h2>{remoteWorkout?.name}</h2>
+                {dayLogsStatus === 'loading' && (
+                  <small className="muted-line">Đang đồng bộ nhật ký ngày {date}...</small>
+                )}
               </div>
               <span className="panel-icon">
                 <Dumbbell size={18} />
               </span>
             </div>
 
+            {visiblePendingQuick && (() => {
+              const livePendingHasDraft =
+                visiblePendingQuick.sessionKey === activeSessionKey && detailDirty;
+              return (
+                <div
+                  className="inline-confirm-card"
+                  role="alertdialog"
+                  aria-label="Xác nhận cập nhật trạng thái buổi tập"
+                >
+                  <b>
+                    <AlertTriangle size={15} />{' '}
+                    {livePendingHasDraft
+                      ? `Bạn đang có chi tiết chưa lưu ở buổi "${visiblePendingQuick.session.name}" (${visiblePendingQuick.workoutDate})`
+                      : `Buổi "${visiblePendingQuick.session.name}" ngày ${visiblePendingQuick.workoutDate} đã có chi tiết từng hiệp`}
+                  </b>
+                  <p>
+                    {livePendingHasDraft ? (
+                      visiblePendingQuick.result === 'completed' ? (
+                        <>
+                          Bản nháp trên màn hình (<b>{summarizeDraftSets(exerciseLogs)}</b>) chưa được
+                          lưu. Chọn <b>Lưu chi tiết và hoàn thành</b> để lưu cả các hiệp, hoặc{' '}
+                          <b>Chỉ đổi trạng thái, giữ bản nháp</b> nếu bạn chỉ muốn cập nhật trạng thái.
+                        </>
+                      ) : (
+                        <>
+                          Thao tác <b>Bỏ qua</b> không lưu các hiệp/mức tạ bạn đang nhập (
+                          <b>{summarizeDraftSets(exerciseLogs)}</b>). Bạn có thể giữ bản nháp để lưu
+                          sau hoặc bỏ nháp rõ ràng.
+                        </>
+                      )
+                    ) : (
+                      <>
+                        Bản ghi hiện tại đang lưu{' '}
+                        <b>
+                          {visiblePendingQuick.existing
+                            ? summarizeDetailedLog(visiblePendingQuick.existing)
+                            : 'chi tiết từng hiệp'}
+                        </b>
+                        . Chọn <b>Đổi trạng thái (giữ nguyên các hiệp)</b> để chỉ chuyển sang{' '}
+                        <b>
+                          {STATUS_LABEL[visiblePendingQuick.result] || visiblePendingQuick.result}
+                        </b>{' '}
+                        mà không làm mất số lần, mức tạ và ghi chú đã lưu.
+                      </>
+                    )}
+                  </p>
+                  <div className="inline-confirm-actions">
+                    {livePendingHasDraft && visiblePendingQuick.result === 'completed' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest btn-xs"
+                          onClick={() => void c.confirmQuickStatus('save_detailed_completed')}
+                        >
+                          Lưu chi tiết và hoàn thành
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest-soft btn-xs"
+                          onClick={() => void c.confirmQuickStatus('status_only')}
+                        >
+                          Chỉ đổi trạng thái, giữ bản nháp
+                        </button>
+                      </>
+                    ) : livePendingHasDraft && visiblePendingQuick.result === 'skipped' ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest btn-xs"
+                          onClick={() => void c.confirmQuickStatus('status_only')}
+                        >
+                          Chỉ đổi trạng thái sang Bỏ qua, giữ bản nháp
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-outline btn-xs"
+                          onClick={() => void c.confirmQuickStatus('discard_draft')}
+                        >
+                          Bỏ nháp và chỉ lưu trạng thái Bỏ qua
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="btn-pill btn-forest btn-xs"
+                        onClick={() => void c.confirmQuickStatus('status_only')}
+                      >
+                        Đổi trạng thái (giữ nguyên các hiệp)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="btn-pill btn-outline btn-xs"
+                      onClick={c.cancelPendingQuick}
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="planned-log-list">
               {sessions.map((s) => {
-                const existing = logs.find((l) => l.workout_date.slice(0, 10) === date && l.planned_session_key === s.sessionKey.slice(0, 36));
+                const existing = dayDataReady ? findExistingForSession(s, date, dayLogs) : undefined;
+                const isSessionConflicted = Boolean(
+                  visibleConflict && visibleConflict.sessionKey === s.sessionKey
+                );
+                const awaitingDraft = Boolean(recoverableDraft && recoverableDraft.sessionKey === s.sessionKey);
                 return (
                   <div
                     key={s.sessionKey}
@@ -415,24 +832,28 @@ function WorkoutLogContent() {
                     <div className="planned-log-controls">
                       <button
                         type="button"
+                        disabled={interactionLocked}
                         className="btn-pill btn-forest btn-sm"
-                        onClick={() => loadSessionIntoEditor(s)}
+                        onClick={() => {
+                          setRequested(s.sessionKey);
+                          c.requestSessionChange(s);
+                        }}
                       >
                         Ghi từng hiệp
                       </button>
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={interactionLocked || isSessionConflicted || awaitingDraft}
                         className="btn-pill btn-forest-soft btn-sm"
-                        onClick={() => void handleQuickComplete(s, 'completed')}
+                        onClick={() => void c.handleQuickComplete(s, 'completed')}
                       >
                         <Check size={14} /> Xong nhanh
                       </button>
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={interactionLocked || isSessionConflicted || awaitingDraft}
                         className="btn-pill btn-outline btn-sm"
-                        onClick={() => void handleQuickComplete(s, 'skipped')}
+                        onClick={() => void c.handleQuickComplete(s, 'skipped')}
                       >
                         <SkipForward size={14} /> Bỏ qua
                       </button>
@@ -443,20 +864,28 @@ function WorkoutLogContent() {
             </div>
           </section>
 
-          <section className="panel-card">
+          <section className="panel-card training-editor" ref={editor} tabIndex={-1}>
             <div className="panel-head">
               <div>
                 <h2>Chi tiết từng hiệp thực tế</h2>
+                <small className="muted-line">
+                  {dayLogsStatus === 'loading'
+                    ? `Đang tải bản ghi ngày ${date}...`
+                    : dayLogsStatus === 'error'
+                      ? 'Chưa tải được dữ liệu ngày này — đã tạm khóa lưu.'
+                      : selected
+                        ? `${selected.dayLabel}: ${selected.name} (${date})${
+                            detailDirty ? ' · có chi tiết chưa lưu' : ''
+                          }`
+                        : ''}
+                </small>
               </div>
               <select
                 aria-label="Trạng thái buổi tập"
+                disabled={interactionLocked || !editorReadyForActive}
                 style={{ width: 'auto', minWidth: 165 }}
                 value={sessionStatus}
-                onChange={(e) =>
-                  setSessionStatus(
-                    e.target.value as 'in_progress' | 'completed' | 'partial' | 'skipped'
-                  )
-                }
+                onChange={(e) => c.updateSessionStatus(e.target.value as WorkoutStatus)}
               >
                 <option value="in_progress">Đang tập</option>
                 <option value="completed">Hoàn thành</option>
@@ -465,7 +894,18 @@ function WorkoutLogContent() {
               </select>
             </div>
 
-            {/* Rest Timer */}
+            {index >= 0 && (
+              <div className="exercise-switch">
+                <button type="button" disabled={index === 0}
+                  onClick={() => setFocus({ key: binding, index: index - 1 })}>Bài trước</button>
+                <strong aria-live="polite">Bài {index + 1}/{exerciseLogs.length}</strong>
+                <button type="button" disabled={index === exerciseLogs.length - 1}
+                  onClick={() => setFocus({ key: binding, index: index + 1 })}>Bài sau</button>
+                <button type="button" onClick={() => setFocus(undefined)}>Xem tất cả bài</button>
+              </div>
+            )}
+            <details className="training-rest" open={timerRunning || timerFinished || restRemainingSec !== restTotalSec}>
+              <summary>Đồng hồ nghỉ giữa hiệp</summary>
             <div className={`rest-timer-bar ${timerFinished ? 'finished' : ''}`}>
               <div className="rest-timer-top">
                 <div className="rest-timer-readout">
@@ -533,91 +973,202 @@ function WorkoutLogContent() {
               </div>
             </div>
 
-            <div className="sets-editor-list">
-              {exerciseLogs.map((ex, exIdx) => {
-                const restSec = selected?.exercises[exIdx]?.restSeconds || 60;
-                const hint = computeOverloadHint(ex.name, logs);
-                return (
-                  <details key={`${activeSessionKey}-${exIdx}`} className="exercise-log-block">
-                    <summary className="exercise-summary-row">
-                      <span>
-                        {exIdx + 1}. {ex.name} · {ex.sets.length} hiệp
-                      </span>
-                      <button
-                        type="button"
-                        className="exercise-rest-btn"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          startRestTimer(restSec);
-                        }}
-                      >
-                        <Timer size={12} /> Nghỉ {restSec}s
-                      </button>
-                    </summary>
-
-                    {hint && (
-                      <div className="overload-hint-box">
-                        <div className="overload-hint-text">
-                          <TrendingUp size={15} />
-                          <span>{hint.message}</span>
-                        </div>
-                        {hint.suggestedWeightKg !== null && (
+            </details>
+            {dayLogsStatus === 'loading' ? (
+              <p className="muted-line" style={{ padding: '16px 0' }}>
+                Đang tải chi tiết buổi tập đã lưu của ngày {date}...
+              </p>
+            ) : dayLogsStatus === 'error' ? (
+              <div className="empty-filter-box" style={{ margin: '12px 0' }}>
+                <p>{dayLogsError || 'Không tải được nhật ký buổi tập.'}</p>
+                <button
+                  type="button"
+                  className="btn-pill btn-outline btn-sm"
+                  onClick={() => void c.loadDayLogs(date)}
+                >
+                  Thử lại
+                </button>
+              </div>
+            ) : (
+              <div className="sets-editor-list">
+                {exerciseLogs.map((ex, exIdx) => {
+                  const planEx = selected?.exercises[exIdx];
+                  const restSec = planEx?.restSeconds || 60;
+                  const recordedCount = ex.sets.filter(isRecordedWorkoutSet).length;
+                  const targetHint = planEx
+                    ? `${parsePlannedTargetValue(planEx)} ${planEx.prescriptionType === 'duration' ? 'giây' : 'lần'}`
+                    : '';
+                  const hint = computeOverloadHint(
+                    ex.name,
+                    historyLogs,
+                    date,
+                    planEx?.sourceExerciseRef
+                  );
+                  return (
+                    <details
+                      key={`${date}-${activeSessionKey}-${exIdx}`}
+                      className="exercise-log-block"
+                      hidden={index >= 0 && index !== exIdx}
+                    >
+                      <summary className="exercise-summary-row">
+                        <span>
+                          {exIdx + 1}. {ex.name} ·{' '}
+                          <span className="exercise-progress-pill">
+                            {recordedCount}/{ex.sets.length} hiệp đã ghi
+                          </span>
+                        </span>
+                        <span className="exercise-summary-actions">
                           <button
                             type="button"
-                            className="btn-pill btn-forest-soft btn-sm"
-                            onClick={() => applySuggestedWeight(exIdx, hint.suggestedWeightKg!)}
+                            disabled={interactionLocked || !editorReadyForActive}
+                            className="btn-pill btn-forest-soft btn-xs"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              c.markExerciseAllCompleted(exIdx);
+                            }}
                           >
-                            Áp dụng {hint.suggestedWeightKg} kg
+                            Đạt hết bài này
                           </button>
-                        )}
-                      </div>
-                    )}
+                          <button
+                            type="button"
+                            className="exercise-rest-btn"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              startRestTimer(restSec);
+                            }}
+                          >
+                            <Timer size={12} /> Nghỉ {restSec}s
+                          </button>
+                        </span>
+                      </summary>
 
-                    <div className="sets-rows">
-                      {ex.sets.map((s, setIdx) => (
-                        <div key={s.setOrder} className="set-input-row">
-                          <span>Hiệp {s.setOrder}</span>
-                          <input
-                            type="number"
-                            min={0}
-                            value={s.durationSeconds ?? s.reps ?? ''}
-                            onChange={(e) =>
-                              updateSetField(
-                                exIdx,
-                                setIdx,
-                                timed(exIdx) ? 'durationSeconds' : 'reps',
-                                e.target.value
-                              )
-                            }
-                            placeholder={timed(exIdx) ? 'Giây' : 'Số lần lặp'}
-                            aria-label={`${timed(exIdx) ? 'Giây' : 'Số lần lặp'} hiệp ${s.setOrder}`}
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            step="0.5"
-                            value={s.weightKg ?? ''}
-                            onChange={(e) => updateSetField(exIdx, setIdx, 'weightKg', e.target.value)}
-                            placeholder="Mức tạ kg (để trống nếu chưa rõ)"
-                            aria-label={`Mức tạ hiệp ${s.setOrder}`}
-                          />
+                      {hint && (
+                        <div className="overload-hint-box">
+                          <div className="overload-hint-text">
+                            <TrendingUp size={15} />
+                            <span>{hint.message}</span>
+                          </div>
+                          {hint.suggestedWeightKg !== null && (
+                            <button
+                              type="button"
+                              disabled={interactionLocked || !editorReadyForActive ||
+                                !ex.sets.some(s => s.outcome === 'pending' && s.weightKg == null)}
+                              className="btn-pill btn-forest-soft btn-sm"
+                              onClick={() =>
+                                c.applySuggestedWeight(exIdx, hint.suggestedWeightKg!)
+                              }
+                            >
+                              Áp dụng {hint.suggestedWeightKg} kg cho hiệp trống
+                            </button>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
+                      )}
+
+                      {desktop && (
+                        <div className="set-columns" aria-hidden="true">
+                          <span>Hiệp</span>
+                          <span>{timed(exIdx) ? 'Giây' : 'Số lần'}</span>
+                          <span>Tạ (kg)</span>
+                          <span>Kết quả</span>
+                        </div>
+                      )}
+                      <div className="sets-rows">
+                        {ex.sets.map((s, setIdx) => (
+                          <div key={s.setOrder} className="set-input-row set-input-row-outcomes">
+                            <span>Hiệp {s.setOrder}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              disabled={interactionLocked || !editorReadyForActive}
+                              value={s.durationSeconds ?? s.reps ?? ''}
+                              onChange={(e) =>
+                                c.updateSetField(
+                                  exIdx,
+                                  setIdx,
+                                  timed(exIdx) ? 'durationSeconds' : 'reps',
+                                  e.target.value
+                                )
+                              }
+                              placeholder={
+                                targetHint
+                                  ? targetHint
+                                  : timed(exIdx)
+                                    ? 'Giây'
+                                    : 'Số lần lặp'
+                              }
+                              aria-label={`${timed(exIdx) ? 'Giây' : 'Số lần lặp'} hiệp ${s.setOrder}`}
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.5"
+                              disabled={interactionLocked || !editorReadyForActive}
+                              value={s.weightKg ?? ''}
+                              onChange={(e) =>
+                                c.updateSetField(exIdx, setIdx, 'weightKg', e.target.value)
+                              }
+                              placeholder="Tạ (kg)"
+                              title="Để trống nếu chưa rõ mức tạ"
+                              aria-label={`Mức tạ hiệp ${s.setOrder}`}
+                            />
+                            <div
+                              className="set-outcome-group"
+                              role="group"
+                              aria-label={`Trạng thái hiệp ${s.setOrder}`}
+                            >
+                              {([
+                                ['completed', 'Đạt'],
+                                ['failed', 'Chưa đạt'],
+                                ['skipped', 'Bỏ qua'],
+                              ] as const).map(([val, label]) => {
+                                const active = s.outcome === val;
+                                return (
+                                  <button
+                                    key={val}
+                                    type="button"
+                                    disabled={interactionLocked || !editorReadyForActive}
+                                    aria-pressed={active}
+                                    className={`set-outcome-btn is-${val} ${active ? 'is-active' : ''}`}
+                                    onClick={() =>
+                                      c.updateSetOutcome(
+                                        exIdx,
+                                        setIdx,
+                                        active ? 'pending' : val
+                                      )
+                                    }
+                                  >
+                                    {label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="panel-foot-actions">
               <button
                 type="button"
-                disabled={busy}
+                disabled={interactionLocked || !editorReadyForActive || activeSessionHasConflict}
                 className="btn-pill btn-forest btn-sm"
-                onClick={() => void handleSaveDetailed()}
+                onClick={() => void c.handleSaveDetailed()}
               >
                 <Plus size={15} /> {busy ? 'Đang lưu...' : 'Lưu nhật ký buổi tập'}
+              </button>
+              <button
+                type="button"
+                disabled={interactionLocked || !editorReadyForActive || reloadingSaved}
+                className="btn-pill btn-outline btn-sm"
+                onClick={c.requestReloadSaved}
+              >
+                <RotateCcw size={13} /> {reloadingSaved ? 'Đang tải lại...' : 'Tải lại bản đã lưu'}
               </button>
               {notice && <span className="save-toast">{notice}</span>}
             </div>
@@ -626,15 +1177,17 @@ function WorkoutLogContent() {
       )}
 
       <section className="panel-card log-history-card">
-        <h2>Lịch sử buổi tập đã ghi nhận ({logs.length})</h2>
-        {loadingLogs ? (
+        <h2>Lịch sử buổi tập đã ghi nhận ({historyLogs.length})</h2>
+        {loadingHistory ? (
           <p className="muted-line">Đang tải lịch sử buổi tập...</p>
-        ) : logs.length === 0 ? (
+        ) : historyLogs.length === 0 ? (
           <p className="muted-line">Chưa có buổi tập nào được ghi nhận.</p>
         ) : (
           <div className="meal-log-list">
-            {logs.map((log) => {
-              const matched = sessions.find((s) => s.sessionKey.slice(0, 36) === log.planned_session_key);
+            {historyLogs.map((log) => {
+              const matched = sessions.find(
+                (s) => s.sessionKey.slice(0, 36) === log.planned_session_key
+              );
               const title = matched
                 ? `${matched.dayLabel}: ${matched.name}`
                 : log.note || 'Buổi tập';
@@ -653,15 +1206,20 @@ function WorkoutLogContent() {
                       Chế độ:{' '}
                       {log.recording_mode === 'quick'
                         ? 'Xác nhận nhanh (không tự tạo hiệp/tạ)'
-                        : `Chi tiết ${log.exercises.length} bài`}
+                        : `Chi tiết (${summarizeDetailedLog(log)})`}
                     </small>
                   </div>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={deleteLocked}
+                    title={
+                      dayLogsStatus === 'loading'
+                        ? 'Đang tải nhật ký ngày đang chọn...'
+                        : undefined
+                    }
                     className="icon-button"
                     aria-label="Xóa nhật ký buổi tập"
-                    onClick={() => void handleDelete(log.workout_log_id)}
+                    onClick={() => void c.handleDelete(log.workout_log_id, String(log.workout_date))}
                   >
                     <Trash2 size={15} />
                   </button>

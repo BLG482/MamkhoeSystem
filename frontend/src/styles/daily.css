@@ -1,0 +1,141 @@
+.daily { padding-top: 30px; }
+.daily-heading, .day-title, .day-actions, .day-dish, .day-extra, .day-undo, .exercise-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.daily-heading { justify-content: space-between; margin-bottom: 16px; color: var(--muted); }
+.daily-heading h1 { font: 750 36px/1.15 var(--display); color: var(--forest-deep); margin: 0; }
+.daily-heading span { text-align: right; }
+.daily-heading span::first-letter { text-transform: uppercase; }
+.day-overview {
+  background: white;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.day-overview > div { min-width: 0; padding: 26px; overflow-wrap: anywhere; }
+.day-overview h2 { margin: 0; font: 700 21px/1.3 var(--display); color: var(--forest-deep); }
+.day-overview p { color: var(--muted); margin: 5px 0 0; font-size: 14px; }
+.day-totals { color: white; background: var(--forest); font-variant-numeric: tabular-nums; }
+.day-totals h2 { color: white; margin-bottom: 18px; }
+.day-totals p { color: var(--sage-tint); }
+.day-totals b { font: 750 38px/1.3 var(--display); }
+.day-totals progress {
+  appearance: none; width: 100%; height: 7px; border-radius: 6px; border: none;
+  background: #ffffff38; overflow: hidden; display: block; margin-top: 6px;
+}
+.day-totals progress::-webkit-progress-bar { background: transparent; }
+.day-totals progress::-webkit-progress-value { background: var(--citrus); }
+.day-totals progress::-moz-progress-bar { background: var(--citrus); }
+.day-metrics { display: flex; gap: 26px; margin-top: 20px; font-size: 13px; }
+.day-metrics strong { display: block; font-size: 16px; }
+.day-title { margin-bottom: 20px; font-weight: 650; color: var(--forest); }
+.day-title a { margin-left: auto; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.day-dish { gap: 14px; }
+.day-dish img { width: 72px; height: 68px; border-radius: 12px; object-fit: cover; }
+.day-actions, .day-training .btn-pill, .day-next > .btn-pill { margin-top: 18px; }
+.day-actions { flex-wrap: wrap; }
+.day-actions button { flex: auto; }
+.day-extra { width: fit-content; color: var(--forest); font-size: 14px; font-weight: 650; min-height: 42px; }
+.day-next .day-extra { margin-top: 6px; }
+.day-training { border-left: 1px solid var(--rule); }
+.day-training > div + div + div { margin-top: 18px; }
+.day-undo {
+  background: var(--sage-tint); font-size: 14px; padding: 8px 12px; margin-top: 10px;
+  border-radius: 10px; justify-content: space-between;
+}
+.day-undo button, .exercise-switch button, .reuse-dishes button {
+  color: var(--forest); background: white; padding: 8px 10px; border: 1px solid var(--rule);
+  border-radius: 10px; font-size: 13px; font-weight: 650; flex-shrink: 0;
+}
+.daily-log .log-undo {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 48;
+  width: min(450px, 92vw); box-shadow: var(--shadow-float); border: 1px solid var(--rule);
+}
+.daily-nav { display: none; }
+.daily-sheet {
+  border: none; color: var(--ink); margin: auto auto 0; width: min(100%, 480px); max-width: 100%;
+  border-radius: 24px 24px 0 0; padding: 0;
+}
+.daily-sheet::backdrop { background: #06281985; }
+body:has(.daily-sheet[open]) { overflow: hidden; }
+.daily-sheet > div { padding: 24px 22px calc(24px + env(safe-area-inset-bottom)); }
+.daily-sheet h2 { margin: 0 0 16px; font: 700 24px var(--display); }
+.daily-sheet button {
+  position: absolute; top: 16px; right: 16px; width: 44px; height: 44px;
+  background: var(--sage-mist); border-radius: 50%; border: none;
+}
+.daily-sheet a { display: flex; gap: 14px; align-items: center; padding: 18px 0; font-weight: 650; border-top: 1px solid var(--rule); }
+.daily-sheet svg { color: var(--forest); }
+.day-budget, .reuse-dishes, .more-macros, .training-rest { margin-bottom: 14px; }
+.day-budget > summary, .reuse-dishes summary, .more-macros summary, .training-rest summary {
+  cursor: pointer; color: var(--forest); font-weight: 600; padding: 10px 0; font-size: 14px;
+}
+.day-budget > summary { background: var(--sage-tint); padding: 13px 16px; border-radius: 12px; }
+.reuse-dishes p { font-size: 13px; color: var(--muted); }
+.reuse-dishes strong { display: block; margin-block: 8px; }
+.reuse-dishes button { margin: 0 5px 5px 0; }
+#mon-ngoai, .training-editor { scroll-margin-top: 82px; }
+.training-editor .exercise-log-block[hidden] { display: none; }
+.exercise-switch { flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 14px; }
+.exercise-switch button:last-child { border: none; text-decoration: underline; }
+.training-log .exercise-summary-row { flex-wrap: wrap; }
+.training-log .exercise-summary-actions { flex-wrap: wrap; }
+.daily-log .panel-card, .training-log .sets-editor-list { min-width: 0; }
+@media (max-width: 980px) {
+  .day-overview { grid-template-columns: 1fr 1fr; }
+  .day-training { grid-column: 1/-1; border: 0; border-top: 1px solid var(--rule); }
+  .day-overview > div { padding: 20px; }
+}
+@media (max-width: 760px) {
+  html:has(.daily-nav) { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .app-shell:has(.daily-nav) { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .daily-nav {
+    z-index: 46; position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
+    background: white; border-top: 1px solid var(--rule); padding: 0 2px env(safe-area-inset-bottom);
+  }
+  .daily-nav > * {
+    min-width: 0; height: 66px; display: flex; align-items: center; justify-content: center; flex-direction: column;
+    gap: 5px; font: 550 clamp(10px, 2.85vw, 13px) var(--sans); color: var(--muted); background: none; border: none; padding: 0;
+  }
+  .daily-nav .active, .daily-nav button { color: var(--forest); font-weight: 750; }
+  .daily-nav svg { width: 22px; height: 22px; }
+  .daily-nav .active svg { fill: var(--sage-tint); stroke-width: 2.4; }
+  .daily-nav button svg {
+    margin-top: -18px; width: 44px; height: 44px; padding: 9px; color: white; background: var(--forest);
+    box-shadow: 0 0 0 4px white; border-radius: 50%;
+  }
+  .daily-log .log-undo { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .daily-log.page-section { padding-top: 20px; }
+  .daily-log .page-head-block { gap: 8px; margin-bottom: 14px; }
+  .daily-log .page-head-block h1 { font-size: 26px; }
+  .daily-log .panel-card { padding: 16px; }
+  .daily-log .btn-pill { min-height: 40px; }
+  .daily-log .head-quick-links { flex-wrap: wrap; }
+  .training-editor .panel-head { flex-wrap: wrap; gap: 10px; }
+  .training-editor .exercise-log-block { padding: 10px; }
+  .training-log .set-input-row input { min-width: 0; }
+}
+@media (max-width: 660px) {
+  .daily { padding-top: 18px; }
+  .daily-heading { margin-bottom: 12px; font-size: 13px; }
+  .daily-heading h1 { font-size: 27px; }
+  .day-overview { grid-template-columns: 100%; border-radius: 18px; }
+  .day-overview > div { padding: 16px 18px; }
+  .day-totals h2 { font-size: 17px; margin-bottom: 8px; }
+  .day-totals b { font-size: 30px; }
+  .day-totals p { float: right; font-size: 12px; margin-top: 13px; }
+  .day-metrics { justify-content: space-between; margin-top: 12px; gap: 12px; }
+  .day-metrics strong { font-size: 14px; }
+  .day-title { margin-bottom: 12px; }
+  .day-dish img { width: 62px; height: 62px; }
+  .day-dish h2, .day-training h2 { font-size: 18px; }
+  .day-overview .btn-pill { padding: 0 15px; min-height: 43px; }
+  .day-actions, .day-training .btn-pill { margin-top: 12px; }
+  .day-training .btn-pill { width: 100%; }
+  .day-overview .day-next { padding-bottom: 6px; }
+  .day-next .day-extra { margin-top: 2px; }
+}
