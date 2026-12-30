@@ -17,7 +17,8 @@ from app.schemas.admin import (
     WorkoutRetrainRequest,
     WorkoutRollbackRequest,
 )
-from app.services import admin_service
+from app.schemas.exercises import ExerciseInput, ExerciseUpdate
+from app.services import admin_service, exercise_service
 
 router = APIRouter(prefix="/api/admin", tags=["5. Admin"])
 
@@ -25,6 +26,26 @@ router = APIRouter(prefix="/api/admin", tags=["5. Admin"])
 @router.get("/overview")
 def get_admin_overview(_admin: dict = Depends(require_admin)):
     return admin_service.get_overview()
+
+
+@router.get("/exercises")
+def list_exercises(search: str = "", _admin: dict = Depends(require_admin)):
+    return exercise_service.list_exercises(search)
+
+
+@router.post("/exercises", status_code=201)
+def create_exercise(item: ExerciseInput, _admin: dict = Depends(require_admin)):
+    return exercise_service.save_exercise(item)
+
+
+@router.put("/exercises/{exercise_id}")
+def update_exercise(exercise_id: str, item: ExerciseUpdate, _admin: dict = Depends(require_admin)):
+    return exercise_service.save_exercise(item, exercise_id)
+
+
+@router.post("/exercises/sync")
+def sync_exercises(_admin: dict = Depends(require_admin)):
+    return exercise_service.sync_catalog()
 
 
 # --- Accounts ---

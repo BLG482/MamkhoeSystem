@@ -14,6 +14,7 @@ import uvicorn
 from app.processors.workout_processor import WorkoutProcessor, validate_week
 from app.repositories import plan_repo
 from workout_service.main import BUNDLE, Settings, app, ensure_workout_root
+from workout_service.retrain import _activation_blockers
 from test_ai_inputs import example_inputs
 
 pytestmark = pytest.mark.skipif(
@@ -164,7 +165,23 @@ def test_online_feedback_adaptation_and_time_decay(service_base):
     assert disliked["source_exercise_ref"] != next_day1_ids[0]
 
 
-def test_closed_loop_retrain_and_reload(service_base):
+@pytest.mark.parametrize("held_out, cold_before, cold_after, live_after, expected", [
+    (False, 0.90, 0.92, 1.00, ["insufficient_users"]),
+    (True, 0.86, 0.87, 0.91, ["cold_below_minimum"]),
+    (True, 0.93, 0.89, 0.75, ["cold_regression", "live_regression"]),
+    (True, 0.90, 0.91, 0.89, ["live_regression"]),
+    (True, 0.88, 0.88, 0.90, []),
+    (True, 0.90, 0.92, 0.93, []),
+])
+def test_activation_blockers(held_out, cold_before, cold_after, live_after, expected):
+    assert _activation_blockers(
+        held_out=held_out, cold_before=cold_before, cold_after=cold_after,
+        live_before=0.90, live_after=live_after, cold_min=0.88,
+    ) == expected
+
+
+@pytest.mark.parametrize("user_count", [1, 5])
+def test_closed_loop_retrain_and_reload(service_base, user_count, monkeypatch):
     request = example_inputs()[1]
     request["profile"].update(minutes_per_session=45, available_equipment=["Dumbbell", "Barbell"])
     week = WorkoutProcessor()._call_external_ai(f"{service_base}/recommend", request, 30)
@@ -193,6 +210,15 @@ def test_closed_loop_retrain_and_reload(service_base):
             "profile": request["profile"],
         })
 
+    operational_logs = [
+        {**entry, "user_id": uid, "profile": {**entry["profile"], "user_id": uid}}
+        for uid in (f"test-{i}" for i in range(user_count))
+        for entry in operational_logs
+    ]
+    def unexpected_activation(*args, **kwargs):
+        raise AssertionError("Retrain must keep the active model in both test scenarios")
+
+    monkeypatch.setattr(app.state.engine, "activate_model", unexpected_activation)
     history_path = app.state.engine.root / "reports/live_retrain_history.json"
     prior_history = history_path.read_text(encoding="utf-8") if history_path.exists() else None
     candidate_dir = None
@@ -203,17 +229,27 @@ def test_closed_loop_retrain_and_reload(service_base):
                 "operational_logs": operational_logs,
                 "decay_rate": 0.5,
                 "sample_decay": 0.35,
-                "activate": False,
+                "activate": user_count == 1,
             },
             timeout=120,
         )
         assert resp.status_code == 200
         body = resp.json()
         assert body["status"] == "retrained"
-        assert body["quality_gate_passed"] is True
+        candidate_dir = app.state.engine.root / body["candidate_model_dir"]
+        if user_count == 1:
+            assert body["quality_gate_passed"] is False
+            assert "insufficient_users" in body["activation_blockers"]
+            assert body["operational_data"]["held_out_users"] == 0
+        else:
+            assert "insufficient_users" not in body["activation_blockers"]
+            assert body["eval_scope"] == "held_out_live_users"
+            assert body["operational_data"]["held_out_users"] == 1
+            assert body["operational_data"]["used_training_rows"] == 4 * len(exercises)
+        assert body["activated"] is False
+        assert body["active_model_version"] == body["previous_model_version"]
         assert body["metrics"]["cold_start_after_ndcg5"] >= 0.88
         assert body["operational_data"]["informative_queries"] >= 1
-        candidate_dir = app.state.engine.root / body["candidate_model_dir"]
         assert (candidate_dir / "model.txt").exists()
 
         reloaded = httpx.post(f"{service_base}/reload", timeout=10).json()

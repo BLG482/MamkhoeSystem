@@ -1,5 +1,25 @@
 # Mầm Khỏe — Backend API (FastAPI + MySQL)
 
+## Danh mục bài tập cho quản trị viên
+
+Chạy cùng phiên bản backend, frontend và Workout AI. Đặt cùng một giá trị riêng cho `WORKOUT_USER_SECRET` trong backend và Workout AI. Với Compose, đặt biến này trong `.env` ở thư mục gốc. Giữ nguyên khóa hiện có nếu hệ thống đã dùng khóa để định danh người dùng.
+
+1. Với MySQL đã có dữ liệu, áp dụng [05_exercises.sql](sql/05_exercises.sql) sau bản 04 nếu tài khoản ứng dụng thiếu quyền tạo bảng. Nếu có quyền, backend tự tạo bảng khi cần. Không cần xóa volume.
+2. Mở **Quản trị → AI & phản hồi → Danh mục bài tập**. Khi bảng trống, backend nhập một lần từ danh mục đang chạy của Workout AI (277 bài với bundle mặc định). Cần kết nối được Workout AI cho bước này.
+3. Từ đó chỉnh sửa tại trang Admin. Mỗi lần lưu, backend ghi MySQL rồi gửi danh sách đang hoạt động cho Workout AI. Nếu lỗi, dùng **Đồng bộ từ MySQL** sau khi khắc phục. Thao tác này thay thế CSV đang chạy, bao gồm mọi thay đổi thủ công ngoài MySQL. Nút tải lại CSV trong trang giám sát chỉ đọc lại tệp hiện có.
+4. Lịch đã lưu giữ bản chụp cũ. Tên gốc dùng để nhận diện động tác, tên tiếng Việt dùng để hiển thị. Bài mới chưa có điểm nguồn. Điểm 1–5 trên bảng là trung bình các lượt có sao từ `exercise_feedback`. Việc lưu danh mục không kích hoạt retrain.
+
+API yêu cầu quyền Admin. `GET /api/admin/exercises?search=...` tìm theo tên hoặc mã. `POST /api/admin/exercises` tạo bài. `PUT /api/admin/exercises/{exercise_id}` cập nhật với `revision` hiện tại và `is_active` để ẩn hoặc hiện. `POST /api/admin/exercises/sync` gửi lại toàn bộ danh mục đang hoạt động. Khi `sync_warning` có nội dung, kiểm tra trạng thái đồng bộ trước khi thử lưu lần nữa.
+
+### Ảnh minh họa bài tập
+
+Ảnh nhập từ bên ngoài có thông tin nguồn trong [07_exercise_media_sources.sql](sql/07_exercise_media_sources.sql), liên kết theo `public_id`. Khi thay hoặc xóa ảnh, MySQL xóa dòng ghi nguồn của ảnh cũ. Gọi `GET /api/exercise-media?include_sources=true` để nhận `images` và `credits` theo URL. Ảnh Everkinetic qua wger được chuyển sang WebP và giữ giấy phép CC BY-SA 3.0. Giấy phép dữ liệu JSON của Free Exercise DB không xác nhận quyền sử dụng các ảnh đi kèm. Cần rà soát quyền ảnh trước khi phát hành công khai.
+
+- Đặt `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` và `CLOUDINARY_API_SECRET` trong `backend/.env`. Compose đọc tệp này cho backend. Khi chạy FastAPI trực tiếp, cài thêm `python -m pip install -r requirements-media.txt`. Không đưa khóa lên frontend.
+- Với MySQL đã có sẵn, chạy [06_exercise_media.sql](sql/06_exercise_media.sql) sau bản 05 hoặc để backend tạo bảng khi ghi ảnh lần đầu nếu có quyền. Khóa chính gồm mã bài và tư thế `start` hoặc `end`.
+- Trong **Danh mục bài tập**, chọn **Ảnh 0/2** hoặc **Lưu và chọn ảnh**. Chọn từng ảnh, xem trước rồi xác nhận lưu. Ảnh tĩnh JPG, PNG hoặc WebP tối đa 5 MB và 16 triệu điểm ảnh được chuyển sang WebP, cạnh dài tối đa 1.600 px. Ảnh Cloudinary dùng URL công khai. Chỉ dùng ảnh được phép đăng công khai.
+- `GET /api/exercise-media` trả các URL cho người đã đăng nhập. Admin gửi nội dung ảnh trực tiếp qua `PUT /api/admin/exercises/{exercise_id}/media/{slot}`. Khi thay hoặc xóa bằng `DELETE`, gửi URL hiện có trong `X-Current-Media` để tránh ghi đè thay đổi mới. Thay đổi ảnh áp dụng cho cả lịch đã lưu khi mở lại và không cần retrain.
+
 ## Dịch vụ AI dinh dưỡng V6 và học phản hồi
 
 ### Đổi bữa và đo dự đoán trước khi chọn
@@ -78,6 +98,7 @@ Mở hai cửa sổ PowerShell tại backend và chạy mỗi lệnh trong một
 - [Kiểm tra model V3](http://127.0.0.1:8001/health) trả phiên bản model (`v3.0-feedback` hoặc bản live sau retrain), số đặc trưng (`32`), cờ học lịch sử phản hồi và trạng thái zero-shot catalog. [Báo cáo 3 tiêu chí](http://127.0.0.1:8001/metrics) trả toàn bộ chỉ số AI vs Rule, 4 kịch bản Drift, Feedback Loop và lịch sử retrain trực tiếp.
 - [Swagger backend](http://127.0.0.1:8000/docs) dùng phiên đăng nhập. Khi người dùng đã đánh giá bài tập (`exercise_feedback`), backend tự động nạp lịch sử đó (ẩn danh bằng HMAC, kèm Time-Decay) truyền sang `workout_service` để buổi tập mới thích nghi ngay.
 - Tài khoản Quản trị viên (`admin@mamkhoe.vn` / `Admin@123`) có thể mở `/quan-tri` → tab **AI V3 & 3 Tiêu chí** để xem số liệu 3 tiêu chí, tải lại catalog zero-shot (`POST /api/admin/ai/reload`), hoặc kích hoạt **Retrain từ phản hồi thật trong MySQL** (`POST /api/admin/ai/retrain`, chỉ lấy user bật `training_consent = 1`, tự kiểm chứng Cold-start Retention trước khi nạp nóng) và khôi phục về `v3.0-feedback` (`POST /api/admin/ai/rollback`).
+- Khi có dưới 5 người dùng có phản hồi đủ để so sánh các bài tập, hệ thống chỉ lưu model ứng viên. Điểm phản hồi khi đó được tính trên chính dữ liệu huấn luyện. Từ 5 người dùng, hệ thống tách 20% (làm tròn xuống) để đánh giá riêng. Nhóm này không tham gia huấn luyện hay chọn thời điểm dừng. Nếu Admin bật tự kích hoạt, model mới cần đạt NDCG@5 cold-start từ 0,88 và không giảm NDCG@5 trên cả tập cold-start lẫn nhóm đánh giá so với model hiện tại. Trường `activation_blockers` trong báo cáo liệt kê các điều kiện chưa đạt.
 - Chạy `.\.venv\Scripts\python.exe -m pytest -q tests/test_weekly.py` để kiểm thử HTTP thật gồm cả vòng lặp thích nghi phản hồi và retrain. Bộ test này sẽ bỏ qua nếu chưa có file model V3.
 
 ## 3. Kiểm tra đầu vào AI

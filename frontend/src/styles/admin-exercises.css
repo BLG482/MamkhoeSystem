@@ -1,0 +1,63 @@
+.exercise-catalog {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+}
+.exercise-catalog small {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.exercise-catalog .admin-control { min-width: 120px; }
+.exercise-catalog td:first-child { min-width: 158px; overflow-wrap: anywhere; }
+.exercise-catalog td:not(:first-child) { white-space: nowrap; }
+.exercise-catalog button:disabled { opacity: 0.55; cursor: default; }
+.catalog-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.catalog-stats > div {
+  padding: 12px 16px;
+  border: 1px solid #e2ebe6;
+  border-radius: 10px;
+  background: #f8fbf9;
+}
+.catalog-stats strong { font-size: 24px; color: #114b36; }
+.catalog-ok, .catalog-muted {
+  display: inline-block;
+  justify-self: start;
+  font-weight: 600;
+  font-size: 12px;
+  color: #126244;
+  background: #e5f5ed;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.catalog-muted { color: #536173; background: #f1f5f9; }
+.exercise-catalog .catalog-missing, .exercise-catalog .catalog-warning { color: #92400e; }
+.exercise-catalog .catalog-warning { background: #fffbeb; padding: 12px; border-radius: 8px; }
+.exercise-catalog dialog {
+  margin: auto;
+  padding: 0;
+  width: min(680px, 94vw);
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 14px;
+  color: #172e26;
+}
+.exercise-catalog dialog::backdrop { background: rgb(17 24 39 / 48%); }
+.exercise-catalog .admin-modal-body { display: grid; }
+.exercise-catalog .admin-form-field > * { min-width: 0; }
+.catalog-checkbox { display: flex; gap: 8px; align-items: center; }
+.mk-exercise-guide { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.mk-exercise-guide summary { color: #126244; cursor: pointer; }
+.mk-exercise-guide p { white-space: pre-line; }
+@media (max-width: 680px) {
+  .catalog-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exercise-catalog .admin-control { flex: 1 1 130px; max-width: 100%; }
+}

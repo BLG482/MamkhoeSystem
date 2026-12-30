@@ -23,7 +23,7 @@ LABELS = {
 }
 
 
-def exercise_row(ex, order, vi):
+def exercise_row(ex, order, vi, display_names):
     rx = ex["prescription"]
     timed = rx["mode"] == "seconds"
     body_group = ex.get("body_group")
@@ -56,7 +56,7 @@ def exercise_row(ex, order, vi):
         exercise_key=str(uuid4()),
         exercise_order=order,
         source_exercise_ref=ex["exercise_id"],
-        exercise_name=ex["name"],
+        exercise_name=display_names.get(ex["exercise_id"], ex["name"]),
         prescription_type="duration" if timed else "reps",
         sets=rx["sets"],
         reps_min=None if timed else rx["reps"],
@@ -166,7 +166,7 @@ def plan_week(engine, request):
                 scheduled_date=(ctx.period_start + timedelta(days=offset)).isoformat(),
                 session_name=" · ".join(LABELS[g] for g in targets),
                 estimated_duration_minutes=ceil(seconds / 60),
-                exercises=[exercise_row(e, n, engine.vi) for n, e in enumerate(exercises, 1)],
+                exercises=[exercise_row(e, n, engine.vi, engine.display_names) for n, e in enumerate(exercises, 1)],
             )
         )
 
@@ -327,7 +327,7 @@ def swap_exercise(engine, request):
             "ranking_score": round(raw_score, 6),
             "prescription": rx,
         }
-        row = exercise_row(ex_dict, ctx.exercise_order, engine.vi)
+        row = exercise_row(ex_dict, ctx.exercise_order, engine.vi, engine.display_names)
         row["detail_snapshot"]["swapped_from"] = ctx.replace_exercise_id
         row["detail_snapshot"]["in_other_week_day"] = cand["exercise_id"] in week_set
         row["detail_snapshot"]["swap_rank"] = rank_num

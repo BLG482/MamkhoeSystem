@@ -27,20 +27,23 @@ export async function api<T>(
   body?: unknown,
   optional = false,
   timeoutMs = path.startsWith('/recommendations/nutrition') ? 120000 : 30000,
+  headers: Record<string, string> = {},
 ): Promise<T> {
   const token = session()?.token;
   const response = await fetch(base + path, {
     method,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': body instanceof File ? body.type : 'application/json',
+      ...headers,
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body instanceof File ? body : body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }).catch(() => {
     throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
   });
   if (optional && response.status === 404) return null as T;
+  if (response.status === 413) throw new Error('Tệp quá lớn. Dung lượng tối đa là 5 MB.');
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     if (response.status === 401 && token && session()?.token === token) publish();
@@ -158,6 +161,7 @@ export type Week = Summary & {
     estimated_duration_minutes: number;
     exercises: {
       planned_exercise_id: number;
+      source_exercise_ref?: string;
       feedback?: ExerciseRating | null;
       exercise_name: string;
       sets: number;
@@ -167,6 +171,7 @@ export type Week = Summary & {
       reps_max: number;
       rest_seconds: number;
       detail_snapshot?: {
+        description_display?: { status: string; text: string };
         equipment?: string;
         equipment_vi?: string;
         body_group?: string;
@@ -317,12 +322,14 @@ export type RetrainReport = {
   active_model_version?: string;
   activated?: boolean;
   quality_gate_passed?: boolean;
+  activation_blockers?: string[];
   eval_scope?: string;
   received_rows?: number;
   informative_queries?: number;
   operational_data?: {
     received_rows: number;
     used_training_rows: number;
+    held_out_users?: number;
     unique_users: number;
     informative_queries: number;
     decay_rate: number;

@@ -18,6 +18,9 @@ services:
       - ./backend/sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
       - ./backend/sql/03_health_ai.sql:/docker-entrypoint-initdb.d/03_health_ai.sql:ro
       - ./backend/sql/04_exercise_outcome.sql:/docker-entrypoint-initdb.d/04_exercise_outcome.sql:ro
+      - ./backend/sql/05_exercises.sql:/docker-entrypoint-initdb.d/05_exercises.sql:ro
+      - ./backend/sql/06_exercise_media.sql:/docker-entrypoint-initdb.d/06_exercise_media.sql:ro
+      - ./backend/sql/07_exercise_media_sources.sql:/docker-entrypoint-initdb.d/07_exercise_media_sources.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
@@ -40,12 +43,16 @@ services:
     restart: unless-stopped
     environment:
       WORKOUT_AI_ROOT: /workout-ai
+      WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
       WORKOUT_MODEL_DIR: ${WORKOUT_MODEL_DIR:-models/v3_feedback}
       WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
     volumes:
       - workout_data:/workout-ai
 
   backend:
+    env_file:
+      - path: ./backend/.env
+        required: false
     build:
       context: ./backend
       dockerfile: Dockerfile

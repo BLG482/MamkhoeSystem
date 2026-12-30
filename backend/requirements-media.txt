@@ -1,0 +1,2 @@
+cloudinary>=1.44.1,<2
+Pillow>=12.2,<14
