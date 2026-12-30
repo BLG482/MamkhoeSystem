@@ -2338,6 +2338,117 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+.planned-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sage-mist);
+  border: 1px solid var(--rule);
+  color: var(--forest-deep);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.planned-log-list.compact {
+  gap: 8px;
+}
+
+.planned-log-item.compact {
+  padding: 10px 12px;
+  gap: 6px;
+  border-radius: 12px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.planned-log-item.compact.is-logged {
+  background: #f6fbf8;
+  border-color: #cde6d6;
+}
+
+.planned-log-item.compact.is-skipped {
+  background: #fafaf9;
+  opacity: 0.78;
+}
+
+.planned-meal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.planned-meal-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.food-tag.compact {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.planned-meal-kcal {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.planned-meal-title {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.32;
+  margin: 0;
+  color: var(--ink);
+}
+
+.planned-meal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.gram-adjust.compact {
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gram-adjust.compact input {
+  width: 66px;
+  min-height: 30px;
+  height: 30px;
+  padding: 3px 7px;
+  font-size: 12.5px;
+}
+
+.planned-meal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.btn-pill.btn-xs {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  gap: 4px;
+}
+
+.status-pill.compact {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
 .sets-editor-list {
   display: grid;
   gap: 14px;

@@ -349,6 +349,12 @@ function FoodLogContent() {
     }
   }
 
+  const loggedPlannedCount = remoteNutrition
+    ? remoteNutrition.meals.filter((m) =>
+        logs.some((l) => l.planned_meal_key === m.mealKey.slice(0, 36) && l.result === 'logged')
+      ).length
+    : 0;
+
   return (
     <div className="container page-section">
       <section className="page-head-block">
@@ -483,9 +489,15 @@ function FoodLogContent() {
             <div>
               <h2>Bữa trong thực đơn đang áp dụng</h2>
             </div>
-            <span className="panel-icon">
-              <Utensils size={18} />
-            </span>
+            {remoteNutrition ? (
+              <span className="planned-progress-pill">
+                {loggedPlannedCount}/{remoteNutrition.meals.length} bữa
+              </span>
+            ) : (
+              <span className="panel-icon">
+                <Utensils size={18} />
+              </span>
+            )}
           </div>
 
           {!remoteNutrition ? (
@@ -496,39 +508,46 @@ function FoodLogContent() {
               </p>
             </div>
           ) : (
-            <div className="planned-log-list">
+            <div className="planned-log-list compact">
               {remoteNutrition.meals.map((meal) => {
                 const existing = logs.find((l) => l.planned_meal_key === meal.mealKey.slice(0, 36));
                 const gramsValue = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
+                const stateClass =
+                  existing?.result === 'logged'
+                    ? 'is-logged'
+                    : existing?.result === 'skipped'
+                    ? 'is-skipped'
+                    : '';
                 return (
-                  <div key={meal.mealKey} className="planned-log-item">
-                    <div className="planned-log-top">
-                      <div>
-                        <span className="food-tag">{meal.role}</span>
-                        <h3>{meal.name}</h3>
-                        <small>
-                          Gợi ý: {meal.kcal} kcal, {meal.totalGrams} g
-                        </small>
+                  <div key={meal.mealKey} className={`planned-log-item compact ${stateClass}`}>
+                    <div className="planned-meal-head">
+                      <div className="planned-meal-meta">
+                        <span className="food-tag compact">{meal.role}</span>
+                        <span className="planned-meal-kcal">
+                          {Math.round(meal.kcal)} kcal · {meal.totalGrams} g
+                        </span>
                       </div>
                       {existing && (
                         <span
-                          className={`status-pill ${
+                          className={`status-pill compact ${
                             existing.result === 'skipped' ? 'stopped' : 'active'
                           }`}
                         >
-                          {existing.result === 'skipped' ? 'Đã bỏ qua' : 'Đã ghi nhận'}
+                          {existing.result === 'skipped' ? 'Bỏ qua' : 'Đã ghi'}
                         </span>
                       )}
                     </div>
 
-                    <div className="planned-log-controls">
-                      <label className="gram-adjust">
-                        Thực tế (g)
+                    <h3 className="planned-meal-title">{meal.name}</h3>
+
+                    <div className="planned-meal-bar">
+                      <label className="gram-adjust compact" title="Khối lượng thực tế (g)">
                         <input
                           type="number"
                           min={10}
                           max={2000}
                           value={gramsValue}
+                          aria-label={`Khối lượng thực tế ${meal.role} (g)`}
                           onChange={(e) =>
                             setCustomGramsByMeal({
                               ...customGramsByMeal,
@@ -536,23 +555,26 @@ function FoodLogContent() {
                             })
                           }
                         />
+                        <span>g</span>
                       </label>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="btn-pill btn-forest btn-sm"
-                        onClick={() => void handleLogPlannedMeal(meal, 'logged')}
-                      >
-                        <Check size={14} /> Ghi đã ăn
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="btn-pill btn-outline btn-sm"
-                        onClick={() => void handleLogPlannedMeal(meal, 'skipped')}
-                      >
-                        <SkipForward size={14} /> Bỏ qua
-                      </button>
+                      <div className="planned-meal-actions">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-forest btn-xs"
+                          onClick={() => void handleLogPlannedMeal(meal, 'logged')}
+                        >
+                          <Check size={13} /> Đã ăn
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="btn-pill btn-outline btn-xs"
+                          onClick={() => void handleLogPlannedMeal(meal, 'skipped')}
+                        >
+                          <SkipForward size={13} /> Bỏ qua
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
