@@ -173,13 +173,111 @@ export type Bundle = {
     training_consent: boolean;
     row_version: number;
   } | null;
-  goals: { domain: string; status: string; goal_type: string }[];
+  goals: {
+    goal_id: number;
+    domain: string;
+    status: string;
+    goal_type: string;
+    starting_weight_kg?: number | null;
+    target_weight_kg?: number | null;
+    target_date?: string | null;
+    started_at?: string;
+    ended_at?: string | null;
+    note?: string | null;
+    row_version?: number;
+  }[];
   measurements: {
+    measurement_id: number;
     height_cm: number | null;
     weight_kg: number | null;
     measurements_confirmed: boolean | null;
     measured_at: string;
+    created_at?: string;
   }[];
+};
+
+export type RemoteFoodLogItem = {
+  food_log_item_id?: number;
+  item_order?: number;
+  planned_meal_item_id?: number | null;
+  source_food_ref?: string | null;
+  food_name: string;
+  quantity?: number;
+  unit_label?: string;
+  grams_per_unit?: number | null;
+  quantity_g: number;
+  energy_kcal: number | null;
+  protein_g: number | null;
+  carbohydrate_g: number | null;
+  fat_g: number | null;
+  sodium_mg?: number | null;
+  fiber_total_g?: number | null;
+  fiber_verified_min_g?: number | null;
+  fruit_veg_verified_min_g?: number | null;
+  nutrition_source?: 'plan_snapshot' | 'catalog' | 'user_custom';
+};
+
+export type RemoteFoodLog = {
+  food_log_id: number;
+  account_id: number;
+  planned_meal_id?: number | null;
+  planned_meal_key?: string | null;
+  eaten_date: string;
+  eaten_at: string;
+  result: 'logged' | 'skipped';
+  note?: string | null;
+  items: RemoteFoodLogItem[];
+};
+
+export type RemoteFoodSummary = {
+  energy_kcal: number;
+  protein_g: number;
+  carbohydrate_g: number;
+  fat_g: number;
+  sodium_mg: number;
+  fiber_verified_min_g: number;
+  has_unknown_nutrition: boolean;
+  all_fiber_known: boolean;
+};
+
+export type RemoteFoodLogsResponse = {
+  summary: RemoteFoodSummary;
+  logs: RemoteFoodLog[];
+};
+
+export type RemoteWorkoutSet = {
+  workout_set_id?: number;
+  set_order: number;
+  set_type?: string;
+  outcome: 'completed' | 'failed' | 'skipped';
+  reps: number | null;
+  duration_seconds: number | null;
+  weight_kg: number | null;
+};
+
+export type RemoteWorkoutExercise = {
+  workout_exercise_id?: number;
+  planned_exercise_id?: number | null;
+  exercise_order?: number;
+  source_exercise_ref?: string | null;
+  exercise_name: string;
+  prescription_type: 'reps' | 'duration';
+  result: 'completed' | 'partial' | 'skipped';
+  note?: string | null;
+  sets: RemoteWorkoutSet[];
+};
+
+export type RemoteWorkoutLog = {
+  workout_log_id: number;
+  account_id: number;
+  planned_session_id?: number | null;
+  planned_session_key?: string | null;
+  workout_date: string;
+  result: 'in_progress' | 'completed' | 'partial' | 'skipped';
+  recording_mode: 'detailed' | 'quick';
+  actual_duration_seconds?: number | null;
+  note?: string | null;
+  exercises: RemoteWorkoutExercise[];
 };
 
 export type RetrainReport = {
@@ -474,6 +572,57 @@ export type SwapExerciseResponse = {
 
 export const listWeeks = () => api<Summary[]>('/plans?domain=workout');
 export const getWeek = (id: number) => api<Week>('/plans/' + id);
+
+export const getFoodLogs = (eatenDate?: string) =>
+  api<RemoteFoodLogsResponse>(eatenDate ? `/food-logs?eaten_date=${encodeURIComponent(eatenDate)}` : '/food-logs');
+export const createFoodLog = (body: {
+  planned_meal_id?: number | null;
+  planned_meal_key?: string | null;
+  eaten_date: string;
+  eaten_at?: string;
+  result: 'logged' | 'skipped';
+  note?: string | null;
+  items: RemoteFoodLogItem[];
+}) => api<RemoteFoodLogsResponse & { food_log_id: number }>('/food-logs', 'POST', body);
+export const deleteRemoteFoodLog = (foodLogId: number) =>
+  api<{ withdrawn: boolean; food_log_id: number }>(`/food-logs/${foodLogId}`, 'DELETE');
+
+export const getWorkoutLogs = () => api<RemoteWorkoutLog[]>('/workout-logs');
+export const createWorkoutLog = (body: {
+  planned_session_id?: number | null;
+  planned_session_key?: string | null;
+  workout_date: string;
+  result: 'in_progress' | 'completed' | 'partial' | 'skipped';
+  recording_mode: 'detailed' | 'quick';
+  actual_duration_seconds?: number | null;
+  note?: string | null;
+  exercises: RemoteWorkoutExercise[];
+}) => api<{ workout_log_id: number; logs: RemoteWorkoutLog[] }>('/workout-logs', 'POST', body);
+export const deleteRemoteWorkoutLog = (workoutLogId: number) =>
+  api<{ withdrawn: boolean; workout_log_id: number }>(`/workout-logs/${workoutLogId}`, 'DELETE');
+
+export const createRemoteMeasurement = (body: {
+  weight_kg?: number | null;
+  height_cm?: number | null;
+  measured_at?: string;
+  measurements_confirmed?: boolean | null;
+}) => api<{ measurement: Bundle['measurements'][number]; measurements: Bundle['measurements'] }>('/measurements', 'POST', body);
+export const deleteRemoteMeasurement = (measurementId: number) =>
+  api<{ deleted: boolean; measurement_id: number }>(`/measurements/${measurementId}`, 'DELETE');
+
+export const createRemoteGoal = (body: {
+  domain: 'nutrition' | 'workout';
+  goal_type: string;
+  starting_weight_kg?: number | null;
+  target_weight_kg?: number | null;
+  target_date?: string | null;
+  note?: string | null;
+}) => api<Bundle['goals'][number]>('/goals', 'POST', body);
+export const updateRemoteGoalStatus = (
+  goalId: number,
+  status: 'completed' | 'stopped',
+  expected_row_version?: number,
+) => api<Bundle['goals'][number]>(`/goals/${goalId}`, 'PATCH', { status, expected_row_version });
 export const getExerciseSwapOptions = (planId: number, plannedExerciseId: number) =>
   api<SwapOptionsResponse>(`/plans/${planId}/exercises/${plannedExerciseId}/swap-options`);
 export const swapPlanExercise = (

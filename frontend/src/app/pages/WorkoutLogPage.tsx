@@ -1,19 +1,15 @@
-import { useWorkout } from '../useWorkout';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import { Check, Dumbbell, Plus, SkipForward, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useOutletContext } from 'react-router';
+import { AlertTriangle, Check, Dumbbell, Plus, SkipForward, Trash2 } from 'lucide-react';
 import {
-  deleteWorkoutLog,
-  getAppliedPlan,
-  readWorkoutLogs,
-  saveWorkoutLog,
-} from '../../data/appStore';
-import type {
-  PlanRecord,
-  PlannedSession,
-  WorkoutExerciseLog,
-  WorkoutLogRecord,
-} from '../../types';
+  createWorkoutLog,
+  deleteRemoteWorkoutLog,
+  getWorkoutLogs,
+  session,
+  type RemoteWorkoutLog,
+} from '../../api/health';
+import { useWorkout } from '../useWorkout';
+import type { PlannedSession, WorkoutExerciseLog } from '../../types';
 
 const STATUS_LABEL: Record<string, string> = {
   completed: 'Hoàn thành',
@@ -22,12 +18,12 @@ const STATUS_LABEL: Record<string, string> = {
   skipped: 'Bỏ qua',
 };
 
-export function WorkoutLogPage() {
+function WorkoutLogContent() {
   const { current: remoteWorkout, error: workoutError } = useWorkout();
-  const [localWorkout, setLocalWorkout] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('workout')
-  );
-  const [logs, setLogs] = useState<WorkoutLogRecord[]>(() => readWorkoutLogs());
+  const [logs, setLogs] = useState<RemoteWorkoutLog[]>([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
   const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
@@ -36,44 +32,51 @@ export function WorkoutLogPage() {
   >('completed');
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    const sync = () => {
-      setLocalWorkout(getAppliedPlan('workout'));
-      setLogs(readWorkoutLogs());
-    };
-    window.addEventListener('mamkhoe:store', sync);
-    return () => window.removeEventListener('mamkhoe:store', sync);
+  const loadLogs = useCallback(async () => {
+    setLoadingLogs(true);
+    setError('');
+    try {
+      const rows = await getWorkoutLogs();
+      setLogs(rows);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không tải được nhật ký tập luyện.');
+    } finally {
+      setLoadingLogs(false);
+    }
   }, []);
 
-  const appliedProgram = remoteWorkout || localWorkout?.workoutPlan?.selectedProgram;
-  const sessions = appliedProgram?.sessions || [];
-
   useEffect(() => {
-    if (sessions.length > 0 && !activeSessionKey) {
-      loadSessionIntoEditor(sessions[0]);
-    }
-  }, [sessions]);
+    void loadLogs();
+  }, [loadLogs]);
 
-  const selected = sessions.find(s => s.sessionKey === activeSessionKey);
-  const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
+  const sessions = remoteWorkout?.sessions || [];
 
-  const loadSessionIntoEditor = (session: PlannedSession) => {
-    setActiveSessionKey(session.sessionKey);
+  const loadSessionIntoEditor = useCallback((s: PlannedSession) => {
+    setActiveSessionKey(s.sessionKey);
     setExerciseLogs(
-      session.exercises.map((ex) => ({
+      s.exercises.map((ex) => ({
         name: ex.name,
         result: 'completed',
         sets: Array.from({ length: ex.sets }, (_, idx) => ({
           setOrder: idx + 1,
-          reps: ex.prescriptionType === 'reps' ? parseInt(ex.repsText,10) : null,
-          durationSeconds: ex.prescriptionType === 'duration' ? parseInt(ex.repsText,10) : null,
+          reps: ex.prescriptionType === 'reps' ? parseInt(ex.repsText, 10) || 10 : null,
+          durationSeconds: ex.prescriptionType === 'duration' ? parseInt(ex.repsText, 10) || 30 : null,
           weightKg: null,
           outcome: 'completed',
         })),
       }))
     );
     setNotice('');
-  };
+  }, []);
+
+  useEffect(() => {
+    if (sessions.length > 0 && !activeSessionKey) {
+      loadSessionIntoEditor(sessions[0]);
+    }
+  }, [sessions, activeSessionKey, loadSessionIntoEditor]);
+
+  const selected = sessions.find((s) => s.sessionKey === activeSessionKey);
+  const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
 
   const updateSetField = (
     exIdx: number,
@@ -96,39 +99,82 @@ export function WorkoutLogPage() {
     );
   };
 
-  const handleSaveDetailed = () => {
+  const handleSaveDetailed = async () => {
+    if (busy) return;
     const sessionObj = sessions.find((s) => s.sessionKey === activeSessionKey);
-    setLogs(
-      saveWorkoutLog({
-        date,
-        plannedSessionKey: sessionObj?.sessionKey,
-        sessionName: sessionObj ? `${sessionObj.dayLabel}: ${sessionObj.name}` : 'Buổi tập tự do',
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await createWorkoutLog({
+        planned_session_key: sessionObj ? sessionObj.sessionKey.slice(0, 36) : null,
+        workout_date: date,
         result: sessionStatus,
-        recordingMode: 'detailed',
-        exercises: sessionStatus === 'skipped' ? [] : exerciseLogs,
-      })
-    );
-    setNotice('Đã lưu nhật ký chi tiết từng hiệp (mức tạ bỏ trống để là chưa có thông tin).');
+        recording_mode: 'detailed',
+        note: sessionObj ? `${sessionObj.dayLabel}: ${sessionObj.name}` : 'Buổi tập tự do',
+        exercises:
+          sessionStatus === 'skipped'
+            ? []
+            : exerciseLogs.map((ex, idx) => ({
+                exercise_name: ex.name,
+                prescription_type: timed(idx) ? 'duration' : 'reps',
+                result: ex.result,
+                sets: ex.sets.map((s) => ({
+                  set_order: s.setOrder,
+                  set_type: 'working',
+                  outcome: s.outcome,
+                  reps: s.reps,
+                  duration_seconds: s.durationSeconds,
+                  weight_kg: s.weightKg,
+                })),
+              })),
+      });
+      setLogs(res.logs);
+      setNotice('Đã lưu nhật ký chi tiết từng hiệp vào tài khoản (mức tạ bỏ trống để là chưa có thông tin).');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không lưu được buổi tập.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleQuickComplete = (session: PlannedSession, result: 'completed' | 'skipped') => {
-    setLogs(
-      saveWorkoutLog({
-        date,
-        plannedSessionKey: session.sessionKey,
-        sessionName: `${session.dayLabel}: ${session.name}`,
+  const handleQuickComplete = async (s: PlannedSession, result: 'completed' | 'skipped') => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await createWorkoutLog({
+        planned_session_key: s.sessionKey.slice(0, 36),
+        workout_date: date,
         result,
-        recordingMode: 'quick',
+        recording_mode: 'quick',
         exercises: [],
-        note:
-          result === 'completed'
-            ? 'Xác nhận nhanh buổi tập (không tự sinh số hiệp hoặc mức tạ).'
-            : 'Bỏ qua buổi tập.',
-      })
-    );
-    setNotice(
-      `Đã ghi trạng thái "${result === 'completed' ? 'Hoàn thành' : 'Bỏ qua'}" cho ${session.dayLabel}.`
-    );
+        note: `${s.dayLabel}: ${s.name}`,
+      });
+      setLogs(res.logs);
+      setNotice(
+        `Đã lưu trạng thái "${result === 'completed' ? 'Hoàn thành' : 'Bỏ qua'}" cho ${s.dayLabel}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không lưu được trạng thái buổi tập.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async (workoutLogId: number) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteRemoteWorkoutLog(workoutLogId);
+      setLogs((prev) => prev.filter((l) => l.workout_log_id !== workoutLogId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không xóa được bản ghi buổi tập.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -146,7 +192,13 @@ export function WorkoutLogPage() {
         </label>
       </section>
 
-      {workoutError && <p role="alert">{workoutError}</p>}
+      {(error || workoutError) && (
+        <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={16} />
+          <span>{error || workoutError}</span>
+        </div>
+      )}
+
       {sessions.length === 0 ? (
         <div className="empty-filter-box">
           <h2>Chưa có lịch tập tuần đang áp dụng</h2>
@@ -160,7 +212,7 @@ export function WorkoutLogPage() {
           <section className="panel-card">
             <div className="panel-head">
               <div>
-                <h2>{appliedProgram?.name}</h2>
+                <h2>{remoteWorkout?.name}</h2>
               </div>
               <span className="panel-icon">
                 <Dumbbell size={18} />
@@ -169,7 +221,7 @@ export function WorkoutLogPage() {
 
             <div className="planned-log-list">
               {sessions.map((s) => {
-                const existing = logs.find((l) => l.plannedSessionKey === s.sessionKey);
+                const existing = logs.find((l) => l.planned_session_key === s.sessionKey.slice(0, 36));
                 return (
                   <div
                     key={s.sessionKey}
@@ -206,15 +258,17 @@ export function WorkoutLogPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={busy}
                         className="btn-pill btn-forest-soft btn-sm"
-                        onClick={() => handleQuickComplete(s, 'completed')}
+                        onClick={() => void handleQuickComplete(s, 'completed')}
                       >
                         <Check size={14} /> Xong nhanh
                       </button>
                       <button
                         type="button"
+                        disabled={busy}
                         className="btn-pill btn-outline btn-sm"
-                        onClick={() => handleQuickComplete(s, 'skipped')}
+                        onClick={() => void handleQuickComplete(s, 'skipped')}
                       >
                         <SkipForward size={14} /> Bỏ qua
                       </button>
@@ -287,8 +341,13 @@ export function WorkoutLogPage() {
             </div>
 
             <div className="panel-foot-actions">
-              <button type="button" className="btn-pill btn-forest btn-sm" onClick={handleSaveDetailed}>
-                <Plus size={15} /> Lưu nhật ký buổi tập
+              <button
+                type="button"
+                disabled={busy}
+                className="btn-pill btn-forest btn-sm"
+                onClick={() => void handleSaveDetailed()}
+              >
+                <Plus size={15} /> {busy ? 'Đang lưu...' : 'Lưu nhật ký buổi tập'}
               </button>
               {notice && <span className="save-toast">{notice}</span>}
             </div>
@@ -298,39 +357,79 @@ export function WorkoutLogPage() {
 
       <section className="panel-card log-history-card">
         <h2>Lịch sử buổi tập đã ghi nhận ({logs.length})</h2>
-        {logs.length === 0 ? (
+        {loadingLogs ? (
+          <p className="muted-line">Đang tải lịch sử buổi tập...</p>
+        ) : logs.length === 0 ? (
           <p className="muted-line">Chưa có buổi tập nào được ghi nhận.</p>
         ) : (
           <div className="meal-log-list">
-            {logs.map((log) => (
-              <div key={log.id} className="meal-log-row">
-                <div className="meal-log-info">
-                  <b>
-                    {log.sessionName} ({log.date})
-                    <span
-                      className={`status-pill ${log.result === 'skipped' ? 'stopped' : 'active'}`}
-                    >
-                      {STATUS_LABEL[log.result] || log.result}
-                    </span>
-                  </b>
-                  <small>
-                    Chế độ: {log.recordingMode === 'quick' ? 'Xác nhận nhanh' : `Chi tiết ${log.exercises.length} bài`}
-                    {log.note ? `, ${log.note}` : ''}
-                  </small>
+            {logs.map((log) => {
+              const matched = sessions.find((s) => s.sessionKey.slice(0, 36) === log.planned_session_key);
+              const title = matched
+                ? `${matched.dayLabel}: ${matched.name}`
+                : log.note || 'Buổi tập';
+              return (
+                <div key={log.workout_log_id} className="meal-log-row">
+                  <div className="meal-log-info">
+                    <b>
+                      {title} ({String(log.workout_date).slice(0, 10)})
+                      <span
+                        className={`status-pill ${log.result === 'skipped' ? 'stopped' : 'active'}`}
+                      >
+                        {STATUS_LABEL[log.result] || log.result}
+                      </span>
+                    </b>
+                    <small>
+                      Chế độ:{' '}
+                      {log.recording_mode === 'quick'
+                        ? 'Xác nhận nhanh (không tự tạo hiệp/tạ)'
+                        : `Chi tiết ${log.exercises.length} bài`}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="icon-button"
+                    aria-label="Xóa nhật ký buổi tập"
+                    onClick={() => void handleDelete(log.workout_log_id)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Xóa nhật ký buổi tập"
-                  onClick={() => setLogs(deleteWorkoutLog(log.id))}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+export function WorkoutLogPage() {
+  const { login } = useOutletContext<{ login: () => void }>();
+  const auth = session();
+
+  if (auth?.token) {
+    return <WorkoutLogContent />;
+  }
+
+  return (
+    <div className="container page-section">
+      <div className="empty-filter-box">
+        <Dumbbell size={36} className="admin-shield-icon" />
+        <h2>Đăng nhập để ghi nhật ký tập luyện</h2>
+        <p>
+          Trạng thái từng buổi tập, chi tiết hiệp/tạ và lịch sử tập luyện của bạn được đồng bộ an toàn theo tài khoản.
+        </p>
+        <div className="cta-band-actions">
+          <button type="button" className="btn-pill btn-forest" onClick={login}>
+            Đăng nhập
+          </button>
+          <Link to="/dang-ky?redirect=/nhat-ky/tap-luyen" className="btn-pill btn-outline">
+            Tạo tài khoản
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

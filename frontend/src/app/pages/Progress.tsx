@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useOutletContext } from 'react-router';
-import { session } from '../../api/health';
 import {
   Activity,
   AlertTriangle,
@@ -14,45 +13,39 @@ import {
   Utensils,
 } from 'lucide-react';
 import {
-  addMeasurement,
-  deleteMeasurement,
-  getActiveGoal,
-  getAppliedPlan,
-  readFoodLogs,
-  readGoals,
-  readMeasurements,
-  readProfile,
-  readWorkoutLogs,
-} from '../../data/appStore';
+  api,
+  createRemoteMeasurement,
+  deleteRemoteMeasurement,
+  getFoodLogs,
+  getWorkoutLogs,
+  session,
+  type Bundle,
+  type RemoteFoodLog,
+  type RemoteWorkoutLog,
+} from '../../api/health';
+import { ageAt, latest, today as todayStr } from '../../api/profile';
+import { useNutrition } from '../useNutrition';
+import { useWorkout } from '../useWorkout';
 import {
   fetchSmartInsights,
+  normalizeNutritionGoalType,
   runWhatIfSimulation,
   type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
-import type {
-  BodyMeasurement,
-  FoodLogRecord,
-  NutritionGoalType,
-  PlanRecord,
-  UserGoal,
-  WhatIfResult,
-  WorkoutLogRecord,
-} from '../../types';
+import type { WhatIfResult } from '../../types';
 
 function ProgressContent() {
-  const [measurements, setMeasurements] = useState<BodyMeasurement[]>(() => readMeasurements());
-  const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
-  const [workoutLogs, setWorkoutLogs] = useState<WorkoutLogRecord[]>(() => readWorkoutLogs());
-  const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
-  const [appliedNutrition, setAppliedNutrition] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('nutrition')
-  );
-  const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('workout')
-  );
+  const { current: remoteNutrition } = useNutrition();
+  const { current: remoteWorkout } = useWorkout();
+
+  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
+  const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   const [newWeight, setNewWeight] = useState('');
   const [newHeight, setNewHeight] = useState('');
+  const [savingMeasurement, setSavingMeasurement] = useState(false);
   const [notice, setNotice] = useState('');
 
   // Tier 2 Insights & What-If DSS Simulator state
@@ -63,32 +56,66 @@ function ProgressContent() {
   const [simResult, setSimResult] = useState<WhatIfResult | null>(null);
 
   useEffect(() => {
-    const sync = () => {
-      setMeasurements(readMeasurements());
-      setFoodLogs(readFoodLogs());
-      setWorkoutLogs(readWorkoutLogs());
-      setGoals(readGoals());
-      setAppliedNutrition(getAppliedPlan('nutrition'));
-      setAppliedWorkout(getAppliedPlan('workout'));
+    let live = true;
+    setLoadError('');
+    Promise.all([
+      api<Bundle>('/profile'),
+      getFoodLogs(),
+      getWorkoutLogs(),
+    ])
+      .then(([profileBundle, foodRes, workRes]) => {
+        if (!live) return;
+        setBundle(profileBundle);
+        setFoodLogs(foodRes.logs);
+        setWorkoutLogs(workRes);
+      })
+      .catch((err) => {
+        if (live) setLoadError(err instanceof Error ? err.message : 'Không tải được dữ liệu tiến độ.');
+      });
+    return () => {
+      live = false;
     };
-    window.addEventListener('mamkhoe:store', sync);
-    return () => window.removeEventListener('mamkhoe:store', sync);
   }, []);
+
+  const measurements = bundle?.measurements || [];
+  const goals = bundle?.goals || [];
 
   const weightEntries = useMemo(
     () =>
       [...measurements]
-        .filter((m) => m.weightKg !== null)
+        .filter((m) => m.weight_kg !== null)
+        .map((m) => ({
+          id: m.measurement_id,
+          weightKg: Number(m.weight_kg),
+          measuredAt: String(m.measured_at).slice(0, 10),
+        }))
         .reverse()
-        .slice(-7) as Array<BodyMeasurement & { weightKg: number }>,
+        .slice(-7),
     [measurements]
   );
 
-  const profile = readProfile();
-  const activeNutriGoal = getActiveGoal('nutrition');
-  const goalType = (activeNutriGoal?.goalType as NutritionGoalType) || 'lose';
-  const latestWeight = weightEntries.at(-1)?.weightKg ?? profile.weightKg;
-  const targetWeight = activeNutriGoal?.targetWeightKg ?? null;
+  const activeNutriGoal = goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
+  const goalType = normalizeNutritionGoalType(activeNutriGoal?.goal_type);
+  const targetWeight =
+    activeNutriGoal?.target_weight_kg != null ? Number(activeNutriGoal.target_weight_kg) : null;
+
+  const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
+  const latestWeight =
+    weightEntries.at(-1)?.weightKg ?? (latestMeas.weight ? Number(latestMeas.weight) : undefined);
+  const currentHeight = latestMeas.height ? Number(latestMeas.height) : 165;
+  const currentAge = bundle?.profile?.date_of_birth
+    ? ageAt(bundle.profile.date_of_birth, todayStr())
+    : 26;
+  const currentSex = (bundle?.profile?.sex_for_equation === 'male' ? 'male' : 'female') as
+    | 'female'
+    | 'male';
+  const currentActivity = (
+    ['inactive', 'low_active', 'active', 'very_active'].includes(
+      bundle?.profile?.activity_level || ''
+    )
+      ? bundle!.profile!.activity_level
+      : 'low_active'
+  ) as 'inactive' | 'low_active' | 'active' | 'very_active';
 
   const deltaWeight =
     weightEntries.length > 1
@@ -96,16 +123,42 @@ function ProgressContent() {
       : 0;
 
   useEffect(() => {
+    if (!bundle) return;
     let active = true;
-    fetchSmartInsights(goalType).then((res) => {
+    fetchSmartInsights(goalType, {
+      age: currentAge,
+      sexForEquation: currentSex,
+      heightCm: currentHeight,
+      weightKg: latestWeight ?? 60,
+      activityLevel: currentActivity,
+      targetProteinMin: remoteNutrition?.targets.proteinMin ?? null,
+      sodiumMaxMg: remoteNutrition?.targets.sodiumMaxMg ?? 2000,
+      measurements: measurements as unknown as Record<string, unknown>[],
+      foodLogs: foodLogs as unknown as Record<string, unknown>[],
+      workoutLogs: workoutLogs as unknown as Record<string, unknown>[],
+    }).then((res) => {
       if (active) setInsights(res);
     });
     return () => {
       active = false;
     };
-  }, [goalType, measurements.length, foodLogs.length, workoutLogs.length]);
+  }, [
+    bundle,
+    goalType,
+    currentAge,
+    currentSex,
+    currentHeight,
+    latestWeight,
+    currentActivity,
+    remoteNutrition?.targets.proteinMin,
+    remoteNutrition?.targets.sodiumMaxMg,
+    measurements.length,
+    foodLogs.length,
+    workoutLogs.length,
+  ]);
 
   useEffect(() => {
+    if (!bundle || latestWeight === undefined) return;
     let active = true;
     const timer = window.setTimeout(() => {
       runWhatIfSimulation({
@@ -115,6 +168,7 @@ function ProgressContent() {
         calorieDeltaKcal: calorieDelta,
         workoutsPerWeek,
         horizonWeeks,
+        measurements: measurements as unknown as Record<string, unknown>[],
       }).then((res) => {
         if (active) setSimResult(res);
       });
@@ -123,7 +177,16 @@ function ProgressContent() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [latestWeight, goalType, targetWeight, calorieDelta, workoutsPerWeek, horizonWeeks, measurements.length]);
+  }, [
+    bundle,
+    latestWeight,
+    goalType,
+    targetWeight,
+    calorieDelta,
+    workoutsPerWeek,
+    horizonWeeks,
+    measurements.length,
+  ]);
 
   const chartCoords = useMemo(() => {
     if (weightEntries.length < 2) return [];
@@ -143,7 +206,6 @@ function ProgressContent() {
       ? `${chartCoords[0].x},208 ${points} ${chartCoords.at(-1)!.x},208`
       : '';
 
-  // Dual-line SVG coordinates for What-If forecast chart
   const simChart = useMemo(() => {
     if (!simResult || simResult.points.length < 2) return null;
     const allVals = simResult.points.flatMap((p) => [p.baselineWeightKg, p.projectedWeightKg]);
@@ -166,31 +228,66 @@ function ProgressContent() {
     };
   }, [simResult]);
 
-  const handleAddMeasurement = (e: FormEvent) => {
+  const handleAddMeasurement = async (e: FormEvent) => {
     e.preventDefault();
+    if (savingMeasurement) return;
     const w = newWeight.trim() ? Number(newWeight) : null;
     const h = newHeight.trim() ? Number(newHeight) : null;
     if (w === null && h === null) {
       setNotice('Vui lòng nhập ít nhất cân nặng hoặc chiều cao.');
       return;
     }
-    setMeasurements(
-      addMeasurement({
-        weightKg: w,
-        heightCm: h,
-        measuredAt: new Date().toISOString().slice(0, 10),
-      })
-    );
-    setNewWeight('');
-    setNewHeight('');
-    setNotice('Đã lưu bản ghi số đo mới.');
+    setSavingMeasurement(true);
+    setNotice('');
+    try {
+      const res = await createRemoteMeasurement({
+        weight_kg: w,
+        height_cm: h,
+        measured_at: new Date().toISOString(),
+        measurements_confirmed: null,
+      });
+      setBundle((old) => (old ? { ...old, measurements: res.measurements } : old));
+      setNewWeight('');
+      setNewHeight('');
+      setNotice('Đã lưu bản ghi số đo mới vào tài khoản.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Không lưu được bản đo mới.');
+    } finally {
+      setSavingMeasurement(false);
+    }
+  };
+
+  const handleDeleteMeasurement = async (measurementId: number) => {
+    if (savingMeasurement) return;
+    setSavingMeasurement(true);
+    setNotice('');
+    try {
+      await deleteRemoteMeasurement(measurementId);
+      setBundle((old) =>
+        old
+          ? {
+              ...old,
+              measurements: old.measurements.filter((m) => m.measurement_id !== measurementId),
+            }
+          : old
+      );
+      setNotice('Đã xóa bản đo.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Không xóa được bản đo.');
+    } finally {
+      setSavingMeasurement(false);
+    }
   };
 
   const today = new Date().toISOString().slice(0, 10);
-  const todayMealsLogged = foodLogs.filter((l) => l.date === today && l.result === 'logged').length;
-  const todayMealsSkipped = foodLogs.filter((l) => l.date === today && l.result === 'skipped').length;
+  const todayMealsLogged = foodLogs.filter(
+    (l) => String(l.eaten_date).slice(0, 10) === today && l.result === 'logged'
+  ).length;
+  const todayMealsSkipped = foodLogs.filter(
+    (l) => String(l.eaten_date).slice(0, 10) === today && l.result === 'skipped'
+  ).length;
   const completedWorkouts = workoutLogs.filter((w) => w.result === 'completed').length;
-  const plannedSessionsCount = appliedWorkout?.workoutPlan?.selectedProgram.sessions.length || 0;
+  const plannedSessionsCount = remoteWorkout?.sessions.length || 0;
 
   return (
     <div className="container page-section progress-page">
@@ -198,7 +295,7 @@ function ProgressContent() {
         <div>
           <h1>Tiến độ và dự đoán cân nặng</h1>
           <p>
-            Theo dõi xu hướng thực tế, xem lưu ý thói quen 7 ngày gần nhất và thử điều chỉnh lượng ăn hoặc số buổi tập để dự đoán lộ trình phù hợp.
+            Theo dõi xu hướng thực tế từ tài khoản của bạn, xem lưu ý thói quen 7 ngày gần nhất và thử điều chỉnh lượng ăn hoặc số buổi tập để dự đoán lộ trình phù hợp.
           </p>
         </div>
         <div className="head-quick-links">
@@ -211,6 +308,13 @@ function ProgressContent() {
         </div>
       </section>
 
+      {loadError && (
+        <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={16} />
+          <span>{loadError}</span>
+        </div>
+      )}
+
       <div className="summary-grid">
         <article className="summary-card">
           <div className="summary-top">
@@ -221,7 +325,7 @@ function ProgressContent() {
           </div>
           <div className="summary-value">
             {todayMealsLogged}{' '}
-            <small>/ {appliedNutrition?.nutritionPlan?.meals.length ?? 0} bữa kế hoạch</small>
+            <small>/ {remoteNutrition?.meals.length ?? 0} bữa kế hoạch</small>
           </div>
           <span className="summary-foot">Đã bỏ qua hôm nay: {todayMealsSkipped} bữa</span>
         </article>
@@ -373,7 +477,12 @@ function ProgressContent() {
           </div>
 
           <div className="whatif-chart-wrap">
-            {simChart ? (
+            {latestWeight === undefined ? (
+              <div className="chart-empty">
+                <b>Cần cập nhật cân nặng để tính dự đoán</b>
+                <small>Hãy thêm số đo cân nặng ở biểu mẫu bên dưới.</small>
+              </div>
+            ) : simChart ? (
               <>
                 <div className="chart-legend-row">
                   <span>
@@ -520,7 +629,7 @@ function ProgressContent() {
             )}
           </div>
 
-          <form className="weight-form" onSubmit={handleAddMeasurement}>
+          <form className="weight-form" onSubmit={(e) => void handleAddMeasurement(e)}>
             <label>Thêm bản đo mới (nhập cân nặng hoặc chiều cao)</label>
             <div className="measurement-inputs">
               <input
@@ -541,8 +650,8 @@ function ProgressContent() {
                 onChange={(e) => setNewHeight(e.target.value)}
                 placeholder="Chiều cao (cm)"
               />
-              <button type="submit">
-                <Plus size={16} /> Lưu số đo
+              <button type="submit" disabled={savingMeasurement}>
+                <Plus size={16} /> {savingMeasurement ? 'Đang lưu...' : 'Lưu số đo'}
               </button>
             </div>
             {notice && <small role="status" className="save-toast">{notice}</small>}
@@ -560,18 +669,19 @@ function ProgressContent() {
           ) : (
             <div className="meal-log-list">
               {measurements.map((m) => (
-                <div key={m.id} className="meal-log-row">
+                <div key={m.measurement_id} className="meal-log-row">
                   <div className="meal-log-info">
-                    <b>{m.measuredAt}</b>
+                    <b>{String(m.measured_at).slice(0, 10)}</b>
                     <small>
-                      Cân nặng: {m.weightKg ?? '—'} kg, chiều cao: {m.heightCm ?? '—'} cm
+                      Cân nặng: {m.weight_kg ?? '—'} kg, chiều cao: {m.height_cm ?? '—'} cm
                     </small>
                   </div>
                   <button
                     type="button"
+                    disabled={savingMeasurement}
                     className="icon-button"
                     aria-label="Xóa bản đo"
-                    onClick={() => setMeasurements(deleteMeasurement(m.id))}
+                    onClick={() => void handleDeleteMeasurement(m.measurement_id)}
                   >
                     <Trash2 size={15} />
                   </button>

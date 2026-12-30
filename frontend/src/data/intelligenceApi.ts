@@ -366,22 +366,67 @@ export async function requestSmartWorkout(params: {
   }
 }
 
-export async function fetchSmartInsights(goalType: NutritionGoalType = 'lose'): Promise<SmartInsightsResponse> {
-  const profile = readProfile();
-  const payload = buildClosedLoopPayload();
+export type RealInsightsInput = {
+  age: number;
+  sexForEquation: 'female' | 'male';
+  heightCm: number;
+  weightKg: number;
+  activityLevel: 'inactive' | 'low_active' | 'active' | 'very_active';
+  targetProteinMin?: number | null;
+  sodiumMaxMg?: number;
+  measurements: Record<string, unknown>[];
+  foodLogs: Record<string, unknown>[];
+  workoutLogs: Record<string, unknown>[];
+};
+
+export function normalizeNutritionGoalType(raw?: string | null): NutritionGoalType {
+  if (raw === 'lose' || raw === 'lose_weight') return 'lose';
+  if (raw === 'gain' || raw === 'gain_muscle') return 'gain';
+  return 'maintain';
+}
+
+function clamp(val: number, min: number, max: number): number {
+  if (!Number.isFinite(val)) return min;
+  return Math.min(max, Math.max(min, val));
+}
+
+export async function fetchSmartInsights(
+  goalType: NutritionGoalType | string = 'lose',
+  realData?: RealInsightsInput
+): Promise<SmartInsightsResponse> {
+  const normalizedGoal = normalizeNutritionGoalType(goalType);
+  const profile = realData ? null : readProfile();
+  const bodyPayload = realData
+    ? {
+        age: Math.round(clamp(realData.age, 10, 100)),
+        sex_for_equation: realData.sexForEquation,
+        height_cm: clamp(realData.heightCm, 100, 230),
+        weight_kg: clamp(realData.weightKg, 25, 250),
+        activity_level: realData.activityLevel,
+        goal_type: normalizedGoal,
+        target_protein_min: realData.targetProteinMin ?? null,
+        sodium_max_mg: realData.sodiumMaxMg ?? 2000,
+        measurements: realData.measurements,
+        food_logs: realData.foodLogs,
+        workout_logs: realData.workoutLogs,
+        feedback_history: [],
+      }
+    : {
+        age: Math.round(clamp(profile!.age, 10, 100)),
+        sex_for_equation: profile!.sexForEquation,
+        height_cm: clamp(profile!.heightCm, 100, 230),
+        weight_kg: clamp(profile!.weightKg, 25, 250),
+        activity_level: profile!.activityLevel,
+        goal_type: normalizedGoal,
+        ...buildClosedLoopPayload(),
+      };
+  const fallbackWeight = realData ? realData.weightKg : profile!.weightKg;
+  const fallbackHeight = realData ? realData.heightCm : profile!.heightCm;
   try {
     const res = await fetch('/api/intelligence/insights', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        age: profile.age,
-        sex_for_equation: profile.sexForEquation,
-        height_cm: profile.heightCm,
-        weight_kg: profile.weightKg,
-        activity_level: profile.activityLevel,
-        goal_type: goalType,
-        ...payload,
-      }),
+      body: JSON.stringify(bodyPayload),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -414,7 +459,7 @@ export async function fetchSmartInsights(goalType: NutritionGoalType = 'lose'): 
         summary: 'Ưu tiên ăn uống điều độ, đủ rau xanh chất xơ và vận động đều sức mỗi tuần.',
         strategy: 'Duy trì nhịp ghi chép bữa ăn và buổi tập để hệ thống hiểu thói quen của bạn sát hơn.',
         peerAdherencePct: 82,
-        bmi: Math.round((profile.weightKg / Math.pow(profile.heightCm / 100, 2)) * 10) / 10,
+        bmi: Math.round((fallbackWeight / Math.pow(fallbackHeight / 100, 2)) * 10) / 10,
       },
       warnings: [
         {
@@ -442,24 +487,30 @@ export async function fetchSmartInsights(goalType: NutritionGoalType = 'lose'): 
 
 export async function runWhatIfSimulation(params: {
   currentWeightKg: number;
-  goalType: NutritionGoalType;
+  goalType: NutritionGoalType | string;
   targetWeightKg?: number | null;
   calorieDeltaKcal: number;
   workoutsPerWeek: number;
   horizonWeeks: number;
+  measurements?: Record<string, unknown>[];
 }): Promise<WhatIfResult | null> {
+  const safeCurrentWeight = clamp(params.currentWeightKg, 30, 250);
+  const safeTargetWeight =
+    params.targetWeightKg != null && Number.isFinite(Number(params.targetWeightKg))
+      ? clamp(Number(params.targetWeightKg), 30, 250)
+      : null;
   try {
     const res = await fetch('/api/intelligence/what-if', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        current_weight_kg: params.currentWeightKg,
-        goal_type: params.goalType,
-        target_weight_kg: params.targetWeightKg ?? null,
+        current_weight_kg: safeCurrentWeight,
+        goal_type: normalizeNutritionGoalType(params.goalType),
+        target_weight_kg: safeTargetWeight,
         calorie_delta_kcal: params.calorieDeltaKcal,
         workouts_per_week: params.workoutsPerWeek,
         horizon_weeks: params.horizonWeeks,
-        measurements: readMeasurements(),
+        measurements: params.measurements ?? readMeasurements(),
       }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

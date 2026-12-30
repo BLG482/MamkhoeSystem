@@ -1,21 +1,26 @@
 import { useWorkout } from '../useWorkout';
 import { useNutrition } from '../useNutrition';
-import { api, session, type Bundle } from '../../api/health';
+import {
+  api,
+  getFoodLogs,
+  getWorkoutLogs,
+  session,
+  type Bundle,
+  type RemoteFoodLog,
+  type RemoteWorkoutLog,
+} from '../../api/health';
 import { ageAt, latest } from '../../api/profile';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Dumbbell, Layers, Sparkles } from 'lucide-react';
-import { getActiveGoal, getAppliedPlan, readFoodLogs, readProfile } from '../../data/appStore';
-import { fetchSmartInsights, type SmartInsightsResponse } from '../../data/intelligenceApi';
+import {
+  fetchSmartInsights,
+  normalizeNutritionGoalType,
+  type SmartInsightsResponse,
+} from '../../data/intelligenceApi';
 import { sampleReportNutritionPlan } from '../../data/nutritionEngine';
 import { boostcampPrograms } from '../../data/programs';
-import type {
-  FoodLogRecord,
-  NutritionGoalType,
-  PlanRecord,
-  PlannedMeal,
-  UserProfile,
-} from '../../types';
+import type { PlannedMeal } from '../../types';
 import { MealCard } from '../components/MealCard';
 import { MealDetailModal } from '../components/MealDetailModal';
 
@@ -60,69 +65,97 @@ const clampPct = (value: number, target: number) =>
   target > 0 ? Math.min(100, Math.max(4, Math.round((value / target) * 100))) : 0;
 
 export function Home() {
-  const [profile, setProfile] = useState<UserProfile>(() => readProfile());
-  const [appliedNutrition, setAppliedNutrition] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('nutrition')
-  );
+  const isSignedIn = Boolean(session()?.token);
   const { current: remoteWorkout, error: workoutError } = useWorkout();
   const { current: remoteNutrition } = useNutrition();
-  const [remoteProfile, setRemoteProfile] = useState<{ age: number; heightCm: number; weightKg: number } | null>(null);
-  const [appliedWorkout, setAppliedWorkout] = useState<PlanRecord | undefined>(() =>
-    getAppliedPlan('workout')
-  );
-  const [foodLogs, setFoodLogs] = useState<FoodLogRecord[]>(() => readFoodLogs());
+  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
+  const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
   const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
 
   useEffect(() => {
     let live = true;
-    if (session()?.token) {
-      api<Bundle>('/profile')
-        .then((bundle) => {
-          if (!live || !bundle.profile) return;
-          const m = latest(bundle);
-          setRemoteProfile({
-            age: ageAt(bundle.profile.date_of_birth, new Date().toISOString().slice(0, 10)),
-            heightCm: m?.height ? Number(m.height) : profile.heightCm,
-            weightKg: m?.weight ? Number(m.weight) : profile.weightKg,
-          });
-        })
-        .catch(() => {});
+    if (!isSignedIn) {
+      setBundle(null);
+      setFoodLogs([]);
+      setWorkoutLogs([]);
+      setInsights(null);
+      return;
     }
+    Promise.all([api<Bundle>('/profile'), getFoodLogs(), getWorkoutLogs()])
+      .then(([profileBundle, foodRes, workRes]) => {
+        if (!live) return;
+        setBundle(profileBundle);
+        setFoodLogs(foodRes.logs);
+        setWorkoutLogs(workRes);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [isSignedIn]);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
+  const remoteProfile = bundle?.profile
+    ? {
+        age: ageAt(bundle.profile.date_of_birth, today),
+        heightCm: latestMeas.height ? Number(latestMeas.height) : null,
+        weightKg: latestMeas.weight ? Number(latestMeas.weight) : null,
+      }
+    : null;
 
   useEffect(() => {
-    const sync = () => {
-      setProfile(readProfile());
-      setAppliedNutrition(getAppliedPlan('nutrition'));
-      setAppliedWorkout(getAppliedPlan('workout'));
-      setFoodLogs(readFoodLogs());
-    };
-    window.addEventListener('mamkhoe:store', sync);
-    return () => window.removeEventListener('mamkhoe:store', sync);
-  }, []);
-
-  useEffect(() => {
+    if (!isSignedIn || !bundle?.profile) {
+      setInsights(null);
+      return;
+    }
     let active = true;
-    const goal = (getActiveGoal('nutrition')?.goalType as NutritionGoalType) || 'lose';
-    fetchSmartInsights(goal).then((res) => {
+    const activeGoal = bundle.goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
+    const goalType = normalizeNutritionGoalType(activeGoal?.goal_type);
+    const weightKg = latestMeas.weight ? Number(latestMeas.weight) : 60;
+    const heightCm = latestMeas.height ? Number(latestMeas.height) : 165;
+    const sexForEquation = bundle.profile.sex_for_equation === 'male' ? 'male' : 'female';
+    const activityLevel = (
+      ['inactive', 'low_active', 'active', 'very_active'].includes(bundle.profile.activity_level)
+        ? bundle.profile.activity_level
+        : 'low_active'
+    ) as 'inactive' | 'low_active' | 'active' | 'very_active';
+
+    fetchSmartInsights(goalType, {
+      age: ageAt(bundle.profile.date_of_birth, today),
+      sexForEquation,
+      heightCm,
+      weightKg,
+      activityLevel,
+      targetProteinMin: remoteNutrition?.targets.proteinMin ?? null,
+      sodiumMaxMg: remoteNutrition?.targets.sodiumMaxMg ?? 2000,
+      measurements: bundle.measurements as unknown as Record<string, unknown>[],
+      foodLogs: foodLogs as unknown as Record<string, unknown>[],
+      workoutLogs: workoutLogs as unknown as Record<string, unknown>[],
+    }).then((res) => {
       if (active) setInsights(res);
     });
     return () => {
       active = false;
     };
-  }, [profile.updatedAt, foodLogs.length]);
+  }, [
+    isSignedIn,
+    bundle,
+    today,
+    latestMeas.height,
+    latestMeas.weight,
+    remoteNutrition?.targets.proteinMin,
+    remoteNutrition?.targets.sodiumMaxMg,
+    foodLogs.length,
+    workoutLogs.length,
+  ]);
 
-  const today = new Date().toISOString().slice(0, 10);
-  const activeNutritionData = remoteNutrition || appliedNutrition?.nutritionPlan;
-  const shownProfile = remoteProfile || profile;
+  const activeNutritionData = isSignedIn ? remoteNutrition : undefined;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
-  const heroWorkoutProgram =
-    remoteWorkout || appliedWorkout?.workoutPlan?.selectedProgram || boostcampPrograms[0];
-  const hasAppliedWorkout = Boolean(remoteWorkout || appliedWorkout?.workoutPlan);
+  const heroWorkoutProgram = (isSignedIn && remoteWorkout) || boostcampPrograms[0];
+  const hasAppliedWorkout = Boolean(isSignedIn && remoteWorkout);
 
   const getMealLogStatus = (
     mealKey: string
@@ -130,7 +163,10 @@ export function Home() {
     if (!activeNutritionData) {
       return { label: 'Minh họa', tone: 'preview' };
     }
-    const log = foodLogs.find((l) => l.date === today && l.plannedMealKey === mealKey);
+    const keyShort = mealKey.slice(0, 36);
+    const log = foodLogs.find(
+      (l) => String(l.eaten_date).slice(0, 10) === today && l.planned_meal_key === keyShort
+    );
     if (!log) return { label: 'Chưa ghi', tone: 'default' };
     return log.result === 'skipped'
       ? { label: 'Đã bỏ qua', tone: 'skipped' }
@@ -172,13 +208,19 @@ export function Home() {
           <div className="hero-ledger-cell">
             <span>Hồ sơ hiện tại</span>
             <b>
-              {shownProfile.age} tuổi, {shownProfile.heightCm} cm, {shownProfile.weightKg} kg
+              {!isSignedIn
+                ? 'Chưa đăng nhập'
+                : remoteProfile
+                ? `${remoteProfile.age} tuổi, ${remoteProfile.heightCm ?? '—'} cm, ${remoteProfile.weightKg ?? '—'} kg`
+                : 'Chưa thiết lập hồ sơ'}
             </b>
           </div>
           <div className="hero-ledger-cell">
             <span>Thực đơn đang áp dụng</span>
             <b>
-              {activeNutritionData
+              {!isSignedIn
+                ? 'Đăng nhập để tạo thực đơn'
+                : activeNutritionData
                 ? `${activeNutritionData.totalKcal} kcal (${activeNutritionData.meals.length} bữa)`
                 : 'Chưa áp dụng kế hoạch'}
             </b>
@@ -186,23 +228,35 @@ export function Home() {
           <div className="hero-ledger-cell">
             <span>Lịch tập đang áp dụng</span>
             <b>
-              {hasAppliedWorkout
+              {!isSignedIn
+                ? 'Đăng nhập để tạo lịch tập'
+                : hasAppliedWorkout
                 ? heroWorkoutProgram.name
                 : 'Chưa áp dụng lịch tập'}
             </b>
           </div>
           <div className="hero-ledger-action">
             <Link
-              to={activeNutritionData || hasAppliedWorkout ? '/ke-hoach' : '/ho-so'}
+              to={
+                !isSignedIn
+                  ? '/dang-nhap'
+                  : activeNutritionData || hasAppliedWorkout
+                  ? '/ke-hoach'
+                  : '/ho-so'
+              }
               className="btn-pill btn-forest"
             >
-              {activeNutritionData || hasAppliedWorkout ? 'Mở kế hoạch' : 'Thiết lập hồ sơ'}
+              {!isSignedIn
+                ? 'Đăng nhập ngay'
+                : activeNutritionData || hasAppliedWorkout
+                ? 'Mở kế hoạch'
+                : 'Thiết lập hồ sơ'}
             </Link>
           </div>
         </div>
       </section>
 
-      {insights && (
+      {isSignedIn && insights && (
         <section className="container home-section insights-home-section">
           <div className="section-head-row">
             <div>
@@ -411,7 +465,7 @@ export function Home() {
               {heroWorkoutProgram.name} ({heroWorkoutProgram.daysPerWeek} buổi/tuần)
             </h2>
             <p className="section-lead">
-              {appliedWorkout
+              {hasAppliedWorkout
                 ? 'Lịch tập tuần bạn đang áp dụng trong kế hoạch chính thức.'
                 : 'Minh họa một lịch tập cân đối theo nhóm cơ và khớp hoàn toàn với dụng cụ sẵn có.'}
             </p>
