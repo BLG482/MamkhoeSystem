@@ -43,7 +43,9 @@ def upsert_profile(account_id: int, req: ProfileUpsertRequest) -> dict:
 
 
 def create_measurement(account_id: int, req: MeasurementCreateRequest) -> dict:
-    measured_at = req.measured_at or datetime.now(timezone.utc).replace(tzinfo=None)
+    measured_at = req.measured_at or datetime.now(timezone.utc)
+    if measured_at.tzinfo is not None:
+        measured_at = measured_at.astimezone(timezone.utc).replace(tzinfo=None)
     with db_transaction() as cur:
         measurement_id = profile_repo.create_measurement(
             cur,

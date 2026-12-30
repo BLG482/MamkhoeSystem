@@ -118,8 +118,8 @@ export type AdaptiveSummary = {
   adaptiveKcalDelta: number;
   adaptiveReason?: string | null;
   weightTrendKgPerWeek: number;
-  nutritionAdherencePct: number;
-  workoutAdherencePct: number;
+  nutritionAdherencePct: number | null;
+  workoutAdherencePct: number | null;
   adaptationFlags: string[];
 };
 

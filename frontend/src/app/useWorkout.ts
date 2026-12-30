@@ -26,6 +26,8 @@ function program(plan: Week) {
   }));
   const avg = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / sessions.length);
   return {
+    periodStart: plan.period_start,
+    periodEnd: plan.period_end,
     name: 'Lịch tuần từ ' + plan.period_start.split('-').reverse().join('/'),
     sessions,
     daysPerWeek: sessions.length,

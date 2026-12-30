@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.core.calendar import local_today, week_logs
 from app.intelligence.closed_loop import analyze_closed_loop_context
 from app.intelligence.clustering import MODEL_VERSION as CLUSTERING_VERSION, predict_user_persona
 from app.intelligence.feedback_nlp import classify_feedback, model_metadata
@@ -62,12 +63,19 @@ def recommend_workout(req: SmartWorkoutRequest):
 
 @router.post("/insights")
 def get_insights(req: InsightsRequest):
+    today = local_today()
+    food = week_logs(req.food_logs, "eaten_date", today)
+    workouts = week_logs(req.workout_logs, "workout_date", today)
+
+    def percent(rate: float | None) -> int | None:
+        return round(rate * 100) if rate is not None else None
+
     closed_loop = analyze_closed_loop_context(
         goal_type=req.goal_type,
         sex_for_equation=req.sex_for_equation,
         measurements=req.measurements,
-        food_logs=req.food_logs,
-        workout_logs=req.workout_logs,
+        food_logs=food,
+        workout_logs=workouts,
         feedback_history=req.feedback_history,
     )
     persona = predict_user_persona(
@@ -79,8 +87,8 @@ def get_insights(req: InsightsRequest):
         profile=req.model_dump(),
         goal_type=req.goal_type,
         measurements=req.measurements,
-        food_logs=req.food_logs,
-        workout_logs=req.workout_logs,
+        food_logs=food,
+        workout_logs=workouts,
         target_protein_min=req.target_protein_min,
         sodium_max_mg=req.sodium_max_mg,
     )
@@ -91,8 +99,8 @@ def get_insights(req: InsightsRequest):
             "adaptive_kcal_delta": closed_loop["adaptive_kcal_delta"],
             "adaptive_reason": closed_loop["adaptive_reason"],
             "weight_trend_kg_per_week": closed_loop["weight_trend_kg_per_week"],
-            "nutrition_adherence_pct": int(round(closed_loop["nutrition_adherence"] * 100)),
-            "workout_adherence_pct": int(round(closed_loop["workout_adherence"] * 100)),
+            "nutrition_adherence_pct": percent(closed_loop["nutrition_adherence"]),
+            "workout_adherence_pct": percent(closed_loop["workout_adherence"]),
             "adaptation_flags": closed_loop["adaptation_flags"],
         },
     }

@@ -22,8 +22,8 @@ def list_food_logs(
 
 
 @router.delete("/food-logs/{food_log_id}")
-def withdraw_food_log(food_log_id: int, current_user: dict = Depends(get_current_user)):
-    return logging_service.withdraw_food_log(current_user["account_id"], food_log_id)
+def withdraw_food_log(food_log_id: int, eaten_date: date, current_user: dict = Depends(get_current_user)):
+    return logging_service.withdraw_food_log(current_user["account_id"], food_log_id, eaten_date)
 
 
 @router.post("/workout-logs")

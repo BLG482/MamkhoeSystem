@@ -101,14 +101,14 @@ def list_food_logs(cur: DictCursor, account_id: int, eaten_date: Optional[date] 
     return logs
 
 
-def withdraw_food_log(cur: DictCursor, account_id: int, food_log_id: int) -> int:
+def withdraw_food_log(cur: DictCursor, account_id: int, food_log_id: int, eaten_date: date) -> int:
     cur.execute(
         """
         UPDATE food_logs
         SET deleted_at = NOW(), row_version = row_version + 1
-        WHERE food_log_id = %s AND account_id = %s AND deleted_at IS NULL
+        WHERE food_log_id = %s AND account_id = %s AND eaten_date = %s AND deleted_at IS NULL
         """,
-        (food_log_id, account_id),
+        (food_log_id, account_id, eaten_date),
     )
     return cur.rowcount
 

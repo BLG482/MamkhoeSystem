@@ -115,7 +115,7 @@ def verify_email(req: VerifyEmailRequest) -> dict:
                 status_code=400,
                 detail="Mã xác minh đã hết hạn. Vui lòng bấm gửi lại mã.",
             )
-        if acc["verification_code_hash"] != hash_token(req.code.strip()):
+        if acc.get("verification_purpose") != "register" or acc["verification_code_hash"] != hash_token(req.code.strip()):
             raise HTTPException(status_code=400, detail="Mã xác minh không đúng.")
         account_repo.mark_email_verified(cur, acc["account_id"])
     return {"verified": True, "email": email}
@@ -176,31 +176,38 @@ def change_password(account_id: int, req: ChangePasswordRequest) -> dict:
     return {"password_changed": True, "sessions_revoked": True}
 
 
+def _require_reset_mail() -> None:
+    if not get_settings().smtp_configured:
+        raise HTTPException(status_code=503, detail="Tạm thời chưa thể gửi email khôi phục mật khẩu. Vui lòng liên hệ quản trị viên.")
+
+
 def forgot_password(req: ForgotPasswordRequest) -> dict:
+    _require_reset_mail()
     email = normalize_email(req.email)
     code = generate_verification_code()
     expires_at = _utcnow() + timedelta(minutes=30)
     with db_transaction() as cur:
         acc = account_repo.get_account_by_email(cur, email)
-        if not acc:
-            return {"sent": True, "email_sent": False}
-        account_repo.set_reset_code(cur, acc["account_id"], hash_token(code), expires_at)
+        if not acc or not acc.get("email_verified_at"):
+            return {"sent": True}
+        # Keep reset tokens separate from registration and previously issued demo codes.
+        account_repo.set_reset_code(cur, acc["account_id"], hash_token("reset:" + code), expires_at)
         delivery = send_verification_email(email, acc.get("display_name") or "", code, purpose="reset_password")
-    return {
-        "sent": True,
-        "email_sent": delivery["sent"],
-        "delivery_mode": delivery["mode"],
-        "reset_demo_code": None if delivery["sent"] else code,
-    }
+        if not delivery["sent"]:
+            raise HTTPException(status_code=503, detail="Chưa gửi được email khôi phục mật khẩu.")
+    return {"sent": True}
 
 
 def reset_password(req: ResetPasswordRequest) -> dict:
+    _require_reset_mail()
     email = normalize_email(req.email)
     with db_transaction() as cur:
-        acc = account_repo.get_account_by_email(cur, email)
-        if not acc or acc.get("verification_code_hash") != hash_token(req.code.strip()):
+        acc = account_repo.get_account_by_email(cur, email, for_update=True)
+        if (not acc or not acc.get("email_verified_at")
+                or acc.get("verification_purpose") != "reset_password"
+                or acc.get("verification_code_hash") != hash_token("reset:" + req.code.strip())):
             raise HTTPException(status_code=400, detail="Mã khôi phục không hợp lệ.")
-        if acc.get("verification_expires_at") and acc["verification_expires_at"] < _utcnow():
+        if not acc.get("verification_expires_at") or acc["verification_expires_at"] <= _utcnow():
             raise HTTPException(status_code=400, detail="Mã khôi phục đã hết hạn.")
         account_repo.update_password(cur, acc["account_id"], hash_password(req.new_password))
         account_repo.revoke_all_sessions_for_account(cur, acc["account_id"])

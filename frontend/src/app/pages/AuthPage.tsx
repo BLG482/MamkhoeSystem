@@ -26,13 +26,6 @@ type RegisterResponse = {
   message?: string;
 };
 
-type ForgotResponse = {
-  sent?: boolean;
-  email_sent?: boolean;
-  delivery_mode?: 'smtp' | 'demo';
-  reset_demo_code?: string | null;
-};
-
 function safeRedirect(raw: string | null): string | null {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return null;
   if (raw.startsWith('/dang-nhap') || raw.startsWith('/dang-ky')) return '/';
@@ -103,17 +96,12 @@ export function AuthPage({ mode }: AuthPageProps) {
     if (isResend) setResending(true);
     else setBusy(true);
     try {
-      const data = await api<ForgotResponse>('/auth/forgot-password', 'POST', {
+      await api('/auth/forgot-password', 'POST', {
         email: cleanEmail,
       });
       setForgotMode('confirm');
-      setEmailSent(Boolean(data.email_sent));
-      setDemoCode(data.reset_demo_code || '');
-      setInfoNotice(
-        data.email_sent
-          ? `Đã gửi mã khôi phục 6 ký tự đến ${cleanEmail}. Vui lòng kiểm tra hộp thư Gmail.`
-          : 'Đã tạo yêu cầu khôi phục. Nếu email tồn tại trong hệ thống, hãy nhập mã khôi phục 6 ký tự.'
-      );
+      setResetCode('');
+      setInfoNotice('Nếu tài khoản đã xác minh email, bạn sẽ nhận được mã khôi phục 6 ký tự. Hãy kiểm tra cả thư mục thư rác.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu khôi phục mật khẩu.');
     } finally {
@@ -424,15 +412,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <>
                 <div className="auth-verify-block">
                   <label className="auth-field">
-                    <span>
-                      Mã khôi phục 6 ký tự
-                      {!emailSent && demoCode ? (
-                        <>
-                          {' '}
-                          (chế độ thử nghiệm: <b>{demoCode}</b>)
-                        </>
-                      ) : null}
-                    </span>
+                    <span>Mã khôi phục 6 ký tự</span>
                     <div className="auth-input-wrap">
                       <ShieldCheck size={17} />
                       <input

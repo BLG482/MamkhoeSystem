@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 import numpy as np
 from sklearn.linear_model import Ridge
+
+from app.core.calendar import daily_weights, local_today, week_logs
 
 
 def _parse_date(raw: object) -> datetime | None:
@@ -31,12 +33,10 @@ def generate_early_warnings(
     food_logs = food_logs or []
     workout_logs = workout_logs or []
 
-    now = datetime.now()
-    seven_days_ago = now - timedelta(days=7)
+    today = local_today()
     warnings: list[dict] = []
-
-    recent_food = [l for l in food_logs if (_parse_date(l.get("date") or l.get("eaten_date")) or now) >= seven_days_ago]
-    recent_work = [l for l in workout_logs if (_parse_date(l.get("date") or l.get("workout_date")) or now) >= seven_days_ago]
+    recent_food = week_logs(food_logs, "eaten_date", today)
+    recent_work = week_logs(workout_logs, "workout_date", today)
 
     # 1. Drop-off / habit risk
     skipped_meals = sum(1 for l in recent_food if str(l.get("result")) == "skipped")
@@ -65,6 +65,8 @@ def generate_early_warnings(
             continue
         day = str(log.get("date") or log.get("eaten_date") or "")[:10]
         bucket = daily_totals.setdefault(day, {"kcal": 0.0, "protein": 0.0, "sodium": 0.0})
+        if not log.get("items"):
+            has_missing_info = True
         for item in log.get("items") or []:
             kcal = item.get("kcal") if "kcal" in item else item.get("energy_kcal")
             pro = item.get("protein") if "protein" in item else item.get("protein_g")
@@ -169,13 +171,7 @@ def generate_early_warnings(
         )
 
     # 4. Weight trend safety / plateau check
-    weight_pts = []
-    for m in measurements:
-        w = m.get("weight_kg") if m.get("weight_kg") is not None else m.get("weightKg")
-        dt = _parse_date(m.get("measured_at") or m.get("measuredAt"))
-        if w is not None and dt is not None:
-            weight_pts.append((dt, float(w)))
-    weight_pts.sort(key=lambda x: x[0])
+    weight_pts = daily_weights(measurements)
 
     if len(weight_pts) >= 2:
         days_span = max(1, (weight_pts[-1][0] - weight_pts[0][0]).days)
@@ -211,7 +207,14 @@ def generate_early_warnings(
                 }
             )
 
-    # Helpful positive nudge when everything looks steady
+    if not warnings and not recent_food and not recent_work:
+        warnings.append({
+            "id": "no-recent-logs", "severity": "info", "category": "habit",
+            "title": "Chưa có nhật ký trong 7 ngày qua",
+            "message": "Ghi lại bữa ăn hoặc buổi tập để bắt đầu theo dõi thói quen.",
+            "action_label": "Ghi nhật ký ăn uống", "action_route": "/nhat-ky/an-uong",
+        })
+
     if not warnings:
         warnings.append(
             {
@@ -252,13 +255,7 @@ def simulate_what_if(
     calorie_delta_kcal = max(-400, min(400, int(calorie_delta_kcal)))
 
     # Historical slope via Ridge regression when enough points exist
-    pts = []
-    for m in measurements:
-        w = m.get("weight_kg") if m.get("weight_kg") is not None else m.get("weightKg")
-        dt = _parse_date(m.get("measured_at") or m.get("measuredAt"))
-        if w is not None and dt is not None:
-            pts.append((dt, float(w)))
-    pts.sort(key=lambda x: x[0])
+    pts = daily_weights(measurements)
 
     historical_weekly_slope = 0.0
     used_trend_model = False

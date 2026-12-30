@@ -611,8 +611,8 @@ export const createFoodLog = (body: {
   note?: string | null;
   items: RemoteFoodLogItem[];
 }) => api<RemoteFoodLogsResponse & { food_log_id: number }>('/food-logs', 'POST', body);
-export const deleteRemoteFoodLog = (foodLogId: number) =>
-  api<{ withdrawn: boolean; food_log_id: number }>(`/food-logs/${foodLogId}`, 'DELETE');
+export const deleteRemoteFoodLog = (foodLogId: number, date: string) =>
+  api<{ withdrawn: boolean; food_log_id: number }>(`/food-logs/${foodLogId}?eaten_date=${encodeURIComponent(date)}`, 'DELETE');
 
 export const getWorkoutLogs = () => api<RemoteWorkoutLog[]>('/workout-logs');
 export const createWorkoutLog = (body: {

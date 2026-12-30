@@ -20,6 +20,7 @@ import {
   session,
   type RemoteWorkoutLog,
 } from '../../api/health';
+import { today } from '../../api/profile';
 import { useWorkout } from '../useWorkout';
 import type { PlannedSession, WorkoutExerciseLog } from '../../types';
 
@@ -129,7 +130,7 @@ function WorkoutLogContent() {
   const [loadingLogs, setLoadingLogs] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(today);
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
   const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
   const [sessionStatus, setSessionStatus] = useState<
@@ -351,7 +352,7 @@ function WorkoutLogContent() {
         </div>
         <label className="date-picker-pill">
           <span>Ngày tập</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" disabled={busy} value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
         </label>
       </section>
 
@@ -384,7 +385,7 @@ function WorkoutLogContent() {
 
             <div className="planned-log-list">
               {sessions.map((s) => {
-                const existing = logs.find((l) => l.planned_session_key === s.sessionKey.slice(0, 36));
+                const existing = logs.find((l) => l.workout_date.slice(0, 10) === date && l.planned_session_key === s.sessionKey.slice(0, 36));
                 return (
                   <div
                     key={s.sessionKey}

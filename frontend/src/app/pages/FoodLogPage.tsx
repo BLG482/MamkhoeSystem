@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import {
   AlertTriangle,
@@ -25,6 +25,7 @@ import {
   VN_FOODS,
   type VnFoodItem,
 } from '../../data/vnFoods';
+import { today } from '../../api/profile';
 import { useNutrition } from '../useNutrition';
 import type { PlannedMeal } from '../../types';
 
@@ -58,9 +59,11 @@ function FoodLogContent() {
   const { current: remoteNutrition, error: nutritionError } = useNutrition();
   const [logs, setLogs] = useState<RemoteFoodLog[]>([]);
   const [summary, setSummary] = useState<RemoteFoodSummary>(EMPTY_SUMMARY);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(today);
   const [customGramsByMeal, setCustomGramsByMeal] = useState<Record<string, number>>({});
-  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [loadingLogs, setLoadingLogs] = useState(true);
+  const [loadedDate, setLoadedDate] = useState('');
+  const requestId = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -76,22 +79,33 @@ function FoodLogContent() {
   const [formNotice, setFormNotice] = useState('');
 
   const loadDayLogs = useCallback(async (targetDate: string) => {
+    const id = ++requestId.current;
     setLoadingLogs(true);
+    setLoadedDate('');
+    setLogs([]);
+    setSummary(EMPTY_SUMMARY);
     setError('');
     try {
       const res = await getFoodLogs(targetDate);
+      if (requestId.current !== id) return;
+      setLoadedDate(targetDate);
       setLogs(res.logs);
       setSummary(res.summary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không tải được nhật ký ăn uống.');
+      if (requestId.current === id) setError(err instanceof Error ? err.message : 'Không tải được nhật ký ăn uống.');
     } finally {
-      setLoadingLogs(false);
+      if (requestId.current === id) setLoadingLogs(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadDayLogs(date);
+    setFormNotice('');
+    if (date) void loadDayLogs(date);
+    return () => { requestId.current += 1; };
   }, [date, loadDayLogs]);
+
+  const dayReady = Boolean(date) && loadedDate === date && !loadingLogs && logs.every((log) => log.eaten_date.slice(0, 10) === date);
+  const locked = busy || !dayReady;
 
   const searchMatches = useMemo(() => searchVnFoods(foodQuery, 8), [foodQuery]);
   const quickFoods = useMemo(
@@ -162,7 +176,7 @@ function FoodLogContent() {
   );
 
   const handleLogPlannedMeal = async (meal: PlannedMeal, result: 'logged' | 'skipped') => {
-    if (busy) return;
+    if (locked) return;
     const rawGrams = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
     const targetGrams = Math.max(1, Math.min(5000, Math.round(rawGrams || meal.totalGrams || 100)));
     const ratio = meal.totalGrams > 0 ? targetGrams / meal.totalGrams : 1;
@@ -181,7 +195,7 @@ function FoodLogContent() {
           (l.note || '').trim().toLocaleLowerCase('vi').startsWith(rolePrefix)
       );
       for (const old of superseded) {
-        await deleteRemoteFoodLog(old.food_log_id);
+        await deleteRemoteFoodLog(old.food_log_id, date);
       }
 
       const res = await createFoodLog({
@@ -225,7 +239,7 @@ function FoodLogContent() {
 
   const handleAddOffPlan = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (locked) return;
     if (!customName.trim() || !customGrams || Number(customGrams) <= 0) {
       setFormNotice('Vui lòng nhập tên món và khối lượng lớn hơn 0 gram.');
       return;
@@ -278,11 +292,11 @@ function FoodLogContent() {
   };
 
   const handleDelete = async (foodLogId: number) => {
-    if (busy) return;
+    if (locked) return;
     setBusy(true);
     setError('');
     try {
-      await deleteRemoteFoodLog(foodLogId);
+      await deleteRemoteFoodLog(foodLogId, date);
       await loadDayLogs(date);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Không rút được bản ghi.');
@@ -292,13 +306,13 @@ function FoodLogContent() {
   };
 
   const handleCleanupStale = async () => {
-    if (busy || stalePlanLogs.length === 0) return;
+    if (locked || stalePlanLogs.length === 0) return;
     setBusy(true);
     setError('');
     setFormNotice('');
     try {
       for (const old of stalePlanLogs) {
-        await deleteRemoteFoodLog(old.food_log_id);
+        await deleteRemoteFoodLog(old.food_log_id, date);
       }
       await loadDayLogs(date);
       setFormNotice(`Đã dọn ${stalePlanLogs.length} bữa từ thực đơn cũ.`);
@@ -310,14 +324,14 @@ function FoodLogContent() {
   };
 
   const handleClearDay = async () => {
-    if (busy || logs.length === 0) return;
+    if (locked || logs.length === 0) return;
     if (!window.confirm(`Xóa toàn bộ ${logs.length} bản ghi ăn uống trong ngày ${date}?`)) return;
     setBusy(true);
     setError('');
     setFormNotice('');
     try {
       for (const row of logs) {
-        await deleteRemoteFoodLog(row.food_log_id);
+        await deleteRemoteFoodLog(row.food_log_id, date);
       }
       await loadDayLogs(date);
       setFormNotice(`Đã xóa toàn bộ nhật ký ngày ${date}.`);
@@ -328,6 +342,13 @@ function FoodLogContent() {
     }
   };
 
+  const loggedItems = logs.filter((log) => log.result === 'logged').flatMap((log) => log.items);
+  const formatTotal = (field: 'energy_kcal' | 'protein_g' | 'carbohydrate_g' | 'fat_g', unit: string) => {
+    if (!dayReady) return '—';
+    const known = loggedItems.filter((item) => item[field] != null).length;
+    if (!known && loggedItems.length) return 'Chưa rõ';
+    return (known < loggedItems.length ? '≥ ' : '') + summary[field] + ' ' + unit;
+  };
   const targetKcal = remoteNutrition ? Math.round(remoteNutrition.totalKcal) : 0;
   const targetProtein = remoteNutrition ? Math.round(remoteNutrition.targets.proteinMin) : 0;
   const remKcal = targetKcal - Math.round(summary.energy_kcal);
@@ -336,8 +357,10 @@ function FoodLogContent() {
 
   let budgetMessage = '';
   if (remoteNutrition) {
-    if (summary.energy_kcal === 0) {
-      budgetMessage = `Hôm nay bạn chưa ghi bữa nào. Ngân sách mục tiêu khoảng ${targetKcal} kcal và tối thiểu ${targetProtein} g đạm.`;
+    if (summary.has_unknown_nutrition) {
+      budgetMessage = 'Một số món thiếu số liệu. Hãy bổ sung thông tin trước khi tính lượng còn thiếu.';
+    } else if (!logs.some((log) => log.result === 'logged')) {
+      budgetMessage = `Ngày này chưa có bữa ăn nào được ghi. Ngân sách mục tiêu khoảng ${targetKcal} kcal và tối thiểu ${targetProtein} g đạm.`;
     } else if (overKcal) {
       budgetMessage = `Bạn đã vượt khoảng ${Math.abs(remKcal)} kcal so với kế hoạch ngày. Hãy ưu tiên rau xanh, nước lọc và giảm món ngọt/chiên rán ở bữa còn lại.`;
     } else if (remProtein > 12 && remKcal > 150) {
@@ -364,12 +387,20 @@ function FoodLogContent() {
             Kế hoạch đã áp dụng không tự tính là đã ăn. Bạn có thể tìm nhanh món Việt phổ biến để tự điền dinh dưỡng, hoặc tự khai và bỏ trống số liệu chưa rõ.
           </p>
         </div>
-        <label className="date-picker-pill">
-          <span>Ngày ghi nhận</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
+        <div className="head-quick-links">
+          <Link to="/ke-hoach?tab=grocery" className="btn-pill btn-outline btn-sm">
+            Danh sách đi chợ
+          </Link>
+          <label className="date-picker-pill">
+            <span>Ngày ghi nhận</span>
+            <input type="date" disabled={busy} value={date} onChange={(e) => { if (e.target.value) setDate(e.target.value); }} />
+          </label>
+        </div>
       </section>
 
+      {error && !dayReady && !loadingLogs && (
+        <button type="button" className="btn-pill btn-outline btn-sm" onClick={() => void loadDayLogs(date)}>Tải lại nhật ký</button>
+      )}
       {(error || nutritionError) && (
         <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
           <AlertTriangle size={16} />
@@ -381,19 +412,19 @@ function FoodLogContent() {
         <div className="meal-log-totals five">
           <div>
             <span>Tổng kcal đã xác minh</span>
-            <b>{summary.energy_kcal} kcal</b>
+            <b>{formatTotal('energy_kcal', 'kcal')}</b>
           </div>
           <div>
             <span>Chất đạm</span>
-            <b>{summary.protein_g} g</b>
+            <b>{formatTotal('protein_g', 'g')}</b>
           </div>
           <div>
             <span>Tinh bột</span>
-            <b>{summary.carbohydrate_g} g</b>
+            <b>{formatTotal('carbohydrate_g', 'g')}</b>
           </div>
           <div>
             <span>Chất béo</span>
-            <b>{summary.fat_g} g</b>
+            <b>{formatTotal('fat_g', 'g')}</b>
           </div>
           <div>
             <span>Chất xơ</span>
@@ -416,11 +447,11 @@ function FoodLogContent() {
         )}
       </section>
 
-      {remoteNutrition && (
+      {dayReady && remoteNutrition && (
         <section className={`panel-card daily-budget-card ${overKcal ? 'is-over' : ''}`}>
           <div className="panel-head">
             <div>
-              <h2>Ngân sách dinh dưỡng còn lại hôm nay</h2>
+              <h2>Ngân sách dinh dưỡng trong ngày</h2>
               <p className="muted-line">{budgetMessage}</p>
             </div>
             <span className="panel-icon">
@@ -428,7 +459,7 @@ function FoodLogContent() {
             </span>
           </div>
 
-          <div className="budget-meters">
+          {!summary.has_unknown_nutrition && <div className="budget-meters">
             <div className="budget-meter-item">
               <div className="budget-meter-top">
                 <span>Năng lượng</span>
@@ -458,9 +489,9 @@ function FoodLogContent() {
                 />
               </div>
             </div>
-          </div>
+          </div>}
 
-          {!overKcal && (remProtein > 12 || remKcal > 150) && (
+          {!summary.has_unknown_nutrition && !overKcal && (remProtein > 12 || remKcal > 150) && (
             <div className="budget-quick-suggestions">
               <small>Gợi ý bù đạm nhanh:</small>
               <div className="vn-food-chips">
@@ -560,7 +591,7 @@ function FoodLogContent() {
                       <div className="planned-meal-actions">
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={locked}
                           className="btn-pill btn-forest btn-xs"
                           onClick={() => void handleLogPlannedMeal(meal, 'logged')}
                         >
@@ -568,7 +599,7 @@ function FoodLogContent() {
                         </button>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={locked}
                           className="btn-pill btn-outline btn-xs"
                           onClick={() => void handleLogPlannedMeal(meal, 'skipped')}
                         >
@@ -724,7 +755,7 @@ function FoodLogContent() {
             )}
 
             <div className="panel-foot-actions">
-              <button type="submit" disabled={busy} className="btn-pill btn-forest btn-sm">
+              <button type="submit" disabled={locked} className="btn-pill btn-forest btn-sm">
                 <Plus size={15} /> {busy ? 'Đang lưu...' : 'Thêm vào nhật ký'}
               </button>
               {formNotice && <span className="save-toast">{formNotice}</span>}
@@ -747,7 +778,7 @@ function FoodLogContent() {
             {stalePlanLogs.length > 0 && (
               <button
                 type="button"
-                disabled={busy}
+                disabled={locked}
                 className="btn-pill btn-forest-soft btn-sm"
                 onClick={() => void handleCleanupStale()}
               >
@@ -757,7 +788,7 @@ function FoodLogContent() {
             {logs.length > 0 && (
               <button
                 type="button"
-                disabled={busy}
+                disabled={locked}
                 className="btn-pill btn-outline btn-sm"
                 onClick={() => void handleClearDay()}
               >
@@ -811,7 +842,7 @@ function FoodLogContent() {
                   </div>
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={locked}
                     className="icon-button"
                     aria-label="Rút bản ghi"
                     title="Rút bản ghi khỏi thống kê"

@@ -1,12 +1,34 @@
 import type { Bundle } from './health';
 
+const vietnamDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+
 export function today() {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-');
+  return vietnamDate.format(new Date());
+}
+
+// MySQL stores UTC timestamps without a zone. Date-only entries are calendar dates.
+function measurementInstant(raw: string) {
+  return Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/i.test(raw) || raw.length === 10 ? raw : raw + 'Z');
+}
+
+export function measurementDay(raw: string) {
+  const instant = measurementInstant(raw);
+  return Number.isFinite(instant) ? vietnamDate.format(instant) : '';
+}
+
+export function dailyWeights(rows: Bundle['measurements'], through: string) {
+  const byDate = new Map<string, { id: number; weightKg: number; measuredAt: string; time: number }>();
+  for (const row of rows) {
+    if (row.weight_kg == null) continue;
+    const measuredAt = measurementDay(row.measured_at);
+    if (!measuredAt || measuredAt > through) continue;
+    const time = measurementInstant(row.measured_at);
+    const prev = byDate.get(measuredAt);
+    if (!prev || time > prev.time || (time === prev.time && row.measurement_id > prev.id)) {
+      byDate.set(measuredAt, { id: row.measurement_id, measuredAt, time, weightKg: Number(row.weight_kg) });
+    }
+  }
+  return [...byDate.values()].sort((a, b) => a.time - b.time);
 }
 
 export function ageAt(birth: string, day: string) {
@@ -15,7 +37,9 @@ export function ageAt(birth: string, day: string) {
 
 export function latest(bundle: Bundle) {
   const day = today();
-  const rows = bundle.measurements.filter((m) => m.measured_at.slice(0, 10) <= day);
+  const rows = bundle.measurements
+    .filter((m) => measurementDay(m.measured_at) <= day)
+    .sort((a, b) => measurementInstant(b.measured_at) - measurementInstant(a.measured_at) || b.measurement_id - a.measurement_id);
   const h = rows.find((m) => m.height_cm != null);
   const w = rows.find((m) => m.weight_kg != null);
   const height = Number(h?.height_cm || 0),

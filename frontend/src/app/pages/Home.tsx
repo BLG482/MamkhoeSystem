@@ -9,8 +9,8 @@ import {
   type RemoteFoodLog,
   type RemoteWorkoutLog,
 } from '../../api/health';
-import { ageAt, latest } from '../../api/profile';
-import { useEffect, useState } from 'react';
+import { ageAt, latest, today as getLocalToday } from '../../api/profile';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Dumbbell, Layers, Sparkles } from 'lucide-react';
 import {
@@ -18,11 +18,13 @@ import {
   normalizeNutritionGoalType,
   type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
+import { computeWeeklyReadiness } from '../../data/weeklyReadiness';
 import { sampleReportNutritionPlan } from '../../data/nutritionEngine';
 import { boostcampPrograms } from '../../data/programs';
 import type { PlannedMeal } from '../../types';
 import { MealCard } from '../components/MealCard';
 import { MealDetailModal } from '../components/MealDetailModal';
+import { WeeklyScoreCard } from '../components/WeeklyScoreCard';
 
 const steps = [
   {
@@ -96,8 +98,36 @@ export function Home() {
     };
   }, [isSignedIn]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalToday();
   const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
+  const activeGoal = bundle?.goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
+  const activeGoalType = normalizeNutritionGoalType(activeGoal?.goal_type);
+  const readiness = useMemo(
+    () =>
+      isSignedIn && bundle
+        ? computeWeeklyReadiness({
+            foodLogs,
+            workoutLogs,
+            measurements: bundle.measurements,
+            nutritionPlan: remoteNutrition,
+            workoutTargetPerWeek: remoteWorkout?.daysPerWeek || 3,
+            goalType: activeGoalType,
+            weightKg: latestMeas.weight ? Number(latestMeas.weight) : null,
+            todayStr: today,
+          })
+        : null,
+    [
+      isSignedIn,
+      bundle,
+      foodLogs,
+      workoutLogs,
+      remoteNutrition,
+      remoteWorkout?.daysPerWeek,
+      activeGoalType,
+      latestMeas.weight,
+      today,
+    ]
+  );
   const remoteProfile = bundle?.profile
     ? {
         age: ageAt(bundle.profile.date_of_birth, today),
@@ -256,6 +286,23 @@ export function Home() {
         </div>
       </section>
 
+      {isSignedIn && readiness && (
+        <section className="container home-section insights-home-section">
+          <div className="section-head-row">
+            <div>
+              <h2>Tổng quan 7 ngày gần nhất</h2>
+              <p className="section-lead">
+                Điểm phong độ, chuỗi ngày duy trì và hành động quan trọng nhất dựa trên dữ liệu thực tế của bạn.
+              </p>
+            </div>
+            <Link to="/tien-do" className="section-more-link">
+              Xem tiến độ và mô phỏng
+            </Link>
+          </div>
+          <WeeklyScoreCard data={readiness} />
+        </section>
+      )}
+
       {isSignedIn && insights && (
         <section className="container home-section insights-home-section">
           <div className="section-head-row">
@@ -284,20 +331,20 @@ export function Home() {
                 <Sparkles size={15} />
                 <span>{insights.persona.strategy}</span>
               </div>
-              <div className="persona-stats-row">
+              {insights.source === 'backend' && <div className="persona-stats-row">
                 <div>
                   <span>Duy trì ăn uống</span>
-                  <b>{insights.adaptive.nutritionAdherencePct}%</b>
+                  <b>{insights.adaptive.nutritionAdherencePct == null ? 'Chưa có dữ liệu' : insights.adaptive.nutritionAdherencePct + '%'}</b>
                 </div>
                 <div>
                   <span>Duy trì tập luyện</span>
-                  <b>{insights.adaptive.workoutAdherencePct}%</b>
+                  <b>{insights.adaptive.workoutAdherencePct == null ? 'Chưa có dữ liệu' : insights.adaptive.workoutAdherencePct + '%'}</b>
                 </div>
                 <div>
                   <span>Nhóm tương đồng</span>
                   <b>{insights.persona.peerAdherencePct}% đều đặn</b>
                 </div>
-              </div>
+              </div>}
             </article>
 
             <div className="warning-stack">

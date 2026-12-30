@@ -3,8 +3,9 @@ from typing import Optional
 from pymysql.cursors import DictCursor
 
 
-def get_account_by_email(cur: DictCursor, email: str) -> Optional[dict]:
-    cur.execute("SELECT * FROM accounts WHERE email = %s", (email,))
+def get_account_by_email(cur: DictCursor, email: str, *, for_update: bool = False) -> Optional[dict]:
+    sql = "SELECT * FROM accounts WHERE email = %s"
+    cur.execute(sql + (" FOR UPDATE" if for_update else ""), (email,))
     return cur.fetchone()
 
 

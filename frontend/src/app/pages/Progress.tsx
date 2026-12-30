@@ -25,7 +25,7 @@ import {
   type RemoteFoodLog,
   type RemoteWorkoutLog,
 } from '../../api/health';
-import { ageAt, latest, today as todayStr } from '../../api/profile';
+import { ageAt, dailyWeights, latest, measurementDay, today as todayStr } from '../../api/profile';
 import { useNutrition } from '../useNutrition';
 import { useWorkout } from '../useWorkout';
 import {
@@ -34,6 +34,8 @@ import {
   runWhatIfSimulation,
   type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
+import { computeWeeklyReadiness } from '../../data/weeklyReadiness';
+import { WeeklyScoreCard } from '../components/WeeklyScoreCard';
 import type { WhatIfResult } from '../../types';
 
 function ProgressContent() {
@@ -89,19 +91,8 @@ function ProgressContent() {
   const measurements = bundle?.measurements || [];
   const goals = bundle?.goals || [];
 
-  const weightEntries = useMemo(
-    () =>
-      [...measurements]
-        .filter((m) => m.weight_kg !== null)
-        .map((m) => ({
-          id: m.measurement_id,
-          weightKg: Number(m.weight_kg),
-          measuredAt: String(m.measured_at).slice(0, 10),
-        }))
-        .reverse()
-        .slice(-7),
-    [measurements]
-  );
+  const today = todayStr();
+  const weightEntries = useMemo(() => dailyWeights(measurements, today).slice(-7), [measurements, today]);
 
   const activeNutriGoal = goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
   const goalType = normalizeNutritionGoalType(activeNutriGoal?.goal_type);
@@ -139,6 +130,23 @@ function ProgressContent() {
       ? +(weightEntries.at(-1)!.weightKg - weightEntries.at(-2)!.weightKg).toFixed(1)
       : 0;
 
+  const readiness = useMemo(
+    () =>
+      bundle
+        ? computeWeeklyReadiness({
+            foodLogs,
+            workoutLogs,
+            measurements: bundle.measurements,
+            nutritionPlan: remoteNutrition,
+            workoutTargetPerWeek: remoteWorkout?.daysPerWeek || 3,
+            goalType,
+            weightKg: latestWeight ?? null,
+            todayStr: today,
+          })
+        : null,
+    [today, bundle, foodLogs, workoutLogs, remoteNutrition, remoteWorkout?.daysPerWeek, goalType, latestWeight]
+  );
+
   useEffect(() => {
     if (!bundle) return;
     let active = true;
@@ -161,6 +169,7 @@ function ProgressContent() {
     };
   }, [
     bundle,
+    today,
     goalType,
     currentAge,
     currentSex,
@@ -346,14 +355,19 @@ function ProgressContent() {
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
   const todayMealsLogged = foodLogs.filter(
-    (l) => String(l.eaten_date).slice(0, 10) === today && l.result === 'logged'
+    (l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged' &&
+      remoteNutrition?.meals.some((meal) => meal.mealKey.slice(0, 36) === l.planned_meal_key)
   ).length;
   const todayMealsSkipped = foodLogs.filter(
     (l) => String(l.eaten_date).slice(0, 10) === today && l.result === 'skipped'
   ).length;
-  const completedWorkouts = workoutLogs.filter((w) => w.result === 'completed').length;
+  const completedKeys = new Set(workoutLogs
+    .filter((log) => remoteWorkout && log.result === 'completed' &&
+      log.workout_date >= remoteWorkout.periodStart && log.workout_date <= remoteWorkout.periodEnd &&
+      log.workout_date <= today)
+    .map((log) => log.planned_session_key));
+  const completedWorkouts = remoteWorkout?.sessions.filter((s) => completedKeys.has(s.sessionKey.slice(0, 36))).length ?? 0;
   const plannedSessionsCount = remoteWorkout?.sessions.length || 0;
 
   return (
@@ -391,8 +405,8 @@ function ProgressContent() {
             </span>
           </div>
           <div className="summary-value">
-            {todayMealsLogged}{' '}
-            <small>/ {remoteNutrition?.meals.length ?? 0} bữa kế hoạch</small>
+            {remoteNutrition ? <>{todayMealsLogged} <small>/ {remoteNutrition.meals.length} bữa kế hoạch</small></>
+              : <>{foodLogs.filter((l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged').length} <small>bữa đã ghi</small></>}
           </div>
           <span className="summary-foot">Đã bỏ qua hôm nay: {todayMealsSkipped} bữa</span>
         </article>
@@ -405,9 +419,9 @@ function ProgressContent() {
             </span>
           </div>
           <div className="summary-value">
-            {completedWorkouts} <small>/ {plannedSessionsCount} buổi kế hoạch</small>
+            {remoteWorkout ? <>{completedWorkouts} <small>/ {plannedSessionsCount} buổi kế hoạch</small></> : <small>Chưa có lịch tập</small>}
           </div>
-          <span className="summary-foot">Tổng số bản ghi tập: {workoutLogs.length} buổi</span>
+          <span className="summary-foot">{remoteWorkout ? 'Số buổi đã hoàn thành trong lịch đang áp dụng' : 'Áp dụng lịch tập để theo dõi tiến độ'}</span>
         </article>
 
         <article className="summary-card">
@@ -425,6 +439,8 @@ function ProgressContent() {
           </span>
         </article>
       </div>
+
+      {readiness && <WeeklyScoreCard data={readiness} />}
 
       {insights && (
         <section className="panel-card warnings-panel">
@@ -685,7 +701,7 @@ function ProgressContent() {
               <b>{latestWeight !== undefined ? `${latestWeight} kg` : '—'}</b>
             </div>
             <div>
-              <span>Chênh lệch gần nhất</span>
+              <span>Chênh lệch giữa hai ngày đo gần nhất</span>
               <b className={deltaWeight > 0 ? 'weight-up' : deltaWeight < 0 ? 'weight-down' : ''}>
                 {weightEntries.length > 1 ? (
                   <>
@@ -742,8 +758,8 @@ function ProgressContent() {
               </>
             ) : (
               <div className="chart-empty">
-                <b>Cần ít nhất 2 lần đo cân nặng để vẽ xu hướng</b>
-                <small>Hãy thêm số đo mới ở biểu mẫu bên dưới.</small>
+                <b>Cần số đo cân nặng của ít nhất 2 ngày để vẽ xu hướng</b>
+                <small>Biểu đồ sử dụng lần đo cuối cùng của mỗi ngày.</small>
               </div>
             )}
           </div>
@@ -790,7 +806,7 @@ function ProgressContent() {
               {measurements.map((m) => (
                 <div key={m.measurement_id} className="meal-log-row">
                   <div className="meal-log-info">
-                    <b>{String(m.measured_at).slice(0, 10)}</b>
+                    <b>{measurementDay(m.measured_at)}</b>
                     <small>
                       Cân nặng: {m.weight_kg ?? '—'} kg, chiều cao: {m.height_cm ?? '—'} cm
                     </small>

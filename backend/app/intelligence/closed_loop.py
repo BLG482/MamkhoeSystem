@@ -2,20 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
-
+from app.core.calendar import daily_weights
 from app.intelligence.feedback_nlp import classify_feedback
-
-
-def _parse_date(raw: Any) -> datetime | None:
-    if not raw:
-        return None
-    s = str(raw)[:10]
-    try:
-        return datetime.strptime(s, "%Y-%m-%d")
-    except ValueError:
-        return None
 
 
 def analyze_closed_loop_context(
@@ -38,13 +26,7 @@ def analyze_closed_loop_context(
     feedback_history = feedback_history or []
 
     # 1. Adaptive energy calibration from weight trend
-    weight_points = []
-    for m in measurements:
-        w = m.get("weight_kg") if m.get("weight_kg") is not None else m.get("weightKg")
-        dt = _parse_date(m.get("measured_at") or m.get("measuredAt"))
-        if w is not None and dt is not None:
-            weight_points.append((dt, float(w)))
-    weight_points.sort(key=lambda x: x[0])
+    weight_points = daily_weights(measurements)
 
     adaptive_kcal_delta = 0
     adaptive_reason: str | None = None
@@ -116,16 +98,18 @@ def analyze_closed_loop_context(
     # 3. Workout adherence
     completed_workouts = sum(1 for w in workout_logs if str(w.get("result")) == "completed")
     skipped_workouts = sum(1 for w in workout_logs if str(w.get("result")) == "skipped")
-    total_workouts = len(workout_logs)
+    total_workouts = completed_workouts + skipped_workouts + sum(w.get("result") == "partial" for w in workout_logs)
     workout_adherence = (
-        round(completed_workouts / total_workouts, 2) if total_workouts > 0 else 0.78
+        round(completed_workouts / total_workouts, 2) if total_workouts > 0 else None
     )
 
     total_food_decisions = logged_meal_count + skipped_meal_count
     nutrition_adherence = (
-        round(logged_meal_count / total_food_decisions, 2) if total_food_decisions > 0 else 0.78
+        round(logged_meal_count / total_food_decisions, 2) if total_food_decisions > 0 else None
     )
-    overall_adherence = round((nutrition_adherence + workout_adherence) / 2.0, 2)
+    observed = [rate for rate in (nutrition_adherence, workout_adherence) if rate is not None]
+    # The clustering model still needs a numeric input when no logs exist.
+    overall_adherence = round(sum(observed) / len(observed), 2) if observed else 0.75
 
     # 4. Feedback NLP adaptation flags
     adaptation_flags: set[str] = set()
@@ -279,8 +263,8 @@ def build_workout_explanation(
         "match_score": score,
         "reasons": reasons,
         "adaptive_note": (
-            f"Tỷ lệ hoàn thành gần đây của bạn đạt {int(closed_loop.get('workout_adherence', 0.78) * 100)}%."
-            if closed_loop.get("completed_workouts", 0) + closed_loop.get("skipped_workouts", 0) > 0
+            f"Tỷ lệ hoàn thành gần đây của bạn đạt {round(closed_loop['workout_adherence'] * 100)}%."
+            if closed_loop.get("workout_adherence") is not None
             else None
         ),
     }

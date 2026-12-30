@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone
 from fastapi import HTTPException
 
+from app.core.calendar import local_today
 from app.core.database import db_connection, db_transaction
 from app.repositories import log_repo, plan_repo, profile_repo
 from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
@@ -34,10 +35,13 @@ def aggregate_daily_nutrition(items: list[dict]) -> dict:
 
         if kcal is None or protein is None or carbs is None or fat is None:
             has_unknown_nutrition = True
-        else:
+        if kcal is not None:
             total_kcal += float(kcal)
+        if protein is not None:
             total_protein += float(protein)
+        if carbs is not None:
             total_carbs += float(carbs)
+        if fat is not None:
             total_fat += float(fat)
 
         if sodium is not None:
@@ -104,9 +108,9 @@ def list_food_logs(account_id: int, eaten_date: date | None = None) -> dict:
     }
 
 
-def withdraw_food_log(account_id: int, food_log_id: int) -> dict:
+def withdraw_food_log(account_id: int, food_log_id: int, eaten_date: date) -> dict:
     with db_transaction() as cur:
-        affected = log_repo.withdraw_food_log(cur, account_id, food_log_id)
+        affected = log_repo.withdraw_food_log(cur, account_id, food_log_id, eaten_date)
         if affected == 0:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhật ký ăn uống.")
     return {"withdrawn": True, "food_log_id": food_log_id}
@@ -158,7 +162,7 @@ def withdraw_workout_log(account_id: int, workout_log_id: int) -> dict:
 
 
 def get_progress_summary(account_id: int) -> dict:
-    today = date.today()
+    today = local_today()
     with db_connection() as cur:
         measurements = profile_repo.list_measurements(cur, account_id)
         goals = profile_repo.list_goals(cur, account_id)

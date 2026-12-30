@@ -36,6 +36,10 @@ Sau khi các container ở trạng thái `healthy`:
 - **Health check qua Nginx**: http://localhost:8080/api/health
 - **MySQL** (kết nối từ MySQL Workbench): `127.0.0.1:3307`, database `mam_khoe`, user `mamkhoe` / mật khẩu `mamkhoe_pw` (hoặc `root` / `mamkhoe_root_pw`)
 
+### Khôi phục mật khẩu
+
+Để bật chức năng này, điền `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD` và thông tin người gửi trong `.env` ở thư mục gốc, sau đó chạy `docker compose up -d --no-deps backend`. Nếu chưa cấu hình SMTP, máy chủ trả HTTP 503 cho yêu cầu khôi phục và đặt lại mật khẩu. Mã thử nghiệm khi đăng ký chỉ dùng để xác minh đăng ký.
+
 ### Tài khoản mẫu (tạo tự động bởi `02_seed.sql`)
 - **Quản trị viên**: `admin@mamkhoe.vn` / `Admin@123` (vào `/quan-tri` → tab **AI V3 & 3 Tiêu chí** để xem báo cáo 3 tiêu chí, tải lại danh mục zero-shot hoặc Retrain model từ MySQL)
 - **Người dùng**: `giabao@ptit.edu.vn` / `User@123`
