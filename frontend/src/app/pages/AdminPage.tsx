@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { AdminExercises } from '../components/AdminExercises';
 import { Link, useNavigate } from 'react-router';
 import {
   Activity,
@@ -8,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  Dumbbell,
   Cpu,
   Database,
   Download,
@@ -91,6 +93,7 @@ import {
 } from '../../data/intelligenceApi';
 
 type AdminTab =
+  | 'exercises'
   | 'overview'
   | 'plans'
   | 'goals'
@@ -103,7 +106,32 @@ type AdminTab =
 
 type GroupKey = 'planning' | 'aiOps';
 
+const activationReasons: Record<string, string> = {
+  insufficient_users: 'Dưới 5 người dùng đủ điều kiện. Điểm phản hồi được tính trên dữ liệu huấn luyện.',
+  cold_below_minimum: 'Điểm cold-start dưới 0,88.',
+  cold_regression: 'Điểm cold-start giảm.',
+  live_regression: 'Điểm trên phản hồi của nhóm đánh giá giảm.',
+};
+
+function retrainStatus(run: RetrainReport, activeVersion: string) {
+  if (run.candidate_model_version === activeVersion) return 'Đang chạy';
+  if (run.activated) return 'Đã từng sử dụng';
+  if (run.activation_blockers?.includes('insufficient_users')) return 'Chưa đủ dữ liệu đánh giá';
+  if (run.quality_gate_passed === false) return 'Không đạt chuẩn';
+  return 'Ứng viên';
+}
+
+function retrainDetails(run: RetrainReport) {
+  const reasons = run.activation_blockers?.map((reason) => activationReasons[reason] ?? reason);
+  if (reasons?.length) return reasons.join(' ');
+  if (run.eval_scope === 'operational_feedback_in_sample_small_cohort') {
+    return 'Điểm phản hồi được tính trên dữ liệu huấn luyện.';
+  }
+  return '';
+}
+
 const TAB_INFO: Record<AdminTab, { label: string; title: string; group?: GroupKey; groupLabel?: string }> = {
+  exercises: { label: 'Danh mục bài tập', title: 'Quản lý bài tập', group: 'aiOps', groupLabel: 'AI & phản hồi' },
   overview: { label: 'Tổng quan', title: 'Tổng quan hệ thống' },
   plans: {
     label: 'Kế hoạch người dùng',
@@ -227,7 +255,12 @@ function exportRowsToCsv(filename: string, headers: string[], rows: (string | nu
 
 export function AdminPage() {
   const navigate = useNavigate();
-  const authSession = session();
+  const [authSession, setAuthSession] = useState(session);
+  useEffect(() => {
+    const syncSession = () => setAuthSession(session());
+    window.addEventListener('mamkhoe:store', syncSession);
+    return () => window.removeEventListener('mamkhoe:store', syncSession);
+  }, []);
   const isApiAdmin = authSession?.user.role === 'admin';
 
   const [tab, setTab] = useState<AdminTab>('plans');
@@ -929,6 +962,7 @@ export function AdminPage() {
   // --- AI handlers ---
   async function handleRetrain() {
     setRetrainBusy(true);
+    setLastRetrain(null);
     setRetrainNotice('');
     try {
       const res = await retrainWorkoutAi({
@@ -1160,6 +1194,13 @@ export function AdminPage() {
                 <div className="admin-nav-sublist">
                   <button
                     type="button"
+                    className={`admin-nav-subitem ${tab === 'exercises' ? 'active' : ''}`}
+                    onClick={() => selectTab('exercises')}
+                  >
+                    <Dumbbell size={15} /> Danh mục bài tập
+                  </button>
+                  <button
+                    type="button"
                     className={`admin-nav-subitem ${tab === 'feedbacks' ? 'active' : ''}`}
                     onClick={() => selectTab('feedbacks')}
                   >
@@ -1242,6 +1283,8 @@ export function AdminPage() {
               <p>{error}</p>
             </div>
           )}
+
+          {tab === 'exercises' && <AdminExercises />}
 
           {/* ===================== OVERVIEW ===================== */}
           {tab === 'overview' && (
@@ -2352,7 +2395,8 @@ export function AdminPage() {
                       <section className="admin-flat-card">
                         <h2>Huấn luyện lại model từ phản hồi vận hành (Fine-tune / Retrain)</h2>
                         <p className="muted-line">
-                          Tự kiểm chứng Cold-start Retention (<code>NDCG@5 ≥ 0.88</code>) trước khi kích hoạt.
+                          Tự kích hoạt khi có ít nhất 5 người dùng đủ điều kiện, NDCG@5 cold-start đạt từ 0,88
+                          và cả điểm cold-start lẫn điểm trên nhóm đánh giá đều không giảm so với model đang chạy.
                         </p>
                         <div className="mk-retrain-controls">
                           <label>
@@ -2400,11 +2444,13 @@ export function AdminPage() {
                           <div className="mk-v3-banner">
                             <strong>
                               Kết quả: {lastRetrain.candidate_model_version} (
-                              {lastRetrain.activated ? 'Đã kích hoạt' : 'Chưa kích hoạt'})
+                              {retrainStatus(lastRetrain, aiStatus.active_model.model_version)})
                             </strong>
+                            {retrainDetails(lastRetrain) && <small>{retrainDetails(lastRetrain)}</small>}
                             <small>
-                              Operational NDCG@5: {lastRetrain.metrics.operational_before_ai_ndcg5} →{' '}
+                              NDCG@5 phản hồi: {lastRetrain.metrics.operational_before_ai_ndcg5} →{' '}
                               <b>{lastRetrain.metrics.operational_after_ai_ndcg5}</b> · Cold-start:{' '}
+                              {lastRetrain.metrics.cold_start_before_ndcg5} →{' '}
                               <b>{lastRetrain.metrics.cold_start_after_ndcg5}</b>
                             </small>
                           </div>
@@ -2427,12 +2473,20 @@ export function AdminPage() {
                                 {liveHistory.slice(0, 5).map((run) => (
                                   <tr key={run.candidate_model_version}>
                                     <td><code>{run.candidate_model_version}</code></td>
-                                    <td>{run.operational_data?.used_training_rows} dòng</td>
+                                    <td>
+                                      {run.operational_data?.used_training_rows} dòng
+                                      {!!run.operational_data?.held_out_users && (
+                                        <div>{run.operational_data.held_out_users} người dùng để đánh giá riêng</div>
+                                      )}
+                                    </td>
                                     <td>{run.metrics?.operational_rule_ndcg5}</td>
                                     <td>{run.metrics?.operational_before_ai_ndcg5}</td>
                                     <td><b>{run.metrics?.operational_after_ai_ndcg5}</b></td>
-                                    <td>{run.metrics?.cold_start_after_ndcg5}</td>
-                                    <td>{run.activated ? 'Đang chạy' : 'Ứng viên'}</td>
+                                    <td>{run.metrics?.cold_start_before_ndcg5} → {run.metrics?.cold_start_after_ndcg5}</td>
+                                    <td>
+                                      {retrainStatus(run, aiStatus.active_model.model_version)}
+                                      {retrainDetails(run) && <div className="muted-line">{retrainDetails(run)}</div>}
+                                    </td>
                                   </tr>
                                 ))}
                               </tbody>

@@ -87,6 +87,20 @@ def _prepare_cold_start_anchor(engine, sim_path, max_queries: int = 1500) -> pd.
     return anchor[keep_cols].reset_index(drop=True)
 
 
+def _activation_blockers(*, held_out: bool, cold_before: float, cold_after: float,
+                         live_before: float, live_after: float, cold_min: float) -> list[str]:
+    reasons = []
+    if not held_out:
+        reasons.append("insufficient_users")
+    if not cold_after >= cold_min:
+        reasons.append("cold_below_minimum")
+    if not cold_after >= cold_before:
+        reasons.append("cold_regression")
+    if held_out and not live_after >= live_before:
+        reasons.append("live_regression")
+    return reasons
+
+
 def _build_operational_frame(engine, operational_logs: list[dict], decay_rate: float, sample_decay: float):
     """Build strictly causal ranking training rows from real MySQL feedback logs."""
     catalog_by_id = {row["exercise_id"]: row for row in engine.catalog}
@@ -166,7 +180,13 @@ def _build_operational_frame(engine, operational_logs: list[dict], decay_rate: f
                 "relevance": feedback_to_relevance(entry),
             })
 
-    return pd.DataFrame(rows), len(queries)
+    # Repeated attempts at the same exercise may leave no ranking comparison.
+    frame = pd.DataFrame(rows)
+    if frame.empty:
+        return frame, 0
+    distinct = frame.groupby("request_id")["relevance"].transform("nunique")
+    frame = frame.loc[distinct >= 2]
+    return frame, int(frame["request_id"].nunique())
 
 
 def retrain_from_feedback(
@@ -210,7 +230,8 @@ def retrain_from_feedback(
     a_train = anchor_frame.loc[~anchor_frame["user_id"].isin(a_val_users)].copy()
 
     live_users = sorted(live_frame["user_id"].unique())
-    if len(live_users) >= 5:
+    held_out = len(live_users) >= 5
+    if held_out:
         rng.shuffle(live_users)
         l_val_cut = max(1, int(len(live_users) * 0.2))
         l_val_users = set(live_users[:l_val_cut])
@@ -227,11 +248,8 @@ def retrain_from_feedback(
         .sort_values(["request_id", "exercise_id"])
         .reset_index(drop=True)
     )
-    val_df = (
-        pd.concat([a_val, live_val], ignore_index=True)
-        .sort_values(["request_id", "exercise_id"])
-        .reset_index(drop=True)
-    )
+    # Keep live evaluation users out of both fitting and early stopping.
+    val_df = a_val.sort_values(["request_id", "exercise_id"]).reset_index(drop=True)
 
     sim_test = pd.read_csv(sim_path)
     sim_test = (
@@ -340,7 +358,11 @@ def retrain_from_feedback(
     }
     (dest / "metadata.json").write_text(json.dumps(new_meta, indent=2) + "\n", encoding="utf-8")
 
-    quality_gate_passed = after_cold_ndcg5 >= min_cold_start_ndcg5
+    blockers = _activation_blockers(
+        held_out=held_out, cold_before=before_cold_ndcg5, cold_after=after_cold_ndcg5,
+        live_before=before_live_ndcg5, live_after=after_live_ndcg5, cold_min=min_cold_start_ndcg5,
+    )
+    quality_gate_passed = not blockers
     activated = False
     if activate and quality_gate_passed:
         engine.activate_model(dest, persist=True)
@@ -355,11 +377,13 @@ def retrain_from_feedback(
         "active_model_version": engine.version,
         "activated": activated,
         "quality_gate_passed": quality_gate_passed,
+        "activation_blockers": blockers,
         "min_cold_start_ndcg5": min_cold_start_ndcg5,
         "eval_scope": eval_scope,
         "operational_data": {
             "received_rows": len(operational_logs),
-            "used_training_rows": int(len(live_frame)),
+            "used_training_rows": int(len(live_train)),
+            "held_out_users": int(live_val["user_id"].nunique()) if held_out else 0,
             "unique_users": int(len(live_users)),
             "informative_queries": int(informative_queries),
             "decay_rate": float(decay_rate),

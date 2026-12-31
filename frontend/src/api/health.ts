@@ -27,20 +27,23 @@ export async function api<T>(
   body?: unknown,
   optional = false,
   timeoutMs = path.startsWith('/recommendations/nutrition') ? 120000 : 30000,
+  headers: Record<string, string> = {},
 ): Promise<T> {
   const token = session()?.token;
   const response = await fetch(base + path, {
     method,
     headers: {
-      'Content-Type': 'application/json',
+      'Content-Type': body instanceof File ? body.type : 'application/json',
+      ...headers,
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body instanceof File ? body : body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   }).catch(() => {
     throw new Error('Không kết nối được máy chủ. Vui lòng thử lại.');
   });
   if (optional && response.status === 404) return null as T;
+  if (response.status === 413) throw new Error('Tệp quá lớn. Dung lượng tối đa là 5 MB.');
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     if (response.status === 401 && token && session()?.token === token) publish();
@@ -158,6 +161,7 @@ export type Week = Summary & {
     estimated_duration_minutes: number;
     exercises: {
       planned_exercise_id: number;
+      source_exercise_ref?: string | null;
       feedback?: ExerciseRating | null;
       exercise_name: string;
       sets: number;
@@ -167,6 +171,7 @@ export type Week = Summary & {
       reps_max: number;
       rest_seconds: number;
       detail_snapshot?: {
+        description_display?: { status: string; text: string };
         equipment?: string;
         equipment_vi?: string;
         body_group?: string;
@@ -304,6 +309,7 @@ export type RemoteWorkoutLog = {
   recording_mode: 'detailed' | 'quick';
   actual_duration_seconds?: number | null;
   note?: string | null;
+  row_version?: number;
   exercises: RemoteWorkoutExercise[];
 };
 
@@ -317,12 +323,14 @@ export type RetrainReport = {
   active_model_version?: string;
   activated?: boolean;
   quality_gate_passed?: boolean;
+  activation_blockers?: string[];
   eval_scope?: string;
   received_rows?: number;
   informative_queries?: number;
   operational_data?: {
     received_rows: number;
     used_training_rows: number;
+    held_out_users?: number;
     unique_users: number;
     informative_queries: number;
     decay_rate: number;
@@ -610,12 +618,34 @@ export const createFoodLog = (body: {
   result: 'logged' | 'skipped';
   note?: string | null;
   items: RemoteFoodLogItem[];
+  replace_food_log_ids?: number[];
+  replace_existing_planned?: boolean;
 }) => api<RemoteFoodLogsResponse & { food_log_id: number }>('/food-logs', 'POST', body);
 export const deleteRemoteFoodLog = (foodLogId: number, date: string) =>
   api<{ withdrawn: boolean; food_log_id: number }>(`/food-logs/${foodLogId}?eaten_date=${encodeURIComponent(date)}`, 'DELETE');
 
-export const getWorkoutLogs = () => api<RemoteWorkoutLog[]>('/workout-logs');
-export const createWorkoutLog = (body: {
+export class WorkoutLogApiError extends Error {
+  status: number;
+  code?: string;
+  reason?: string;
+
+  constructor(message: string, status: number, code?: string, reason?: string) {
+    super(message);
+    this.name = 'WorkoutLogApiError';
+    this.status = status;
+    this.code = code;
+    this.reason = reason;
+  }
+}
+
+export const getWorkoutLogs = (params?: { workoutDate?: string; plannedSessionKey?: string }) => {
+  const qs = new URLSearchParams();
+  if (params?.workoutDate) qs.set('workout_date', params.workoutDate);
+  if (params?.plannedSessionKey) qs.set('planned_session_key', params.plannedSessionKey);
+  const query = qs.toString();
+  return api<RemoteWorkoutLog[]>(query ? `/workout-logs?${query}` : '/workout-logs');
+};
+export const createWorkoutLog = async (body: {
   planned_session_id?: number | null;
   planned_session_key?: string | null;
   workout_date: string;
@@ -624,7 +654,50 @@ export const createWorkoutLog = (body: {
   actual_duration_seconds?: number | null;
   note?: string | null;
   exercises: RemoteWorkoutExercise[];
-}) => api<{ workout_log_id: number; logs: RemoteWorkoutLog[] }>('/workout-logs', 'POST', body);
+  on_existing_detailed?: 'reject' | 'update_status';
+  write_mode?: 'upsert' | 'create_only' | 'update_existing';
+  expected_workout_log_id?: number | null;
+  expected_row_version?: number | null;
+}): Promise<{
+  workout_log_id: number;
+  logs: RemoteWorkoutLog[];
+  day_logs?: RemoteWorkoutLog[];
+  preserved_detailed?: boolean;
+}> => {
+  const token = session()?.token;
+  const response = await fetch(base + '/workout-logs', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
+  }).catch(() => {
+    throw new WorkoutLogApiError('Không kết nối được máy chủ. Vui lòng thử lại.', 0);
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    if (response.status === 401 && token && session()?.token === token) publish();
+    const detail = data?.detail;
+    if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+      throw new WorkoutLogApiError(
+        String(detail.message || 'Xung đột dữ liệu buổi tập. Vui lòng tải bản mới để đối chiếu.'),
+        response.status,
+        typeof detail.code === 'string' ? detail.code : undefined,
+        typeof detail.reason === 'string' ? detail.reason : undefined,
+      );
+    }
+    const msg =
+      typeof detail === 'string'
+        ? detail
+        : response.status >= 500
+          ? 'Máy chủ chưa sẵn sàng. Hãy thử lại sau.'
+          : 'Không lưu được nhật ký buổi tập. Vui lòng thử lại.';
+    throw new WorkoutLogApiError(msg, response.status);
+  }
+  return data;
+};
 export const deleteRemoteWorkoutLog = (workoutLogId: number) =>
   api<{ withdrawn: boolean; workout_log_id: number }>(`/workout-logs/${workoutLogId}`, 'DELETE');
 

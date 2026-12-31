@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import hmac
 import json
 import sys
 from contextlib import asynccontextmanager
@@ -9,12 +10,13 @@ from threading import Lock
 from typing import Any, Literal
 from zipfile import ZipFile
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import Field, StrictBool
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.processors.base import ProcessorOutput
 from app.schemas.health import Input, Workout
+from app.schemas.exercises import CatalogRow, catalog_bytes
 from workout_service.planner import plan_week, swap_exercise
 from workout_service.retrain import retrain_from_feedback
 
@@ -65,6 +67,7 @@ def ensure_workout_root(root: Path, model_dir: Path = Path("models/v3_feedback")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     workout_ai_root: Path = Path(".local/workout-ai")
+    workout_user_secret: str = ""
     workout_model_dir: Path = Path("models/v3_feedback")
     workout_decay_rate: float = 0.5
 
@@ -234,6 +237,7 @@ class Engine:
         self.data_version = hashlib.sha256(path.read_bytes()).hexdigest()
         with path.open(encoding="utf-8-sig", newline="") as stream:
             self.catalog = list(csv.DictReader(stream))
+        self.display_names = {r["exercise_id"]: r["name_vi"] for r in self.catalog if r.get("name_vi")}
 
     def activate_model(self, model_dir: Path, *, persist: bool = False):
         resolved = model_dir.resolve(strict=True)
@@ -294,6 +298,7 @@ class Engine:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = Settings()
+    app.state.catalog_secret = settings.workout_user_secret.encode()
     app.state.engine = Engine(
         settings.workout_ai_root,
         settings.workout_model_dir,
@@ -317,8 +322,38 @@ def health(request: Request):
             "uses_feedback_history": engine.uses_history,
             "default_decay_rate": engine.default_decay_rate,
             "catalog_size": len(engine.catalog),
+            "catalog_version": engine.data_version,
             "catalog_drift": drift,
         }
+
+
+@app.get("/catalog")
+def read_catalog(request: Request):
+    engine = request.app.state.engine
+    with engine.lock:
+        return [{k: row.get(k, "") for k in CatalogRow.model_fields if k != "is_active"}
+                for row in engine.catalog]
+
+
+@app.put("/catalog")
+def replace_catalog(rows: list[CatalogRow], request: Request, x_catalog_signature: str = Header("")):
+    engine = request.app.state.engine
+    key = request.app.state.catalog_secret
+    data = catalog_bytes(rows)
+    if not key or not hmac.compare_digest(hmac.new(key, data, "sha256").hexdigest(), x_catalog_signature):
+        raise HTTPException(403, "Chữ ký đồng bộ không hợp lệ.")
+    if not rows or any(not row.is_active for row in rows) or len({r.exercise_id for r in rows}) != len(rows):
+        raise HTTPException(422, "Danh mục trống, có bài ẩn hoặc trùng mã.")
+    with engine.lock:
+        path = engine.catalog_path
+        pending = path.with_suffix(".csv.tmp")
+        try:
+            pending.write_bytes(data)
+            pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
+        engine.load_catalog()
+        return {"catalog_version": engine.data_version, "catalog_size": len(engine.catalog)}
 
 
 @app.get("/metrics")

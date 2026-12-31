@@ -284,10 +284,16 @@ def simulate_what_if(
     adjusted_weekly_slope = float(np.clip(adjusted_weekly_slope, -1.15, 0.85))
 
     points: list[dict] = []
+    exact_current_weight = float(current_weight_kg)
+    min_floor = min(30.0, exact_current_weight)
     for wk in range(0, horizon_weeks + 1):
-        damping = 1.0 - 0.015 * max(0, wk - 2)
-        base_w = round(max(38.0, current_weight_kg + baseline_weekly_slope * wk * damping), 1)
-        proj_w = round(max(38.0, current_weight_kg + adjusted_weekly_slope * wk * damping), 1)
+        if wk == 0:
+            base_w = exact_current_weight
+            proj_w = exact_current_weight
+        else:
+            damping = 1.0 - 0.015 * max(0, wk - 2)
+            base_w = round(max(min_floor, exact_current_weight + baseline_weekly_slope * wk * damping), 1)
+            proj_w = round(max(min_floor, exact_current_weight + adjusted_weekly_slope * wk * damping), 1)
         points.append(
             {
                 "week": wk,
@@ -330,7 +336,7 @@ def simulate_what_if(
     )
 
     return {
-        "current_weight_kg": round(current_weight_kg, 1),
+        "current_weight_kg": exact_current_weight,
         "target_weight_kg": target_weight_kg,
         "horizon_weeks": horizon_weeks,
         "weekly_rate_kg": round(adjusted_weekly_slope, 2),

@@ -336,8 +336,12 @@ CREATE TABLE IF NOT EXISTS workout_logs (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
+  active_session_guard TINYINT GENERATED ALWAYS AS (
+    IF(deleted_at IS NULL AND planned_session_key IS NOT NULL, 1, NULL)
+  ) STORED,
   PRIMARY KEY (workout_log_id),
   KEY idx_workout_logs_account_date (account_id, workout_date, deleted_at),
+  UNIQUE KEY uq_workout_logs_active_planned (account_id, workout_date, planned_session_key, active_session_guard),
   CONSTRAINT chk_workout_logs_result CHECK (result IN ('in_progress', 'completed', 'partial', 'skipped')),
   CONSTRAINT chk_workout_logs_mode CHECK (recording_mode IN ('detailed', 'quick')),
   CONSTRAINT fk_workout_logs_account FOREIGN KEY (account_id)

@@ -13,19 +13,56 @@ import {
 
 const DAY_OPTIONS: (1 | 3 | 7)[] = [1, 3, 7];
 
+function readSelectedDays(daysKey: string): 1 | 3 | 7 {
+  try {
+    const raw = window.localStorage.getItem(daysKey);
+    const n = Number(raw);
+    if (n === 1 || n === 3 || n === 7) return n;
+  } catch {
+    // ignore storage errors
+  }
+  return 3;
+}
+
+function writeSelectedDays(daysKey: string, value: 1 | 3 | 7): void {
+  try {
+    window.localStorage.setItem(daysKey, String(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function SmartGroceryList() {
   const { current, planId } = useNutrition();
   const userId = session()?.user.id || 'guest';
-  const storageKey = `mamkhoe-grocery-${userId}-${planId || 'none'}`;
+  const daysKey = `mamkhoe-grocery-days-${userId}-${planId || 'none'}`;
 
-  const [days, setDays] = useState<1 | 3 | 7>(3);
+  const [days, setDays] = useState<1 | 3 | 7>(() => readSelectedDays(daysKey));
+  const storageKey = `mamkhoe-grocery-${userId}-${planId || 'none'}-${days}d`;
+
   const [filter, setFilter] = useState<'all' | 'remaining'>('all');
   const [checkedIds, setCheckedIds] = useState<string[]>(() => readCheckedGroceryIds(storageKey));
   const [copiedNotice, setCopiedNotice] = useState('');
 
   useEffect(() => {
+    const savedDays = readSelectedDays(daysKey);
+    setDays(savedDays);
+    setCheckedIds(
+      readCheckedGroceryIds(`mamkhoe-grocery-${userId}-${planId || 'none'}-${savedDays}d`)
+    );
+  }, [daysKey, planId, userId]);
+
+  useEffect(() => {
     setCheckedIds(readCheckedGroceryIds(storageKey));
   }, [storageKey]);
+
+  const handleSelectDays = (nextDays: 1 | 3 | 7) => {
+    setDays(nextDays);
+    writeSelectedDays(daysKey, nextDays);
+    setCheckedIds(
+      readCheckedGroceryIds(`mamkhoe-grocery-${userId}-${planId || 'none'}-${nextDays}d`)
+    );
+  };
 
   const groups = useMemo(() => (current ? buildGroceryGroups(current) : []), [current]);
 
@@ -111,7 +148,8 @@ export function SmartGroceryList() {
               key={opt}
               type="button"
               className={`pill-filter ${days === opt ? 'active' : ''}`}
-              onClick={() => setDays(opt)}
+              aria-pressed={days === opt}
+              onClick={() => handleSelectDays(opt)}
             >
               {opt} ngày
             </button>
@@ -142,7 +180,7 @@ export function SmartGroceryList() {
               className="btn-pill btn-outline btn-xs"
               onClick={clearChecked}
             >
-              <RotateCcw size={13} /> Bỏ tích hết
+              <RotateCcw size={13} /> Bỏ tích ({days} ngày)
             </button>
           )}
           <button
@@ -154,6 +192,10 @@ export function SmartGroceryList() {
           </button>
         </div>
       </div>
+
+      <p className="muted-line grocery-day-hint">
+        Mỗi mốc 1 / 3 / 7 ngày lưu dấu tích riêng theo tài khoản và thực đơn đang áp dụng.
+      </p>
 
       {copiedNotice && (
         <p className="goal-feedback ok grocery-copy-toast" role="status">

@@ -173,6 +173,7 @@ export type NutritionPlanData = {
 
 export type PlannedExercise = {
   exerciseKey: string;
+  sourceExerciseRef?: string | null;
   name: string;
   prescriptionType: 'reps' | 'duration';
   sets: number;
@@ -183,6 +184,7 @@ export type PlannedExercise = {
 };
 
 export type PlannedSession = {
+  scheduledDate?: string;
   sessionKey: string;
   sessionOrder: number;
   dayLabel: string;
@@ -281,7 +283,7 @@ export type WorkoutSetLog = {
   reps: number | null;
   durationSeconds: number | null;
   weightKg: number | null;
-  outcome: 'completed' | 'failed';
+  outcome: 'pending' | 'completed' | 'failed' | 'skipped';
 };
 
 export type WorkoutExerciseLog = {

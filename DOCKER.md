@@ -4,7 +4,7 @@ Docker Compose khởi động mặc định đầy đủ **5 dịch vụ** (gồ
 
 | Dịch vụ | Vai trò | Cổng trên máy host |
 | --- | --- | --- |
-| `db` | MySQL 8.0 (`utf8mb4`), tự động chạy `01_schema.sql` → `04_exercise_outcome.sql` (23 bảng + dữ liệu mẫu) | `3307` (tránh trùng MySQL 3306 có sẵn) |
+| `db` | MySQL 8.0 (`utf8mb4`), tự động chạy `01_schema.sql` → `05_exercises.sql` khi tạo volume mới | `3307` (tránh trùng MySQL 3306 có sẵn) |
 | `backend` | FastAPI + Tier 1–2 Intelligence Engine (tự huấn luyện lại artifact `scikit-learn` ngay trong container Linux) | `8000` |
 | `nutrition-ai` | Đề xuất thực đơn `offline514-r1` với trọng số `expanded56.txt` và kho 514 bữa | Chỉ mở cổng 8002 trong mạng Docker |
 | `workout-ai` | Đề xuất lịch tập tuần, đổi bài (Swap) & Retrain LightGBM V3 (`v3.0-feedback`, 32 đặc trưng), tự giải nén từ `backend/workout_service/model_bundle.zip` vào volume `workout_data` | Chỉ mở cổng 8001 trong mạng Docker |

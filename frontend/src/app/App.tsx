@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { api, session, updateSessionUser } from '../api/health';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { Layout } from './components/Layout';
 import { AuthPage } from './pages/AuthPage';
@@ -36,5 +38,21 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
+  useEffect(() => {
+    const initial = session();
+    if (!initial) return;
+    // Names may have been corrected since the browser cached the login.
+    void api<{ display_name: string }>('/auth/me')
+      .then(({ display_name }) => {
+        const current = session();
+        if (current?.token === initial.token && current.user.name === initial.user.name &&
+            display_name !== current.user.name) {
+          updateSessionUser({ name: display_name });
+        }
+      })
+      .catch(() => {
+        // Keep the cached name when offline. The API helper handles expired sessions.
+      });
+  }, []);
   return <RouterProvider router={router} />;
 }

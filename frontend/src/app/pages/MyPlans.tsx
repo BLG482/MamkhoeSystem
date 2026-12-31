@@ -1,5 +1,6 @@
 import { Link, useOutletContext, useSearchParams } from 'react-router';
-import { ClipboardList, ShoppingBag } from 'lucide-react';
+import { ClipboardList, ShoppingBag, Dumbbell, Utensils } from 'lucide-react';
+import { useDesktop } from '../useDesktop';
 import { session } from '../../api/health';
 import { SavedWeeks } from '../components/WorkoutWeek';
 import { SavedNutrition } from '../components/SavedNutrition';
@@ -23,14 +24,18 @@ export function MyPlans() {
     }
   };
   const authenticated = Boolean(session()?.token);
+  const desktop = useDesktop();
 
   return (
-    <div className="container page-section">
+    <div className="container page-section plans-page">
       <section className="page-head-block">
         <div>
           <h1>Kế hoạch dinh dưỡng và lịch tập</h1>
           <p>
-            Quản lý riêng các bản xem trước, kế hoạch đang áp dụng, danh sách đi chợ thông minh và lịch sử kế hoạch đã lưu.
+            {tab === 'applied' && 'Đây là kế hoạch bạn đang dùng. Khi ăn hoặc tập xong, hãy ghi vào nhật ký.'}
+            {tab === 'preview' && 'Bạn có thể xem thử trước khi chọn áp dụng. Kế hoạch hiện tại vẫn được giữ nguyên.'}
+            {tab === 'history' && 'Xem lại kế hoạch cũ theo ngày. Những bản này không còn được áp dụng.'}
+            {tab === 'grocery' && 'Đánh dấu nguyên liệu đã có để biết bạn còn cần mua gì.'}
           </p>
         </div>
         <div className="head-quick-links">
@@ -103,7 +108,7 @@ export function MyPlans() {
           {tab === 'grocery' ? (
             <SmartGroceryList />
           ) : (
-            <div className="stack-col">
+            <div className="stack-col plan-columns">
               {tab === 'applied' && (
                 <div className="grocery-launch-banner">
                   <div className="grocery-launch-copy">
@@ -126,8 +131,14 @@ export function MyPlans() {
                   </button>
                 </div>
               )}
-              <SavedWeeks key={tab} tab={tab} />
-              <SavedNutrition key={'nutrition-' + tab} tab={tab} />
+              <div className="plan-column">
+                {desktop && <h2><Dumbbell size={20} /> Lịch tập tuần</h2>}
+                <SavedWeeks key={tab} tab={tab} />
+              </div>
+              <div className="plan-column">
+                {desktop && <h2><Utensils size={19} /> Thực đơn ngày</h2>}
+                <SavedNutrition key={'nutrition-' + tab} tab={tab} />
+              </div>
             </div>
           )}
         </>

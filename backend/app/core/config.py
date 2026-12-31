@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     NUTRITION_AI_TIMEOUT_SECONDS: float = 90.0
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
 
     # Optional Gmail SMTP settings for real verification emails on register/reset.
     # Leave SMTP_USERNAME/SMTP_PASSWORD blank to fall back to demo verification codes.

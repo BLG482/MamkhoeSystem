@@ -1,0 +1,40 @@
+.pose-editor, .exercise-poses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pose-editor section { display: grid; gap: 10px; align-content: start; }
+.pose-preview, .exercise-poses figure {
+  display: grid;
+  place-items: center;
+  background: #f6faf7;
+  border: 1px solid #d7e6de;
+  border-radius: 10px;
+  color: #436d59;
+  overflow: hidden;
+}
+.pose-preview { aspect-ratio: 4/3; }
+.pose-preview img, .exercise-poses img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.pose-file { position: relative; overflow: hidden; }
+.pose-file:focus-within { outline: 2px solid #1b7146; }
+.pose-file[aria-disabled=true] { opacity: .5; }
+.pose-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.pose-thumb { float: left; width: 54px; height: 54px; object-fit: contain; margin-right: 8px; border-radius: 6px; }
+.exercise-poses { max-width: 430px; margin: 10px 0; gap: 8px; }
+.exercise-poses figure { margin: 0; }
+.exercise-poses figure > a { width: 100%; display: block; height: clamp(86px, 12vw, 148px); }
+.pose-credit { display: block; line-height: 1.4; font-size: 11px; font-weight: 400; }
+.pose-credit a { color: #20694e; text-decoration: underline; }
+.exercise-poses figcaption { text-align: center; }
+.exercise-poses figcaption { padding: 4px 0; font-size: 12px; font-weight: 600; }
+.exercise-catalog .admin-modal-foot { flex-wrap: wrap; }
+@media (max-width: 540px) {
+  .pose-editor { grid-template-columns: 1fr; }
+  .pose-preview { width: 100%; height: 148px; aspect-ratio: auto; }
+}

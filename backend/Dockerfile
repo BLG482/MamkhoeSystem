@@ -8,8 +8,13 @@ WORKDIR /app
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-media.txt ./
+RUN pip install --no-cache-dir -r requirements-media.txt
 
 COPY app ./app
+COPY sql/05_exercises.sql ./sql/05_exercises.sql
+COPY sql/06_exercise_media.sql ./sql/06_exercise_media.sql
+COPY sql/07_exercise_media_sources.sql ./sql/07_exercise_media_sources.sql
 
 # Rebuild sklearn artifact inside the Linux container to match installed library versions
 RUN python -c "from app.intelligence.feedback_nlp import _train_and_persist; _train_and_persist()"

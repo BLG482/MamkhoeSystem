@@ -34,8 +34,16 @@ def create_workout_log(
 
 
 @router.get("/workout-logs")
-def list_workout_logs(current_user: dict = Depends(get_current_user)):
-    return logging_service.list_workout_logs(current_user["account_id"])
+def list_workout_logs(
+    workout_date: Optional[date] = None,
+    planned_session_key: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+):
+    return logging_service.list_workout_logs(
+        current_user["account_id"],
+        workout_date=workout_date,
+        planned_session_key=planned_session_key,
+    )
 
 
 @router.delete("/workout-logs/{workout_log_id}")

@@ -31,6 +31,8 @@ class FoodLogCreateRequest(BaseModel):
     result: Literal["logged", "skipped"] = "logged"
     note: Optional[str] = Field(default=None, max_length=500)
     items: list[FoodLogItemInput] = Field(default_factory=list)
+    replace_food_log_ids: list[int] = Field(default_factory=list, max_length=20)
+    replace_existing_planned: bool = True
 
 
 class WorkoutSetInput(BaseModel):
@@ -61,3 +63,7 @@ class WorkoutLogCreateRequest(BaseModel):
     actual_duration_seconds: Optional[int] = Field(default=None, ge=0)
     note: Optional[str] = Field(default=None, max_length=500)
     exercises: list[WorkoutExerciseLogInput] = Field(default_factory=list)
+    on_existing_detailed: Literal["reject", "update_status"] = "reject"
+    write_mode: Literal["upsert", "create_only", "update_existing"] = "upsert"
+    expected_workout_log_id: Optional[int] = Field(default=None, gt=0)
+    expected_row_version: Optional[int] = Field(default=None, ge=1)

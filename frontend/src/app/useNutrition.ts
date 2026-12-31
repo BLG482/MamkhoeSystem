@@ -176,6 +176,7 @@ function toNutritionData(plan: RemoteNutritionDetail): NutritionPlanData {
 }
 
 export function useNutrition() {
+  const [loading, setLoading] = useState(() => Boolean(session()));
   const [current, setCurrent] = useState<NutritionPlanData>();
   const [planId, setPlanId] = useState<number>();
   const [periodStart, setPeriodStart] = useState<string>();
@@ -185,6 +186,7 @@ export function useNutrition() {
     let live = true;
     const auth = session();
     if (!auth) {
+      setLoading(false);
       setCurrent(undefined);
       setPlanId(undefined);
       setPeriodStart(undefined);
@@ -210,11 +212,12 @@ export function useNutrition() {
       })
       .catch((err) => {
         if (live) setError((err as Error).message);
-      });
+      })
+      .finally(() => { if (live) setLoading(false); });
     return () => {
       live = false;
     };
   }, []);
 
-  return { current, planId, periodStart, error };
+  return { current, planId, periodStart, error, loading };
 }

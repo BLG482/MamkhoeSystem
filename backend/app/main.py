@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import admin, auth, health, intelligence, logs, plans, profile
+from app.routers import admin, auth, exercise_media, health, intelligence, logs, plans, profile
 
 settings = get_settings()
 
@@ -11,7 +11,7 @@ app = FastAPI(
     version="1.1.0",
     description=(
         "Backend RESTful API theo kiến trúc 3 tầng (Routers -> Services -> Repositories) "
-        "kết nối MySQL 23 bảng, 2 bộ xử lý đề xuất thông minh và các mô-đun học máy không trạng thái."
+        "kết nối MySQL, 2 bộ xử lý đề xuất thông minh và các mô-đun học máy không trạng thái."
     ),
 )
 
@@ -29,6 +29,7 @@ app.include_router(health.router)
 app.include_router(plans.router)
 app.include_router(logs.router)
 app.include_router(admin.router)
+app.include_router(exercise_media.router)
 app.include_router(intelligence.router)
 
 

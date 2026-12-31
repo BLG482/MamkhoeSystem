@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
+import { useDesktop } from '../useDesktop';
 import {
   AlertTriangle,
   Check,
@@ -62,6 +63,7 @@ function ProfileGoalsContent() {
   const [params] = useSearchParams();
   const token = session()?.token;
   const fromWorkout = Boolean(token && params.get('from') === 'workout');
+  const desktop = useDesktop();
 
   const [bundle, setBundle] = useState<Bundle>();
   const [birth, setBirth] = useState('');
@@ -274,7 +276,7 @@ function ProfileGoalsContent() {
   };
 
   return (
-    <div className="container page-section">
+    <div className={fromWorkout ? 'container page-section' : 'container page-section profile-page'}>
       <section className="page-head-block">
         <div>
           <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ thể trạng'}</h1>
@@ -294,8 +296,17 @@ function ProfileGoalsContent() {
         )}
       </section>
 
+      {desktop && !fromWorkout && (
+        <nav className="profile-jumps" aria-label="Đến mục hồ sơ">
+          <a href="#thong-tin"><UserCheck size={16} />Thông tin cá nhân</a>
+          <a href="#so-do">Số đo và vận động</a>
+          <a href="#xac-nhan">Xác nhận sức khỏe</a>
+          <a href="#muc-tieu"><Target size={16} />Mục tiêu</a>
+          {displayedGoalsHistory.length > 0 && <a href="#lich-su-muc-tieu">Lịch sử mục tiêu</a>}
+        </nav>
+      )}
       <div className={fromWorkout ? 'mk-account-edit' : 'two-col-grid'}>
-        <form className="panel-card" onSubmit={handleSaveProfile}>
+        <form id="thong-tin" className="panel-card" onSubmit={handleSaveProfile}>
           <div className="panel-head">
             <div>
               <h2>Thông tin hồ sơ cá nhân</h2>
@@ -352,7 +363,7 @@ function ProfileGoalsContent() {
               </label>
             </div>
 
-            <div className="field-grid two">
+            <div className="field-grid two" id="so-do">
               <label>
                 Chiều cao (cm)
                 <input
@@ -416,7 +427,7 @@ function ProfileGoalsContent() {
             )}
 
             {!fromWorkout && (
-              <div className="scope-checks">
+              <div className="scope-checks" id="xac-nhan">
                 <span className="scope-title">Xác nhận phạm vi hỗ trợ</span>
                 <label className="checkbox-row">
                   <input
@@ -487,7 +498,7 @@ function ProfileGoalsContent() {
         </form>
 
         {!fromWorkout && (
-          <div className="stack-col">
+          <div className="stack-col" id="muc-tieu">
             <section className="panel-card">
               <div className="panel-head">
                 <div>
@@ -636,7 +647,7 @@ function ProfileGoalsContent() {
             </section>
 
             {displayedGoalsHistory.length > 0 && (
-              <section className="panel-card">
+              <section className="panel-card" id="lich-su-muc-tieu">
                 <div className="panel-head">
                   <div>
                     <h2>Lịch sử mục tiêu ({displayedGoalsHistory.length})</h2>

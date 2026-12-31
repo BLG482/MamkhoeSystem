@@ -1,4 +1,5 @@
 import { ExerciseRatingDialog, type Exercise } from './ExerciseRatingDialog';
+import { ExerciseImages, useExerciseImages } from './ExerciseImages';
 import { ExerciseSwapDialog } from './ExerciseSwapDialog';
 import type { ExerciseRating } from '../../api/health';
 import { useEffect, useState } from 'react';
@@ -152,6 +153,7 @@ function TrainingConsent() {
 }
 
 export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) => void }) {
+  const { media, credits } = useExerciseImages();
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(plan.period_start + 'T12:00:00');
     date.setDate(date.getDate() + i);
@@ -250,6 +252,7 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
                 <b>{String(i + 1).padStart(2, '0')}</b>
                 <div>
                   <strong>{ex.exercise_name}</strong>
+                  {ex.source_exercise_ref && <ExerciseImages images={media[ex.source_exercise_ref]} credits={credits} name={ex.exercise_name}/>}
                   <p>
                     {ex.sets} hiệp ×{' '}
                     {ex.prescription_type === 'duration' ? ex.duration_seconds + ' giây' : reps + ' lần'}{' '}
@@ -258,6 +261,12 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
                     {' · Nghỉ '}
                     {ex.rest_seconds} giây
                   </p>
+                  {ex.detail_snapshot?.description_display?.status === 'source_description' && (
+                    <details className="mk-exercise-guide">
+                      <summary>Hướng dẫn tập</summary>
+                      <p>{ex.detail_snapshot.description_display.text}</p>
+                    </details>
+                  )}
                 </div>
                 {(canSwap || applied) && (
                   <div className="mk-ex-actions">
