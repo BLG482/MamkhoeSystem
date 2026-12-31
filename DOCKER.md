@@ -18,6 +18,20 @@ Mở **Docker Desktop**, vào thư mục `MamkhoeSystem` chứa `docker-compose.
 docker compose up -d --build --wait
 ```
 
+Nếu đang dùng volume MySQL từ bản cũ, chạy các tệp nâng cấp cho danh mục bài tập, ảnh và nhật ký sau khi dịch vụ `db` đã sẵn sàng. Từ thư mục gốc repo, chạy trong PowerShell:
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content -LiteralPath @(
+    'backend/sql/05_exercises.sql',
+    'backend/sql/06_exercise_media.sql',
+    'backend/sql/07_exercise_media_sources.sql',
+    'backend/sql/05_workout_log_active_unique.sql'
+) | docker compose exec -T db sh -c 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql --default-character-set=utf8mb4 -u "$MYSQL_USER" "$MYSQL_DATABASE"'
+```
+
+Nếu MySQL báo có nhật ký tập đang hoạt động bị trùng, đối chiếu các bản ghi mà migration liệt kê trước khi chạy lại.
+
 Compose đã có sẵn cấu hình mặc định cho cả 2 dịch vụ AI (`NUTRITION_AI_URL=http://nutrition-ai:8002/recommend`, `WORKOUT_AI_URL=http://workout-ai:8001/recommend`). Nếu đã có file `.env` ở thư mục gốc repo, hãy đảm bảo 2 biến trên trỏ đúng tên service nội bộ (không dùng `127.0.0.1` bên trong container).
 
 Backend sẽ tự chờ `db`, `nutrition-ai` và `workout-ai` khởi động xong và đạt trạng thái `healthy`. Để kiểm tra nhanh 2 dịch vụ AI từ bên trong `backend`:
