@@ -403,7 +403,7 @@ def recent_nutrition_days(cur: DictCursor, account_id: int, start) -> list[list[
             ) AS rn
             FROM plans
             WHERE account_id = %s AND domain = 'nutrition' AND applied_at IS NOT NULL
-              AND period_start >= DATE_SUB(%s, INTERVAL 3 DAY) AND period_start < %s
+              AND period_start >= DATE_SUB(%s, INTERVAL 7 DAY) AND period_start < %s
         )
         SELECT r.plan_id, m.source_meal_ref FROM ranked r
         JOIN planned_meals m ON m.plan_id = r.plan_id

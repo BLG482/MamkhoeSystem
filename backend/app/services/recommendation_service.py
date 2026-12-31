@@ -113,7 +113,7 @@ def _request(uid, req, domain):
     swaps = output.payload.pop("meal_swaps", []) if food else []
     if swaps:
         output.validation_snapshot["meal_swaps"] = [
-            dict(a=x["a"],b=x["b"],feedback=x["feedback"],meal=next(
+            dict(a=x["a"],b=x["b"],feedback=x["feedback"],reason_food_ids=x.get("reason_food_ids"),meal=next(
                 m for m in x["view"]["meals"] if m["meal_id"]==x["b"])) for x in swaps
         ]
     common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal["goal_id"],
@@ -190,7 +190,7 @@ def swap_nutrition(account_id, plan_id, req):
             if json.loads(row["validation_snapshot"]).get("swap") == mark:
                 detail = plan_repo.get_plan_detail(cur, account_id, row["plan_id"])
                 return dict(plan=detail, validation_snapshot=detail["validation_snapshot"]["validation"])
-        validation = dict(swap["checks"], totals=swap["totals"], display_vi=swap["view"],
+        validation = dict(swap["checks"], totals=swap["totals"], total_kcal=swap["totals"]["kcal"], display_vi=swap["view"],
                           preferences=swap["preferences"], observations=swap["observations"])
         # A fresh recommendation is needed for another change because the day has changed.
         new_id = plan_repo.insert_plan(cur, {
@@ -214,7 +214,7 @@ def nutrition_choice(account_id, req):
     settings = get_settings()
     if not settings.NUTRITION_AI_URL:
         raise HTTPException(503, "Chưa cấu hình AI dinh dưỡng.")
-    payload = req.model_dump(mode="json")
+    payload = req.model_dump(mode="json", exclude_none=True)
     payload.update(account_id=str(account_id), training_consent=True)
     url = settings.NUTRITION_AI_URL.rstrip("/").rsplit("/", 1)[0] + "/feedback"
     try:

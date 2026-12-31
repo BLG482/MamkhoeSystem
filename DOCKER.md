@@ -6,7 +6,7 @@ Docker Compose khởi động mặc định đầy đủ **5 dịch vụ** (gồ
 | --- | --- | --- |
 | `db` | MySQL 8.0 (`utf8mb4`), tự động chạy `01_schema.sql` → `04_exercise_outcome.sql` (23 bảng + dữ liệu mẫu) | `3307` (tránh trùng MySQL 3306 có sẵn) |
 | `backend` | FastAPI + Tier 1–2 Intelligence Engine (tự huấn luyện lại artifact `scikit-learn` ngay trong container Linux) | `8000` |
-| `nutrition-ai` | Đề xuất thực đơn V7, nạp model và 370 bữa từ `backend/nutrition_service/model_bundle.zip` | Chỉ mở cổng 8002 trong mạng Docker |
+| `nutrition-ai` | Đề xuất thực đơn `offline514-r1` với trọng số `expanded56.txt` và kho 514 bữa | Chỉ mở cổng 8002 trong mạng Docker |
 | `workout-ai` | Đề xuất lịch tập tuần, đổi bài (Swap) & Retrain LightGBM V3 (`v3.0-feedback`, 32 đặc trưng), tự giải nén từ `backend/workout_service/model_bundle.zip` vào volume `workout_data` | Chỉ mở cổng 8001 trong mạng Docker |
 | `frontend` | React + Vite build tĩnh phục vụ bởi Nginx, reverse proxy `/api/` sang `backend:8000` | `8080` |
 
@@ -27,7 +27,8 @@ docker compose exec backend python -c "import httpx; print('nutrition:', httpx.g
 ```
 
 Kỳ vọng:
-- `nutrition-ai` có `catalog_size` bằng `370` (lịch sử phản hồi lưu bền vững trong volume `nutrition_history`).
+- `nutrition-ai` có `catalog_size` bằng `514` và `processor_version` là `offline514-r1`. Phản hồi 514 lưu theo tài khoản trong SQLite trên volume `nutrition_history`. Thực đơn vẫn được lưu và áp dụng qua MySQL.
+- Đặt `NUTRITION_UNAVAILABLE_MEALS` thành danh sách JSON mã bữa để tạm ngừng đề xuất các bữa đó. Ví dụ `[2134000000]`. Đặt `NUTRITION_514=false` để chạy lại V7, gồm cả các bài kiểm đánh giá mù trước đây. Hai phiên bản có nhật ký phản hồi riêng trong cùng volume.
 - `workout-ai` có `model_version: "v3.0-feedback"`, `feature_count: 32`, `catalog_size: 277` (các bản model `v3_live_*` sau khi Admin bấm **Retrain từ MySQL** và `active_model.json` được lưu bền vững trong volume `workout_data`).
 
 Sau khi các container ở trạng thái `healthy`:

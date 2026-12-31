@@ -1,0 +1,7791 @@
+{
+  "bundle": "3728bc96755c705d667c809a51201fcbf7e71ed3760e6e488409d0dfefdcc6c7",
+  "keys": {
+    "-3000028": "mo",
+    "-3000027": "mien",
+    "-3000023": "luon",
+    "-3000019": "hanh_la",
+    "-3000016": "gia_do",
+    "-3000003": "bot_canh",
+    "-3000039": "trung_ga",
+    "-3000038": "tom_bien",
+    "-3000034": "suon_bo_xuong_heo",
+    "-3000031": "nac_heo",
+    "-3000025": "mi_quang",
+    "-3000012": "dau_phong",
+    "-3000000": "banh_da_me",
+    "-3000040": "trung_vit",
+    "-3000032": "nam_huong",
+    "-3000030": "muoi",
+    "-3000026": "mi_trung",
+    "-3000022": "he",
+    "-3000014": "gan_heo",
+    "-3000013": "dau_thuc_vat",
+    "-3000011": "da_heo",
+    "-3000004": "bot_mi",
+    "-3000037": "toi_tay",
+    "-3000036": "tim_heo",
+    "-3000035": "than_heo",
+    "-3000029": "moc_nhi",
+    "-3000024": "mi_kho",
+    "-3000020": "hanh_tay",
+    "-3000009": "can_tay",
+    "-3000006": "ca_rot",
+    "-3000008": "cai_xanh",
+    "-3000005": "ca_chua",
+    "-3000002": "bo_loai_1",
+    "-3000001": "banh_pho",
+    "-3000033": "nuoc_tuong",
+    "-3000017": "gia_vi",
+    "-3000007": "cai_ngot",
+    "-3000021": "hat_sen",
+    "-3000015": "gao_te",
+    "-3000010": "chim_cau",
+    "-3000018": "hanh_kho",
+    "-3000061": "trung_cut",
+    "-3000060": "tiet_heo",
+    "-3000052": "hu_tieu",
+    "-3000059": "thit_bo",
+    "-3000055": "mi",
+    "-3000051": "hat_nem",
+    "-3000054": "long_non_heo",
+    "-3000047": "doi_heo",
+    "-3000044": "da_day",
+    "-3000058": "oc_heo",
+    "-3000050": "gao_nep",
+    "-3000048": "duong_kinh",
+    "-3000045": "do_den",
+    "-3000046": "do_xanh",
+    "-3000042": "bot_nem",
+    "-3000057": "ngo_ngot",
+    "-3000041": "bot_dao",
+    "-3000049": "ga_ta_bo_xuong",
+    "-3000056": "ngo_hat",
+    "-3000053": "kem_ngo",
+    "-3000043": "cua_bien",
+    "-3100008": "thit_ga",
+    "-3100009": "vit_bo_xuong",
+    "-3100004": "ngan",
+    "-3100002": "mang",
+    "-3100007": "spaghetti",
+    "-3100003": "muc_tuoi",
+    "-3100001": "kem_tuoi",
+    "-3100000": "dau_o_liu",
+    "-3200030": "hanh_cu",
+    "-3200049": "ngo_nep_tuoi",
+    "-3200045": "mong_san_heo",
+    "-3200059": "ruoc",
+    "-3200077": "vung",
+    "-3200020": "cui_dua",
+    "-3200018": "cot_dua",
+    "-3200016": "cha_que",
+    "-3200042": "mam",
+    "-3200019": "cu_dau",
+    "-3200079": "xa_xiu",
+    "-3200055": "pate",
+    "-3200025": "dua_chuot",
+    "-3200013": "cha",
+    "-3200003": "banh_mi",
+    "-3200076": "trung_ga_cong_nghiep",
+    "-3200081": "xuc_xich",
+    "-3200057": "rau_mui",
+    "-3200015": "cha_lon",
+    "-3200000": "ba_chi",
+    "-3200047": "nac_vai",
+    "-3200007": "bot_gao",
+    "-3200073": "tom",
+    "-3200069": "thit_lon_mo",
+    "-3200009": "bot_nang",
+    "-3200070": "thit_vit",
+    "-3200010": "bun",
+    "-3200074": "tom_kho",
+    "-3200048": "nam_huong_kho",
+    "-3200029": "gio_lua",
+    "-3200027": "ga_bo_xuong",
+    "-3200078": "xa_lach",
+    "-3200071": "tia_to",
+    "-3200058": "rau_ngo",
+    "-3200054": "oc_van",
+    "-3200053": "oc_nhoi",
+    "-3200038": "kinh_gioi",
+    "-3200034": "hoa_chuoi",
+    "-3200028": "gach_cua",
+    "-3200021": "dau_phu_ran",
+    "-3200052": "nuoc_mam",
+    "-3200026": "duong",
+    "-3200024": "dua",
+    "-3200072": "tiet_heo_luoc",
+    "-3200017": "chan_gio_bo_xuong",
+    "-3200014": "cha_ca_vien",
+    "-3200005": "bo_loai_hai",
+    "-3200044": "mo_lon",
+    "-3200039": "lac_hat",
+    "-3200012": "can_ta",
+    "-3200002": "banh_da",
+    "-3200001": "banh_canh",
+    "-3200064": "suon_lon_ca_xuong",
+    "-3200068": "thit_hen",
+    "-3200051": "nuoc_luoc_hen",
+    "-3200040": "lac_rang",
+    "-3200036": "khe",
+    "-3200022": "doc_mung",
+    "-3200004": "bi_lon_ran",
+    "-3200046": "muoi_vung",
+    "-3200080": "xoai",
+    "-3200062": "sua_dac",
+    "-3200035": "hong_xiem_khong_vo",
+    "-3200023": "du_du_khong_vo",
+    "-3200006": "bo_sap_khong_vo",
+    "-3200037": "khoai_lang",
+    "-3200075": "tran_chau",
+    "-3200066": "thach",
+    "-3200063": "sua_dac_co_duong",
+    "-3200061": "sua_chua",
+    "-3200043": "mit",
+    "-3200032": "hat_sen_kho",
+    "-3200031": "hat_luu",
+    "-3200067": "thach_rau_cau",
+    "-3200041": "long_nhan",
+    "-3300015": "nam",
+    "-3300031": "tom_bien_bo_vo",
+    "-3300006": "dau_cove",
+    "-3300000": "bau",
+    "-3300030": "toi",
+    "-3300023": "sot_ca_chua",
+    "-3300005": "dam_an",
+    "-3300020": "rau_den",
+    "-3300013": "muc",
+    "-3300009": "dua_thom",
+    "-3300026": "thit_ech",
+    "-3300011": "mang_chua",
+    "-3300028": "thit_tom",
+    "-3300021": "rau_ngot",
+    "-3300025": "thit_dui_ga",
+    "-3300017": "ngu_vi_huong",
+    "-3300007": "dau_phu",
+    "-3300024": "thi_la",
+    "-3300003": "ca_tre_ca_xuong",
+    "-3300032": "tom_bien_phan_an_duoc",
+    "-3300019": "ot",
+    "-3300014": "muc_ong",
+    "-3300010": "gung",
+    "-3300012": "mong_heo",
+    "-3300004": "cu_cai",
+    "-3300027": "thit_nac_bam",
+    "-3300016": "nam_huong_tuoi",
+    "-3300008": "dau_phu_non",
+    "-3300002": "ca_ngu",
+    "-3300033": "tuong",
+    "-3300029": "tieu",
+    "-3300022": "rieng",
+    "-3300018": "nuoc_hang",
+    "-3300001": "ca_bong_nguyen_con",
+    "-3400001": "thit_than_heo"
+  },
+  "extra": [
+    {
+      "item": {
+        "meal_id": 2100000000,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 442.0,
+          "protein_g": 21.7,
+          "fat_g": 21.1,
+          "carbs_g": 41.3,
+          "sodium_mg": 842.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000000
+        ],
+        "solid_reference_g": 236.6,
+        "total_ingredient_g": 236.6,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000027,
+          -3000023,
+          -3000019,
+          -3000016
+        ],
+        "main_recipe_group": "vn-2100000000",
+        "complete_recipe_signature": [
+          [
+            -3000028,
+            10
+          ],
+          [
+            -3000027,
+            45
+          ],
+          [
+            -3000023,
+            95
+          ],
+          [
+            -3000019,
+            12
+          ],
+          [
+            -3000016,
+            72
+          ],
+          [
+            -3000003,
+            2.6
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Miến xào lươn",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000001,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 453.0,
+          "protein_g": 18.3,
+          "fat_g": 7.7,
+          "carbs_g": 77.8,
+          "sodium_mg": 533.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000001
+        ],
+        "solid_reference_g": 279.0,
+        "total_ingredient_g": 279,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000039,
+          -3000038,
+          -3000034,
+          -3000031,
+          -3000025,
+          -3000019,
+          -3000012,
+          -3000000
+        ],
+        "main_recipe_group": "vn-2100000001",
+        "complete_recipe_signature": [
+          [
+            -3000039,
+            23
+          ],
+          [
+            -3000038,
+            5
+          ],
+          [
+            -3000034,
+            10
+          ],
+          [
+            -3000031,
+            22
+          ],
+          [
+            -3000025,
+            190
+          ],
+          [
+            -3000019,
+            2
+          ],
+          [
+            -3000012,
+            5
+          ],
+          [
+            -3000003,
+            2
+          ],
+          [
+            -3000000,
+            20
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Mì Quảng",
+      "groups": [
+        "cooked_egg",
+        "peanut"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000002,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 373.0,
+          "protein_g": 24.2,
+          "fat_g": 12.0,
+          "carbs_g": 40.6,
+          "sodium_mg": 860.3,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000002
+        ],
+        "solid_reference_g": 196.0,
+        "total_ingredient_g": 196,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000040,
+          -3000038,
+          -3000032,
+          -3000031,
+          -3000026,
+          -3000022,
+          -3000014,
+          -3000011,
+          -3000004
+        ],
+        "main_recipe_group": "vn-2100000002",
+        "complete_recipe_signature": [
+          [
+            -3000040,
+            15
+          ],
+          [
+            -3000038,
+            15
+          ],
+          [
+            -3000032,
+            11
+          ],
+          [
+            -3000031,
+            47
+          ],
+          [
+            -3000030,
+            2
+          ],
+          [
+            -3000026,
+            32
+          ],
+          [
+            -3000022,
+            17
+          ],
+          [
+            -3000014,
+            9
+          ],
+          [
+            -3000013,
+            5
+          ],
+          [
+            -3000011,
+            7
+          ],
+          [
+            -3000004,
+            36
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Mì hoành thánh và sủi cảo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000003,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 339.0,
+          "protein_g": 13.4,
+          "fat_g": 12.5,
+          "carbs_g": 41.5,
+          "sodium_mg": 697.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000003
+        ],
+        "solid_reference_g": 213.0,
+        "total_ingredient_g": 213,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000037,
+          -3000036,
+          -3000035,
+          -3000032,
+          -3000029,
+          -3000024,
+          -3000020,
+          -3000009,
+          -3000006
+        ],
+        "main_recipe_group": "vn-2100000003",
+        "complete_recipe_signature": [
+          [
+            -3000037,
+            25
+          ],
+          [
+            -3000036,
+            30
+          ],
+          [
+            -3000035,
+            30
+          ],
+          [
+            -3000032,
+            3
+          ],
+          [
+            -3000029,
+            3
+          ],
+          [
+            -3000024,
+            40
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000009,
+            10
+          ],
+          [
+            -3000006,
+            30
+          ],
+          [
+            -3000003,
+            2
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Mì xào thập cẩm",
+      "groups": [
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000004,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 517.0,
+          "protein_g": 19.8,
+          "fat_g": 12.0,
+          "carbs_g": 85.2,
+          "sodium_mg": 1032.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000004
+        ],
+        "solid_reference_g": 397.0,
+        "total_ingredient_g": 397,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000008,
+          -3000005,
+          -3000002,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000004",
+        "complete_recipe_signature": [
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000008,
+            67
+          ],
+          [
+            -3000005,
+            20
+          ],
+          [
+            -3000002,
+            50
+          ],
+          [
+            -3000001,
+            250
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Phở xào bò",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000005,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 485.0,
+          "protein_g": 18.3,
+          "fat_g": 12.1,
+          "carbs_g": 76.0,
+          "sodium_mg": 751.2,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000005
+        ],
+        "solid_reference_g": 395.0,
+        "total_ingredient_g": 395,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000036,
+          -3000035,
+          -3000020,
+          -3000007,
+          -3000005,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000005",
+        "complete_recipe_signature": [
+          [
+            -3000036,
+            12
+          ],
+          [
+            -3000035,
+            45
+          ],
+          [
+            -3000033,
+            5
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000017,
+            3
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000007,
+            45
+          ],
+          [
+            -3000005,
+            25
+          ],
+          [
+            -3000001,
+            220
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Phở xào tim và cật",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000006,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 388.0,
+          "protein_g": 17.0,
+          "fat_g": 24.4,
+          "carbs_g": 25.3,
+          "sodium_mg": 280.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000006
+        ],
+        "solid_reference_g": 117.0,
+        "total_ingredient_g": 117,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000021,
+          -3000019,
+          -3000015,
+          -3000010
+        ],
+        "main_recipe_group": "vn-2100000006",
+        "complete_recipe_signature": [
+          [
+            -3000021,
+            4
+          ],
+          [
+            -3000019,
+            2
+          ],
+          [
+            -3000015,
+            30
+          ],
+          [
+            -3000010,
+            80
+          ],
+          [
+            -3000003,
+            1
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo bồ câu hạt sen",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100000007,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 298.0,
+          "protein_g": 11.7,
+          "fat_g": 16.0,
+          "carbs_g": 26.7,
+          "sodium_mg": 416.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000007
+        ],
+        "solid_reference_g": 105.0,
+        "total_ingredient_g": 105,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000023,
+          -3000018,
+          -3000015
+        ],
+        "main_recipe_group": "vn-2100000007",
+        "complete_recipe_signature": [
+          [
+            -3000030,
+            1
+          ],
+          [
+            -3000023,
+            49
+          ],
+          [
+            -3000018,
+            10
+          ],
+          [
+            -3000015,
+            35
+          ],
+          [
+            -3000013,
+            10
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo lươn",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100000,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 454.0,
+          "protein_g": 34.8,
+          "fat_g": 10.7,
+          "carbs_g": 54.5,
+          "sodium_mg": 580.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100000
+        ],
+        "solid_reference_g": 284.0,
+        "total_ingredient_g": 284,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000061,
+          -3000060,
+          -3000052,
+          -3000038,
+          -3000036,
+          -3000031,
+          -3000019,
+          -3000014
+        ],
+        "main_recipe_group": "vn-2100100000",
+        "complete_recipe_signature": [
+          [
+            -3000061,
+            7
+          ],
+          [
+            -3000060,
+            20
+          ],
+          [
+            -3000052,
+            100
+          ],
+          [
+            -3000038,
+            18
+          ],
+          [
+            -3000036,
+            5
+          ],
+          [
+            -3000031,
+            108
+          ],
+          [
+            -3000019,
+            4
+          ],
+          [
+            -3000014,
+            20
+          ],
+          [
+            -3000003,
+            2
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Hủ tiếu nước",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100001,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 422.0,
+          "protein_g": 16.6,
+          "fat_g": 18.5,
+          "carbs_g": 47.4,
+          "sodium_mg": 1209.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100001
+        ],
+        "solid_reference_g": 154.0,
+        "total_ingredient_g": 154,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000059,
+          -3000055,
+          -3000007
+        ],
+        "main_recipe_group": "vn-2100100001",
+        "complete_recipe_signature": [
+          [
+            -3000059,
+            45
+          ],
+          [
+            -3000055,
+            79
+          ],
+          [
+            -3000007,
+            30
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Mì thịt bò",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100002,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 445.0,
+          "protein_g": 17.6,
+          "fat_g": 20.8,
+          "carbs_g": 46.8,
+          "sodium_mg": 1207.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100002
+        ],
+        "solid_reference_g": 141.0,
+        "total_ingredient_g": 141,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000055,
+          -3000031
+        ],
+        "main_recipe_group": "vn-2100100002",
+        "complete_recipe_signature": [
+          [
+            -3000055,
+            79
+          ],
+          [
+            -3000051,
+            4
+          ],
+          [
+            -3000031,
+            58
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Mì thịt heo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100003,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 278.0,
+          "protein_g": 25.5,
+          "fat_g": 9.3,
+          "carbs_g": 23.2,
+          "sodium_mg": 670.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100003
+        ],
+        "solid_reference_g": 226.5,
+        "total_ingredient_g": 226.5,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000060,
+          -3000054,
+          -3000047,
+          -3000044,
+          -3000015,
+          -3000014
+        ],
+        "main_recipe_group": "vn-2100100003",
+        "complete_recipe_signature": [
+          [
+            -3000060,
+            100
+          ],
+          [
+            -3000054,
+            6
+          ],
+          [
+            -3000047,
+            68
+          ],
+          [
+            -3000044,
+            5
+          ],
+          [
+            -3000030,
+            1.5
+          ],
+          [
+            -3000015,
+            30
+          ],
+          [
+            -3000014,
+            13
+          ],
+          [
+            -3000013,
+            3
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo lòng",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100004,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 210.0,
+          "protein_g": 10.2,
+          "fat_g": 8.6,
+          "carbs_g": 23.2,
+          "sodium_mg": 243.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100004
+        ],
+        "solid_reference_g": 111.0,
+        "total_ingredient_g": 111,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000058,
+          -3000019,
+          -3000015
+        ],
+        "main_recipe_group": "vn-2100100004",
+        "complete_recipe_signature": [
+          [
+            -3000058,
+            78
+          ],
+          [
+            -3000019,
+            2
+          ],
+          [
+            -3000015,
+            30
+          ],
+          [
+            -3000003,
+            1
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo óc heo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100005,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 158.0,
+          "protein_g": 4.0,
+          "fat_g": 0.0,
+          "carbs_g": 34.0,
+          "sodium_mg": 1.3,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100005
+        ],
+        "solid_reference_g": 45.0,
+        "total_ingredient_g": 45,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000050,
+          -3000048,
+          -3000045,
+          -3000015
+        ],
+        "main_recipe_group": "vn-2100100005",
+        "complete_recipe_signature": [
+          [
+            -3000050,
+            5
+          ],
+          [
+            -3000048,
+            10
+          ],
+          [
+            -3000045,
+            10
+          ],
+          [
+            -3000015,
+            20
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo đỗ đen",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100006,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 153.0,
+          "protein_g": 6.7,
+          "fat_g": 0.7,
+          "carbs_g": 30.0,
+          "sodium_mg": 355.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100006
+        ],
+        "solid_reference_g": 47.0,
+        "total_ingredient_g": 47,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000046,
+          -3000015
+        ],
+        "main_recipe_group": "vn-2100100006",
+        "complete_recipe_signature": [
+          [
+            -3000046,
+            20
+          ],
+          [
+            -3000042,
+            2
+          ],
+          [
+            -3000015,
+            25
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cháo đỗ xanh",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100007,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 80.0,
+          "protein_g": 3.3,
+          "fat_g": 4.3,
+          "carbs_g": 6.8,
+          "sodium_mg": 144.6,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100007
+        ],
+        "solid_reference_g": 35.3,
+        "total_ingredient_g": 35.3,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000057,
+          -3000041,
+          -3000039,
+          -3000038
+        ],
+        "main_recipe_group": "vn-2100100007",
+        "complete_recipe_signature": [
+          [
+            -3000057,
+            10
+          ],
+          [
+            -3000041,
+            4
+          ],
+          [
+            -3000039,
+            10
+          ],
+          [
+            -3000038,
+            8
+          ],
+          [
+            -3000030,
+            0.3
+          ],
+          [
+            -3000013,
+            3
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Súp hải sản",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100008,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 77.0,
+          "protein_g": 5.8,
+          "fat_g": 3.2,
+          "carbs_g": 6.2,
+          "sodium_mg": 263.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100008
+        ],
+        "solid_reference_g": 35.0,
+        "total_ingredient_g": 35,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000049,
+          -3000041,
+          -3000039,
+          -3000032,
+          -3000029
+        ],
+        "main_recipe_group": "vn-2100100008",
+        "complete_recipe_signature": [
+          [
+            -3000049,
+            20
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            5
+          ],
+          [
+            -3000032,
+            2
+          ],
+          [
+            -3000029,
+            2
+          ],
+          [
+            -3000003,
+            1
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Súp nấm gà",
+      "groups": [
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2100100009,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 145.0,
+          "protein_g": 9.5,
+          "fat_g": 3.5,
+          "carbs_g": 18.8,
+          "sodium_mg": 20.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100100009
+        ],
+        "solid_reference_g": 112.0,
+        "total_ingredient_g": 112,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000056,
+          -3000053,
+          -3000043,
+          -3000041,
+          -3000039
+        ],
+        "main_recipe_group": "vn-2100100009",
+        "complete_recipe_signature": [
+          [
+            -3000056,
+            30
+          ],
+          [
+            -3000053,
+            15
+          ],
+          [
+            -3000043,
+            50
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            12
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Súp ngô cua",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000000,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 468.7,
+          "protein_g": 41.85,
+          "fat_g": 7.78,
+          "carbs_g": 57.2,
+          "sodium_mg": 748.5,
+          "fiber_lower_bound_g": 2.3,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "fiber_total_g": 2.3,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 440.0,
+        "total_ingredient_g": 440,
+        "P": 0,
+        "repeat_food_ids": [
+          48571,
+          48800,
+          48984,
+          208152
+        ],
+        "main_recipe_group": "rice-test-0",
+        "complete_recipe_signature": [
+          [
+            48571,
+            90
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            48984,
+            50
+          ],
+          [
+            208152,
+            200
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm ức gà nướng, trứng luộc và dưa leo",
+      "groups": [
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000001,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 576.5707038752,
+          "protein_g": 43.81,
+          "fat_g": 18.46,
+          "carbs_g": 57.85,
+          "sodium_mg": 651.35,
+          "fiber_lower_bound_g": 7.3,
+          "fruit_veg_lower_bound_g": 170.0
+        },
+        "fiber_total_g": 7.3,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 500.0,
+        "total_ingredient_g": 500,
+        "P": 0,
+        "repeat_food_ids": [
+          532,
+          22818,
+          48349,
+          48433
+        ],
+        "main_recipe_group": "rice-test-1",
+        "complete_recipe_signature": [
+          [
+            532,
+            180
+          ],
+          [
+            22818,
+            150
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            48433,
+            60
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm cá hồi hấp, bông cải và cà rốt",
+      "groups": [
+        "broccoli",
+        "carrot",
+        "salmon"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000002,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 583.45,
+          "protein_g": 33.695,
+          "fat_g": 15.934999999999999,
+          "carbs_g": 76.0,
+          "sodium_mg": 830.0,
+          "fiber_lower_bound_g": 7.619999999999999,
+          "fruit_veg_lower_bound_g": 220.0
+        },
+        "fiber_total_g": 7.619999999999999,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 545.0,
+        "total_ingredient_g": 545,
+        "P": 0,
+        "repeat_food_ids": [
+          48038,
+          48800,
+          50048,
+          208152
+        ],
+        "main_recipe_group": "rice-test-2",
+        "complete_recipe_signature": [
+          [
+            48038,
+            120
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50048,
+            75
+          ],
+          [
+            208152,
+            250
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm sườn thăn heo nướng, đậu cô ve và dưa leo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000003,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 451.2,
+          "protein_g": 51.042,
+          "fat_g": 5.156,
+          "carbs_g": 49.894,
+          "sodium_mg": 86.4,
+          "fiber_lower_bound_g": 7.06,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "fiber_total_g": 7.06,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 420.0,
+        "total_ingredient_g": 420,
+        "P": 0,
+        "repeat_food_ids": [
+          8012,
+          48349,
+          48571
+        ],
+        "main_recipe_group": "rice-test-3",
+        "complete_recipe_signature": [
+          [
+            8012,
+            180
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            48571,
+            130
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm gạo lứt với ức gà nướng và bông cải hấp",
+      "groups": [
+        "broccoli",
+        "chicken"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000004,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 488.8,
+          "protein_g": 35.66,
+          "fat_g": 14.450000000000001,
+          "carbs_g": 57.54,
+          "sodium_mg": 124.2,
+          "fiber_lower_bound_g": 6.0200000000000005,
+          "fruit_veg_lower_bound_g": 170.0
+        },
+        "fiber_total_g": 6.0200000000000005,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 450.0,
+        "total_ingredient_g": 450,
+        "P": 0,
+        "repeat_food_ids": [
+          48433,
+          50254,
+          50346,
+          50499
+        ],
+        "main_recipe_group": "rice-test-4",
+        "complete_recipe_signature": [
+          [
+            48433,
+            80
+          ],
+          [
+            50254,
+            180
+          ],
+          [
+            50346,
+            100
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm gạo lứt với cá hồi nướng, rau bina và cà rốt",
+      "groups": [
+        "carrot",
+        "spinach"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2110000005,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 575.1,
+          "protein_g": 53.802,
+          "fat_g": 17.406000000000002,
+          "carbs_g": 50.843999999999994,
+          "sodium_mg": 112.2,
+          "fiber_lower_bound_g": 7.799999999999999,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "fiber_total_g": 7.799999999999999,
+        "fiber_unknown_food_ids": [],
+        "solid_reference_g": 450.0,
+        "total_ingredient_g": 450,
+        "P": 0,
+        "repeat_food_ids": [
+          8012,
+          48038,
+          50034
+        ],
+        "main_recipe_group": "rice-test-5",
+        "complete_recipe_signature": [
+          [
+            8012,
+            180
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            50034,
+            150
+          ]
+        ],
+        "source": "offline_portion"
+      },
+      "title": "Cơm gạo lứt với đùi heo nướng và đậu cô ve",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000007,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 522.0,
+          "protein_g": 25.0,
+          "fat_g": 25.400000000000002,
+          "carbs_g": 48.099999999999994,
+          "sodium_mg": 986.6,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000000,
+          -2100100007
+        ],
+        "solid_reference_g": 271.9,
+        "total_ingredient_g": 271.9,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000057,
+          -3000041,
+          -3000039,
+          -3000038,
+          -3000027,
+          -3000023,
+          -3000019,
+          -3000016
+        ],
+        "main_recipe_group": "vn-2100000000",
+        "complete_recipe_signature": [
+          [
+            -3000057,
+            10
+          ],
+          [
+            -3000041,
+            4
+          ],
+          [
+            -3000039,
+            10
+          ],
+          [
+            -3000038,
+            8
+          ],
+          [
+            -3000030,
+            0.3
+          ],
+          [
+            -3000028,
+            10
+          ],
+          [
+            -3000027,
+            45
+          ],
+          [
+            -3000023,
+            95
+          ],
+          [
+            -3000019,
+            12
+          ],
+          [
+            -3000016,
+            72
+          ],
+          [
+            -3000013,
+            3
+          ],
+          [
+            -3000003,
+            2.6
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Miến xào lươn kèm súp hải sản",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000000,
+        2100100007
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000008,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 519.0,
+          "protein_g": 27.5,
+          "fat_g": 24.3,
+          "carbs_g": 47.5,
+          "sodium_mg": 1105.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000000,
+          -2100100008
+        ],
+        "solid_reference_g": 271.6,
+        "total_ingredient_g": 271.6,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000049,
+          -3000041,
+          -3000039,
+          -3000032,
+          -3000029,
+          -3000027,
+          -3000023,
+          -3000019,
+          -3000016
+        ],
+        "main_recipe_group": "vn-2100000000",
+        "complete_recipe_signature": [
+          [
+            -3000049,
+            20
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            5
+          ],
+          [
+            -3000032,
+            2
+          ],
+          [
+            -3000029,
+            2
+          ],
+          [
+            -3000028,
+            10
+          ],
+          [
+            -3000027,
+            45
+          ],
+          [
+            -3000023,
+            95
+          ],
+          [
+            -3000019,
+            12
+          ],
+          [
+            -3000016,
+            72
+          ],
+          [
+            -3000003,
+            3.6
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Miến xào lươn kèm súp nấm gà",
+      "groups": [
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000000,
+        2100100008
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000009,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 587.0,
+          "protein_g": 31.2,
+          "fat_g": 24.6,
+          "carbs_g": 60.099999999999994,
+          "sodium_mg": 862.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000000,
+          -2100100009
+        ],
+        "solid_reference_g": 348.6,
+        "total_ingredient_g": 348.6,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000056,
+          -3000053,
+          -3000043,
+          -3000041,
+          -3000039,
+          -3000027,
+          -3000023,
+          -3000019,
+          -3000016
+        ],
+        "main_recipe_group": "vn-2100000000",
+        "complete_recipe_signature": [
+          [
+            -3000056,
+            30
+          ],
+          [
+            -3000053,
+            15
+          ],
+          [
+            -3000043,
+            50
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            12
+          ],
+          [
+            -3000028,
+            10
+          ],
+          [
+            -3000027,
+            45
+          ],
+          [
+            -3000023,
+            95
+          ],
+          [
+            -3000019,
+            12
+          ],
+          [
+            -3000016,
+            72
+          ],
+          [
+            -3000003,
+            2.6
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Miến xào lươn kèm súp ngô cua",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000000,
+        2100100009
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000037,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 419.0,
+          "protein_g": 16.7,
+          "fat_g": 16.8,
+          "carbs_g": 48.3,
+          "sodium_mg": 842.3000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000003,
+          -2100100007
+        ],
+        "solid_reference_g": 248.3,
+        "total_ingredient_g": 248.3,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000057,
+          -3000041,
+          -3000039,
+          -3000038,
+          -3000037,
+          -3000036,
+          -3000035,
+          -3000032,
+          -3000029,
+          -3000024,
+          -3000020,
+          -3000009,
+          -3000006
+        ],
+        "main_recipe_group": "vn-2100000003",
+        "complete_recipe_signature": [
+          [
+            -3000057,
+            10
+          ],
+          [
+            -3000041,
+            4
+          ],
+          [
+            -3000039,
+            10
+          ],
+          [
+            -3000038,
+            8
+          ],
+          [
+            -3000037,
+            25
+          ],
+          [
+            -3000036,
+            30
+          ],
+          [
+            -3000035,
+            30
+          ],
+          [
+            -3000032,
+            3
+          ],
+          [
+            -3000030,
+            0.3
+          ],
+          [
+            -3000029,
+            3
+          ],
+          [
+            -3000024,
+            40
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000013,
+            13
+          ],
+          [
+            -3000009,
+            10
+          ],
+          [
+            -3000006,
+            30
+          ],
+          [
+            -3000003,
+            2
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Mì xào thập cẩm kèm súp hải sản",
+      "groups": [
+        "carrot",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000003,
+        2100100007
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000038,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 416.0,
+          "protein_g": 19.2,
+          "fat_g": 15.7,
+          "carbs_g": 47.7,
+          "sodium_mg": 960.8000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000003,
+          -2100100008
+        ],
+        "solid_reference_g": 248.0,
+        "total_ingredient_g": 248,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000049,
+          -3000041,
+          -3000039,
+          -3000037,
+          -3000036,
+          -3000035,
+          -3000032,
+          -3000029,
+          -3000024,
+          -3000020,
+          -3000009,
+          -3000006
+        ],
+        "main_recipe_group": "vn-2100000003",
+        "complete_recipe_signature": [
+          [
+            -3000049,
+            20
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            5
+          ],
+          [
+            -3000037,
+            25
+          ],
+          [
+            -3000036,
+            30
+          ],
+          [
+            -3000035,
+            30
+          ],
+          [
+            -3000032,
+            5
+          ],
+          [
+            -3000029,
+            5
+          ],
+          [
+            -3000024,
+            40
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000009,
+            10
+          ],
+          [
+            -3000006,
+            30
+          ],
+          [
+            -3000003,
+            3
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Mì xào thập cẩm kèm súp nấm gà",
+      "groups": [
+        "carrot",
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000003,
+        2100100008
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000039,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 484.0,
+          "protein_g": 22.9,
+          "fat_g": 16.0,
+          "carbs_g": 60.3,
+          "sodium_mg": 718.4000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000003,
+          -2100100009
+        ],
+        "solid_reference_g": 325.0,
+        "total_ingredient_g": 325,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000056,
+          -3000053,
+          -3000043,
+          -3000041,
+          -3000039,
+          -3000037,
+          -3000036,
+          -3000035,
+          -3000032,
+          -3000029,
+          -3000024,
+          -3000020,
+          -3000009,
+          -3000006
+        ],
+        "main_recipe_group": "vn-2100000003",
+        "complete_recipe_signature": [
+          [
+            -3000056,
+            30
+          ],
+          [
+            -3000053,
+            15
+          ],
+          [
+            -3000043,
+            50
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            12
+          ],
+          [
+            -3000037,
+            25
+          ],
+          [
+            -3000036,
+            30
+          ],
+          [
+            -3000035,
+            30
+          ],
+          [
+            -3000032,
+            3
+          ],
+          [
+            -3000029,
+            3
+          ],
+          [
+            -3000024,
+            40
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000009,
+            10
+          ],
+          [
+            -3000006,
+            30
+          ],
+          [
+            -3000003,
+            2
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Mì xào thập cẩm kèm súp ngô cua",
+      "groups": [
+        "carrot",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000003,
+        2100100009
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000047,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 597.0,
+          "protein_g": 23.1,
+          "fat_g": 16.3,
+          "carbs_g": 92.0,
+          "sodium_mg": 1176.6,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000004,
+          -2100100007
+        ],
+        "solid_reference_g": 432.3,
+        "total_ingredient_g": 432.3,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000057,
+          -3000041,
+          -3000039,
+          -3000038,
+          -3000008,
+          -3000005,
+          -3000002,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000004",
+        "complete_recipe_signature": [
+          [
+            -3000057,
+            10
+          ],
+          [
+            -3000041,
+            4
+          ],
+          [
+            -3000039,
+            10
+          ],
+          [
+            -3000038,
+            8
+          ],
+          [
+            -3000030,
+            0.3
+          ],
+          [
+            -3000013,
+            13
+          ],
+          [
+            -3000008,
+            67
+          ],
+          [
+            -3000005,
+            20
+          ],
+          [
+            -3000002,
+            50
+          ],
+          [
+            -3000001,
+            250
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào bò kèm súp hải sản",
+      "groups": [
+        "beef",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000004,
+        2100100007
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000048,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 594.0,
+          "protein_g": 25.6,
+          "fat_g": 15.2,
+          "carbs_g": 91.4,
+          "sodium_mg": 1295.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000004,
+          -2100100008
+        ],
+        "solid_reference_g": 432.0,
+        "total_ingredient_g": 432,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000049,
+          -3000041,
+          -3000039,
+          -3000032,
+          -3000029,
+          -3000008,
+          -3000005,
+          -3000002,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000004",
+        "complete_recipe_signature": [
+          [
+            -3000049,
+            20
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            5
+          ],
+          [
+            -3000032,
+            2
+          ],
+          [
+            -3000029,
+            2
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000008,
+            67
+          ],
+          [
+            -3000005,
+            20
+          ],
+          [
+            -3000003,
+            1
+          ],
+          [
+            -3000002,
+            50
+          ],
+          [
+            -3000001,
+            250
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào bò kèm súp nấm gà",
+      "groups": [
+        "beef",
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000004,
+        2100100008
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000049,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 662.0,
+          "protein_g": 29.3,
+          "fat_g": 15.5,
+          "carbs_g": 104.0,
+          "sodium_mg": 1052.7,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000004,
+          -2100100009
+        ],
+        "solid_reference_g": 509.0,
+        "total_ingredient_g": 509,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000056,
+          -3000053,
+          -3000043,
+          -3000041,
+          -3000039,
+          -3000008,
+          -3000005,
+          -3000002,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000004",
+        "complete_recipe_signature": [
+          [
+            -3000056,
+            30
+          ],
+          [
+            -3000053,
+            15
+          ],
+          [
+            -3000043,
+            50
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            12
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000008,
+            67
+          ],
+          [
+            -3000005,
+            20
+          ],
+          [
+            -3000002,
+            50
+          ],
+          [
+            -3000001,
+            250
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào bò kèm súp ngô cua",
+      "groups": [
+        "beef",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000004,
+        2100100009
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000057,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 565.0,
+          "protein_g": 21.6,
+          "fat_g": 16.4,
+          "carbs_g": 82.8,
+          "sodium_mg": 895.8000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000005,
+          -2100100007
+        ],
+        "solid_reference_g": 430.3,
+        "total_ingredient_g": 430.3,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000057,
+          -3000041,
+          -3000039,
+          -3000038,
+          -3000036,
+          -3000035,
+          -3000020,
+          -3000007,
+          -3000005,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000005",
+        "complete_recipe_signature": [
+          [
+            -3000057,
+            10
+          ],
+          [
+            -3000041,
+            4
+          ],
+          [
+            -3000039,
+            10
+          ],
+          [
+            -3000038,
+            8
+          ],
+          [
+            -3000036,
+            12
+          ],
+          [
+            -3000035,
+            45
+          ],
+          [
+            -3000033,
+            5
+          ],
+          [
+            -3000030,
+            0.3
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000017,
+            3
+          ],
+          [
+            -3000013,
+            13
+          ],
+          [
+            -3000007,
+            45
+          ],
+          [
+            -3000005,
+            25
+          ],
+          [
+            -3000001,
+            220
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào tim và cật kèm súp hải sản",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000005,
+        2100100007
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000058,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 562.0,
+          "protein_g": 24.1,
+          "fat_g": 15.3,
+          "carbs_g": 82.2,
+          "sodium_mg": 1014.3000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000005,
+          -2100100008
+        ],
+        "solid_reference_g": 430.0,
+        "total_ingredient_g": 430,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000049,
+          -3000041,
+          -3000039,
+          -3000036,
+          -3000035,
+          -3000032,
+          -3000029,
+          -3000020,
+          -3000007,
+          -3000005,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000005",
+        "complete_recipe_signature": [
+          [
+            -3000049,
+            20
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            5
+          ],
+          [
+            -3000036,
+            12
+          ],
+          [
+            -3000035,
+            45
+          ],
+          [
+            -3000033,
+            5
+          ],
+          [
+            -3000032,
+            2
+          ],
+          [
+            -3000029,
+            2
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000017,
+            3
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000007,
+            45
+          ],
+          [
+            -3000005,
+            25
+          ],
+          [
+            -3000003,
+            1
+          ],
+          [
+            -3000001,
+            220
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào tim và cật kèm súp nấm gà",
+      "groups": [
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000005,
+        2100100008
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2120000059,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 630.0,
+          "protein_g": 27.8,
+          "fat_g": 15.6,
+          "carbs_g": 94.8,
+          "sodium_mg": 771.9000000000001,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2100000005,
+          -2100100009
+        ],
+        "solid_reference_g": 507.0,
+        "total_ingredient_g": 507,
+        "P": 0,
+        "repeat_food_ids": [
+          -3000056,
+          -3000053,
+          -3000043,
+          -3000041,
+          -3000039,
+          -3000036,
+          -3000035,
+          -3000020,
+          -3000007,
+          -3000005,
+          -3000001
+        ],
+        "main_recipe_group": "vn-2100000005",
+        "complete_recipe_signature": [
+          [
+            -3000056,
+            30
+          ],
+          [
+            -3000053,
+            15
+          ],
+          [
+            -3000043,
+            50
+          ],
+          [
+            -3000041,
+            5
+          ],
+          [
+            -3000039,
+            12
+          ],
+          [
+            -3000036,
+            12
+          ],
+          [
+            -3000035,
+            45
+          ],
+          [
+            -3000033,
+            5
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000017,
+            3
+          ],
+          [
+            -3000013,
+            10
+          ],
+          [
+            -3000007,
+            45
+          ],
+          [
+            -3000005,
+            25
+          ],
+          [
+            -3000001,
+            220
+          ]
+        ],
+        "source": "offline_combination"
+      },
+      "title": "Phở xào tim và cật kèm súp ngô cua",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [
+        2100000005,
+        2100100009
+      ],
+      "source": null
+    },
+    {
+      "item": {
+        "meal_id": 2130000000,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 352.0,
+          "protein_g": 25.4,
+          "fat_g": 6.7,
+          "carbs_g": 47.4,
+          "sodium_mg": 1518.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 1)",
+        "solid_reference_g": 275.0,
+        "total_ingredient_g": 275.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000000
+        ],
+        "complete_recipe_signature": [
+          [
+            -3000059,
+            97
+          ],
+          [
+            -3000028,
+            3
+          ],
+          [
+            -3000020,
+            25
+          ],
+          [
+            -3000019,
+            10
+          ],
+          [
+            -3000001,
+            140
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000059,
+          -3000020,
+          -3000019,
+          -3000001
+        ]
+      },
+      "title": "Phở bò chín 24H",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 330,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=1"
+    },
+    {
+      "item": {
+        "meal_id": 2130000002,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 483.0,
+          "protein_g": 37.7,
+          "fat_g": 10.7,
+          "carbs_g": 59.1,
+          "sodium_mg": 1835.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 3)",
+        "solid_reference_g": 365.0,
+        "total_ingredient_g": 365.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000002
+        ],
+        "complete_recipe_signature": [
+          [
+            -3000028,
+            5
+          ],
+          [
+            -3000019,
+            30
+          ],
+          [
+            -3000002,
+            150
+          ],
+          [
+            -3000001,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000019,
+          -3000002,
+          -3000001
+        ]
+      },
+      "title": "Phở bò sốt vang",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 400,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=3"
+    },
+    {
+      "item": {
+        "meal_id": 2130000003,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 314.0,
+          "protein_g": 18.7,
+          "fat_g": 5.5,
+          "carbs_g": 47.4,
+          "sodium_mg": 1336.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 4)",
+        "solid_reference_g": 243.0,
+        "total_ingredient_g": 243.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000003
+        ],
+        "complete_recipe_signature": [
+          [
+            -3000059,
+            65
+          ],
+          [
+            -3000028,
+            3
+          ],
+          [
+            -3000020,
+            25
+          ],
+          [
+            -3000019,
+            10
+          ],
+          [
+            -3000001,
+            140
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000059,
+          -3000020,
+          -3000019,
+          -3000001
+        ]
+      },
+      "title": "Phở bò tái 24H",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 300,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=4"
+    },
+    {
+      "item": {
+        "meal_id": 2130000005,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 620.0,
+          "protein_g": 45.6,
+          "fat_g": 16.8,
+          "carbs_g": 71.7,
+          "sodium_mg": 1440.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 6)",
+        "solid_reference_g": 474.0,
+        "total_ingredient_g": 474.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000005
+        ],
+        "complete_recipe_signature": [
+          [
+            -3000059,
+            180
+          ],
+          [
+            -3000028,
+            10
+          ],
+          [
+            -3000019,
+            70
+          ],
+          [
+            -3000001,
+            214
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000059,
+          -3000019,
+          -3000001
+        ]
+      },
+      "title": "Phở bò tái lăn",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 330,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=6"
+    },
+    {
+      "item": {
+        "meal_id": 2130000006,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 343.0,
+          "protein_g": 15.2,
+          "fat_g": 9.5,
+          "carbs_g": 49.0,
+          "sodium_mg": 1627.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 10)",
+        "solid_reference_g": 223.0,
+        "total_ingredient_g": 223.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000006
+        ],
+        "complete_recipe_signature": [
+          [
+            -3100008,
+            50
+          ],
+          [
+            -3000028,
+            3
+          ],
+          [
+            -3000019,
+            20
+          ],
+          [
+            -3000001,
+            150
+          ]
+        ],
+        "repeat_food_ids": [
+          -3100008,
+          -3000019,
+          -3000001
+        ]
+      },
+      "title": "Phở gà bình dân",
+      "groups": [
+        "chicken"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 370,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=10"
+    },
+    {
+      "item": {
+        "meal_id": 2130000007,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 592.0,
+          "protein_g": 22.0,
+          "fat_g": 15.9,
+          "carbs_g": 90.4,
+          "sodium_mg": 396.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('pho', 12)",
+        "solid_reference_g": 359.0,
+        "total_ingredient_g": 359.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000007
+        ],
+        "complete_recipe_signature": [
+          [
+            -3100009,
+            73
+          ],
+          [
+            -3000042,
+            2
+          ],
+          [
+            -3000019,
+            4
+          ],
+          [
+            -3000001,
+            280
+          ]
+        ],
+        "repeat_food_ids": [
+          -3100009,
+          -3000019,
+          -3000001
+        ]
+      },
+      "title": "Phở vịt quay",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2814%29%20Pho.PDF#page=12"
+    },
+    {
+      "item": {
+        "meal_id": 2130000008,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 300.0,
+          "protein_g": 9.5,
+          "fat_g": 9.0,
+          "carbs_g": 45.4,
+          "sodium_mg": 1364.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('mi', 3)",
+        "solid_reference_g": 108.0,
+        "total_ingredient_g": 108.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000008
+        ],
+        "complete_recipe_signature": [
+          [
+            -3100008,
+            45
+          ],
+          [
+            -3000028,
+            3
+          ],
+          [
+            -3000027,
+            55
+          ],
+          [
+            -3000019,
+            5
+          ]
+        ],
+        "repeat_food_ids": [
+          -3100008,
+          -3000027,
+          -3000019
+        ]
+      },
+      "title": "Miến gà",
+      "groups": [
+        "chicken"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 300,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2813%29%20Hu%20tieu%2C%20mien%2C%20my.PDF#page=3"
+    },
+    {
+      "item": {
+        "meal_id": 2130000009,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 327.0,
+          "protein_g": 5.5,
+          "fat_g": 14.9,
+          "carbs_g": 42.8,
+          "sodium_mg": 1449.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('mi', 6)",
+        "solid_reference_g": 158.0,
+        "total_ingredient_g": 158.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000009
+        ],
+        "complete_recipe_signature": [
+          [
+            -3100004,
+            30
+          ],
+          [
+            -3100002,
+            48
+          ],
+          [
+            -3000027,
+            50
+          ],
+          [
+            -3000019,
+            10
+          ],
+          [
+            -3000016,
+            20
+          ]
+        ],
+        "repeat_food_ids": [
+          -3100004,
+          -3100002,
+          -3000027,
+          -3000019,
+          -3000016
+        ]
+      },
+      "title": "Miến ngan",
+      "groups": [],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 350,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2813%29%20Hu%20tieu%2C%20mien%2C%20my.PDF#page=6"
+    },
+    {
+      "item": {
+        "meal_id": 2130000010,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 340.0,
+          "protein_g": 14.2,
+          "fat_g": 12.0,
+          "carbs_g": 42.0,
+          "sodium_mg": 459.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "('mi', 8)",
+        "solid_reference_g": 143.0,
+        "total_ingredient_g": 143.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2130000010
+        ],
+        "complete_recipe_signature": [
+          [
+            -3100007,
+            50
+          ],
+          [
+            -3100003,
+            30
+          ],
+          [
+            -3100001,
+            10
+          ],
+          [
+            -3100000,
+            10
+          ],
+          [
+            -3000038,
+            10
+          ],
+          [
+            -3000020,
+            30
+          ],
+          [
+            -3000017,
+            3
+          ]
+        ],
+        "repeat_food_ids": [
+          -3100007,
+          -3100003,
+          -3100001,
+          -3100000,
+          -3000038,
+          -3000020
+        ]
+      },
+      "title": "Mì Ý hải sản",
+      "groups": [],
+      "liquids": [
+        {
+          "name": "nuoc_cam",
+          "ml": 10,
+          "id": -3100005
+        }
+      ],
+      "components": [],
+      "source": "https://chuyentrang.viendinhduong.vn/FileUpload/Documents/500%20mon%20an%20thong%20dung/%2813%29%20Hu%20tieu%2C%20mien%2C%20my.PDF#page=8"
+    },
+    {
+      "item": {
+        "meal_id": 2131000363,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 425.0,
+          "protein_g": 12.1,
+          "fat_g": 6.8,
+          "carbs_g": 79.3,
+          "sodium_mg": 6.2,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000363",
+        "solid_reference_g": 130.0,
+        "total_ingredient_g": 130.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000363
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200030,
+            15.0
+          ],
+          [
+            -3000050,
+            93.0
+          ],
+          [
+            -3000046,
+            17.0
+          ],
+          [
+            -3000013,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200030,
+          -3000050,
+          -3000046
+        ]
+      },
+      "title": "Xôi xéo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_351.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000362,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 376.0,
+          "protein_g": 9.7,
+          "fat_g": 7.4,
+          "carbs_g": 67.7,
+          "sodium_mg": 3.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000362",
+        "solid_reference_g": 137.0,
+        "total_ingredient_g": 137.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000362
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200049,
+            60.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3000050,
+            50.0
+          ],
+          [
+            -3000046,
+            12.0
+          ],
+          [
+            -3000013,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200049,
+          -3200030,
+          -3000050,
+          -3000046
+        ]
+      },
+      "title": "Xôi ngô",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_362.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000361,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 697.0,
+          "protein_g": 23.8,
+          "fat_g": 24.3,
+          "carbs_g": 95.8,
+          "sodium_mg": 202.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000361",
+        "solid_reference_g": 237.0,
+        "total_ingredient_g": 237.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000361
+        ],
+        "complete_recipe_signature": [
+          [
+            -3000050,
+            125.0
+          ],
+          [
+            -3000040,
+            104.0
+          ],
+          [
+            -3000013,
+            8.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000050,
+          -3000040
+        ]
+      },
+      "title": "Xôi trứng ốp la",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_363.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000359,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 681.0,
+          "protein_g": 16.3,
+          "fat_g": 27.6,
+          "carbs_g": 91.8,
+          "sodium_mg": 242.5,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000359",
+        "solid_reference_g": 189.5,
+        "total_ingredient_g": 189.5,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000359
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200045,
+            62.0
+          ],
+          [
+            -3000050,
+            120.0
+          ],
+          [
+            -3000030,
+            0.5
+          ],
+          [
+            -3000018,
+            7.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200045,
+          -3000050,
+          -3000018
+        ]
+      },
+      "title": "Xôi thịt",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_365.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000353,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 588.0,
+          "protein_g": 28.0,
+          "fat_g": 13.0,
+          "carbs_g": 90.0,
+          "sodium_mg": 321.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000353",
+        "solid_reference_g": 201.0,
+        "total_ingredient_g": 201.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000353
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200059,
+            10.0
+          ],
+          [
+            -3100008,
+            66.0
+          ],
+          [
+            -3000050,
+            120.0
+          ],
+          [
+            -3000018,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200059,
+          -3100008,
+          -3000050,
+          -3000018
+        ]
+      },
+      "title": "Xôi gà",
+      "groups": [
+        "chicken"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/vpf000353_8e3bb035c78cef2184f71739c3233b45.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000350,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 527.0,
+          "protein_g": 11.0,
+          "fat_g": 6.4,
+          "carbs_g": 106.3,
+          "sodium_mg": 43.5,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000350",
+        "solid_reference_g": 149.6,
+        "total_ingredient_g": 149.6,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000350
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200077,
+            2.0
+          ],
+          [
+            -3200020,
+            10.0
+          ],
+          [
+            -3200018,
+            2.5
+          ],
+          [
+            -3000050,
+            120.0
+          ],
+          [
+            -3000048,
+            15.0
+          ],
+          [
+            -3000030,
+            0.1
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200077,
+          -3200020,
+          -3200018,
+          -3000050
+        ]
+      },
+      "title": "Xôi dừa",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/vpf000350_5e373f63dfa41ce2932e9ac682d08060.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000349,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 650.0,
+          "protein_g": 18.5,
+          "fat_g": 20.4,
+          "carbs_g": 98.0,
+          "sodium_mg": 546.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000349",
+        "solid_reference_g": 177.0,
+        "total_ingredient_g": 177.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000349
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200016,
+            47.0
+          ],
+          [
+            -3000050,
+            130.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200016,
+          -3000050
+        ]
+      },
+      "title": "Xôi chả",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/vpf000349_485def8bbed1ebc2736880648842a506.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000336,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 306.0,
+          "protein_g": 20.7,
+          "fat_g": 2.9,
+          "carbs_g": 49.5,
+          "sodium_mg": 411.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000336",
+        "solid_reference_g": 190.0,
+        "total_ingredient_g": 190.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000336
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200042,
+            5.0
+          ],
+          [
+            -3200019,
+            20.0
+          ],
+          [
+            -3000046,
+            15.0
+          ],
+          [
+            -3000038,
+            18.0
+          ],
+          [
+            -3000031,
+            26.0
+          ],
+          [
+            -3000016,
+            55.0
+          ],
+          [
+            -3000004,
+            51.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200019,
+          -3000046,
+          -3000038,
+          -3000031,
+          -3000016,
+          -3000004
+        ]
+      },
+      "title": "Bánh xèo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/vpf000336_17750b29a35151c6589d2f2a22e7c7ca.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000310,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 361.0,
+          "protein_g": 19.3,
+          "fat_g": 14.8,
+          "carbs_g": 37.5,
+          "sodium_mg": 284.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000310",
+        "solid_reference_g": 159.0,
+        "total_ingredient_g": 159.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000310
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200079,
+            50.0
+          ],
+          [
+            -3200055,
+            20.0
+          ],
+          [
+            -3200025,
+            9.0
+          ],
+          [
+            -3200013,
+            15.0
+          ],
+          [
+            -3200003,
+            65.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200079,
+          -3200055,
+          -3200025,
+          -3200013,
+          -3200003
+        ]
+      },
+      "title": "Bánh mỳ pate",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_my_pate_c8afd2c95974ecc85882d8b2e631f90b.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000309,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 428.0,
+          "protein_g": 16.5,
+          "fat_g": 21.7,
+          "carbs_g": 41.5,
+          "sodium_mg": 199.2,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000309",
+        "solid_reference_g": 168.0,
+        "total_ingredient_g": 168.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000309
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200076,
+            52.0
+          ],
+          [
+            -3200055,
+            45.0
+          ],
+          [
+            -3200003,
+            65.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000003,
+            1.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200076,
+          -3200055,
+          -3200003
+        ]
+      },
+      "title": "Bánh mỳ ốp la",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_my_op_la_425ccb1a48a784a1d38f31d8a0cc4c58.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000307,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 558.0,
+          "protein_g": 23.8,
+          "fat_g": 38.7,
+          "carbs_g": 28.4,
+          "sodium_mg": 880.4,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000307",
+        "solid_reference_g": 168.0,
+        "total_ingredient_g": 168.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000307
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200081,
+            30.0
+          ],
+          [
+            -3200059,
+            3.0
+          ],
+          [
+            -3200057,
+            2.0
+          ],
+          [
+            -3200055,
+            10.0
+          ],
+          [
+            -3200025,
+            10.0
+          ],
+          [
+            -3200015,
+            25.0
+          ],
+          [
+            -3200003,
+            48.0
+          ],
+          [
+            -3200000,
+            40.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200081,
+          -3200059,
+          -3200057,
+          -3200055,
+          -3200025,
+          -3200015,
+          -3200003,
+          -3200000
+        ]
+      },
+      "title": "Bánh mỳ kẹp thập cẩm",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_my_kep_thap_cam_7102f1dd719dae95727f2a743d499909.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000306,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 391.0,
+          "protein_g": 14.1,
+          "fat_g": 22.0,
+          "carbs_g": 34.3,
+          "sodium_mg": 533.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000306",
+        "solid_reference_g": 129.0,
+        "total_ingredient_g": 129.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000306
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200025,
+            9.0
+          ],
+          [
+            -3200016,
+            55.0
+          ],
+          [
+            -3200003,
+            65.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200025,
+          -3200016,
+          -3200003
+        ]
+      },
+      "title": "Bánh mỳ kẹp chả",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_my_kep_cha_dfb5f110c99206ce85604e26dd9a0acb.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000293,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 440.0,
+          "protein_g": 16.7,
+          "fat_g": 18.5,
+          "carbs_g": 51.5,
+          "sodium_mg": 45.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000293",
+        "solid_reference_g": 150.0,
+        "total_ingredient_g": 150.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000293
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200047,
+            76.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3200007,
+            60.0
+          ],
+          [
+            -3000029,
+            2.0
+          ],
+          [
+            -3000013,
+            2.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200047,
+          -3200030,
+          -3200007,
+          -3000029
+        ]
+      },
+      "title": "Bánh cuốn thịt",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_cuon_thit_aeb4a0329213e2645b32549cc95d00fd.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000288,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 298.0,
+          "protein_g": 14.9,
+          "fat_g": 5.5,
+          "carbs_g": 47.3,
+          "sodium_mg": 206.6,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000288",
+        "solid_reference_g": 116.0,
+        "total_ingredient_g": 116.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000288
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200073,
+            46.0
+          ],
+          [
+            -3200069,
+            10.0
+          ],
+          [
+            -3200009,
+            60.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200073,
+          -3200069,
+          -3200009
+        ]
+      },
+      "title": "Bánh bột lọc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/banh_bot_loc_c60b815612bf9cc5ae64f6e102fe3ac6.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000236,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 402.0,
+          "protein_g": 9.1,
+          "fat_g": 19.7,
+          "carbs_g": 47.1,
+          "sodium_mg": 686.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000236",
+        "solid_reference_g": 252.0,
+        "total_ingredient_g": 252.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000236
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200070,
+            50.0
+          ],
+          [
+            -3200010,
+            180.0
+          ],
+          [
+            -3000030,
+            2.0
+          ],
+          [
+            -3000019,
+            20.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200070,
+          -3200010,
+          -3000019
+        ]
+      },
+      "title": "Bún vịt",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_129_c6c70d7e94fb5b4009f58e052fe4c5e2.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000235,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 288.0,
+          "protein_g": 16.1,
+          "fat_g": 7.5,
+          "carbs_g": 39.1,
+          "sodium_mg": 1662.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000235",
+        "solid_reference_g": 214.0,
+        "total_ingredient_g": 214.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000235
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200074,
+            1.0
+          ],
+          [
+            -3200048,
+            2.0
+          ],
+          [
+            -3200029,
+            6.0
+          ],
+          [
+            -3200027,
+            50.0
+          ],
+          [
+            -3200010,
+            150.0
+          ],
+          [
+            -3000039,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200074,
+          -3200048,
+          -3200029,
+          -3200027,
+          -3200010,
+          -3000039
+        ]
+      },
+      "title": "Bún thang",
+      "groups": [
+        "chicken",
+        "cooked_egg"
+      ],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 350.0,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_128_a03081a7a9796daf34cdf197ab8dc7ea.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000234,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 422.0,
+          "protein_g": 20.8,
+          "fat_g": 2.8,
+          "carbs_g": 78.3,
+          "sodium_mg": 348.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000234",
+        "solid_reference_g": 459.0,
+        "total_ingredient_g": 459.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000234
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200078,
+            10.0
+          ],
+          [
+            -3200071,
+            5.0
+          ],
+          [
+            -3200058,
+            20.0
+          ],
+          [
+            -3200054,
+            35.0
+          ],
+          [
+            -3200053,
+            20.0
+          ],
+          [
+            -3200038,
+            5.0
+          ],
+          [
+            -3200034,
+            5.0
+          ],
+          [
+            -3200029,
+            15.0
+          ],
+          [
+            -3200028,
+            15.0
+          ],
+          [
+            -3200021,
+            20.0
+          ],
+          [
+            -3200010,
+            280.0
+          ],
+          [
+            -3000051,
+            2.0
+          ],
+          [
+            -3000019,
+            5.0
+          ],
+          [
+            -3000016,
+            22.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200078,
+          -3200071,
+          -3200058,
+          -3200054,
+          -3200053,
+          -3200038,
+          -3200034,
+          -3200029,
+          -3200028,
+          -3200021,
+          -3200010,
+          -3000019,
+          -3000016
+        ]
+      },
+      "title": "Bún riêu cua, ốc đậu",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_127_28f716bf8eb78ebf95b7c7193072cd77.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000232,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 330.0,
+          "protein_g": 11.8,
+          "fat_g": 3.5,
+          "carbs_g": 63.0,
+          "sodium_mg": 1319.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000232",
+        "solid_reference_g": 343.0,
+        "total_ingredient_g": 343.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000232
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200053,
+            66.0
+          ],
+          [
+            -3200010,
+            224.0
+          ],
+          [
+            -3000028,
+            3.0
+          ],
+          [
+            -3000019,
+            10.0
+          ],
+          [
+            -3000005,
+            40.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200053,
+          -3200010,
+          -3000019,
+          -3000005
+        ]
+      },
+      "title": "Bún ốc",
+      "groups": [],
+      "liquids": [
+        {
+          "name": "nuoc_dung",
+          "ml": 250.0,
+          "id": -3100006
+        }
+      ],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_125_48d42fae0148216a3d8212e2b5608f48.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000220,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 429.0,
+          "protein_g": 23.3,
+          "fat_g": 13.3,
+          "carbs_g": 53.9,
+          "sodium_mg": 329.6,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000220",
+        "solid_reference_g": 367.0,
+        "total_ingredient_g": 367.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000220
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200078,
+            25.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3200030,
+            12.0
+          ],
+          [
+            -3200026,
+            5.0
+          ],
+          [
+            -3200025,
+            16.0
+          ],
+          [
+            -3200024,
+            16.0
+          ],
+          [
+            -3200010,
+            160.0
+          ],
+          [
+            -3000059,
+            58.0
+          ],
+          [
+            -3000016,
+            50.0
+          ],
+          [
+            -3000013,
+            4.0
+          ],
+          [
+            -3000012,
+            16.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200078,
+          -3200030,
+          -3200025,
+          -3200024,
+          -3200010,
+          -3000059,
+          -3000016,
+          -3000012
+        ]
+      },
+      "title": "Bún bò Nam Bộ",
+      "groups": [
+        "beef",
+        "peanut"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_113_6e5b7d802b39766082aa129a6c22b219.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000219,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 524.0,
+          "protein_g": 28.3,
+          "fat_g": 16.7,
+          "carbs_g": 65.1,
+          "sodium_mg": 686.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000219",
+        "solid_reference_g": 433.0,
+        "total_ingredient_g": 433.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000219
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200072,
+            60.0
+          ],
+          [
+            -3200017,
+            50.0
+          ],
+          [
+            -3200014,
+            30.0
+          ],
+          [
+            -3200010,
+            250.0
+          ],
+          [
+            -3200005,
+            15.0
+          ],
+          [
+            -3000019,
+            20.0
+          ],
+          [
+            -3000017,
+            5.0
+          ],
+          [
+            -3000013,
+            3.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200072,
+          -3200017,
+          -3200014,
+          -3200010,
+          -3200005,
+          -3000019
+        ]
+      },
+      "title": "Bún bò giò heo (Huế)",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_112_203cf801e4727ed6e9ab9b4519508e9b.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000218,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 409.0,
+          "protein_g": 18.3,
+          "fat_g": 16.6,
+          "carbs_g": 46.6,
+          "sodium_mg": 875.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000218",
+        "solid_reference_g": 221.0,
+        "total_ingredient_g": 221.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000218
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200044,
+            5.0
+          ],
+          [
+            -3200039,
+            16.0
+          ],
+          [
+            -3200030,
+            7.0
+          ],
+          [
+            -3200029,
+            20.0
+          ],
+          [
+            -3200012,
+            90.0
+          ],
+          [
+            -3200002,
+            50.0
+          ],
+          [
+            -3000016,
+            30.0
+          ],
+          [
+            -3000003,
+            3.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200044,
+          -3200039,
+          -3200030,
+          -3200029,
+          -3200012,
+          -3200002,
+          -3000016
+        ]
+      },
+      "title": "Bánh đa trộn",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_111_ab7d192db35d289260ce7e3149170bfa.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000216,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 547.0,
+          "protein_g": 23.7,
+          "fat_g": 29.4,
+          "carbs_g": 46.8,
+          "sodium_mg": 497.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000216",
+        "solid_reference_g": 322.0,
+        "total_ingredient_g": 322.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000216
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200017,
+            130.0
+          ],
+          [
+            -3200001,
+            180.0
+          ],
+          [
+            -3000042,
+            2.0
+          ],
+          [
+            -3000019,
+            5.0
+          ],
+          [
+            -3000013,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200017,
+          -3200001,
+          -3000019
+        ]
+      },
+      "title": "Bánh canh thịt heo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_109_5d5078329563feefb3cd334e9c4aab43.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000215,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 337.0,
+          "protein_g": 12.5,
+          "fat_g": 11.0,
+          "carbs_g": 46.8,
+          "sodium_mg": 371.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000215",
+        "solid_reference_g": 235.0,
+        "total_ingredient_g": 235.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000215
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200027,
+            46.0
+          ],
+          [
+            -3200001,
+            180.0
+          ],
+          [
+            -3000051,
+            2.0
+          ],
+          [
+            -3000019,
+            2.0
+          ],
+          [
+            -3000013,
+            5.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200027,
+          -3200001,
+          -3000019
+        ]
+      },
+      "title": "Bánh canh thịt gà",
+      "groups": [
+        "chicken"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_108_6690bc1a930f93db99295bb62af373e9.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000013,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 616.0,
+          "protein_g": 24.5,
+          "fat_g": 16.2,
+          "carbs_g": 93.0,
+          "sodium_mg": 63.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000013",
+        "solid_reference_g": 253.0,
+        "total_ingredient_g": 253.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000013
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200064,
+            85.0
+          ],
+          [
+            -3200025,
+            40.0
+          ],
+          [
+            -3000015,
+            120.0
+          ],
+          [
+            -3000005,
+            8.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200064,
+          -3200025,
+          -3000015,
+          -3000005
+        ]
+      },
+      "title": "Cơm sườn",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_127.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000008,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 291.0,
+          "protein_g": 18.0,
+          "fat_g": 6.3,
+          "carbs_g": 40.1,
+          "sodium_mg": 713.4,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000008",
+        "solid_reference_g": 272.0,
+        "total_ingredient_g": 272.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000008
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200068,
+            50.0
+          ],
+          [
+            -3200051,
+            70.0
+          ],
+          [
+            -3200040,
+            10.0
+          ],
+          [
+            -3200036,
+            20.0
+          ],
+          [
+            -3200034,
+            15.0
+          ],
+          [
+            -3200022,
+            15.0
+          ],
+          [
+            -3200004,
+            20.0
+          ],
+          [
+            -3000016,
+            25.0
+          ],
+          [
+            -3000015,
+            45.0
+          ],
+          [
+            -3000003,
+            2.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200068,
+          -3200051,
+          -3200040,
+          -3200036,
+          -3200034,
+          -3200022,
+          -3200004,
+          -3000016,
+          -3000015
+        ]
+      },
+      "title": "Cơm hến",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_122.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000007,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 336.0,
+          "protein_g": 8.7,
+          "fat_g": 5.7,
+          "carbs_g": 62.2,
+          "sodium_mg": 392.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000007",
+        "solid_reference_g": 90.0,
+        "total_ingredient_g": 90.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000007
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200046,
+            10.0
+          ],
+          [
+            -3000015,
+            80.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200046,
+          -3000015
+        ]
+      },
+      "title": "Cơm nắm",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_121.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000476,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 105.0,
+          "protein_g": 1.5,
+          "fat_g": 1.2,
+          "carbs_g": 22.0,
+          "sodium_mg": 18.3,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000476",
+        "solid_reference_g": 120.0,
+        "total_ingredient_g": 120.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000476
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200080,
+            100.0
+          ],
+          [
+            -3200062,
+            10.0
+          ],
+          [
+            -3200018,
+            10.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200080,
+          -3200062,
+          -3200018
+        ]
+      },
+      "title": "Sinh tố xoài",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_46_361e2cf563c708f6de60cf0ffe08f6a9.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000474,
+        "slot": "morning_snack",
+        "nutrients": {
+          "kcal": 105.0,
+          "protein_g": 0.7,
+          "fat_g": 0.9,
+          "carbs_g": 23.4,
+          "sodium_mg": 16.2,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000474",
+        "solid_reference_g": 160.0,
+        "total_ingredient_g": 160.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000474
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200035,
+            150.0
+          ],
+          [
+            -3000048,
+            10.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200035
+        ]
+      },
+      "title": "Sinh tố hồng xiêm",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_44_1d133f566256ed56fa2fb8899a805005.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000473,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 78.0,
+          "protein_g": 2.1,
+          "fat_g": 0.9,
+          "carbs_g": 15.3,
+          "sodium_mg": 21.1,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000473",
+        "solid_reference_g": 140.0,
+        "total_ingredient_g": 140.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000473
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200062,
+            10.0
+          ],
+          [
+            -3200023,
+            120.0
+          ],
+          [
+            -3200018,
+            10.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200062,
+          -3200023,
+          -3200018
+        ]
+      },
+      "title": "Sinh tố đu đủ",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_43_afba9b20461009b959d35475a41ea62f.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000470,
+        "slot": "morning_snack",
+        "nutrients": {
+          "kcal": 196.0,
+          "protein_g": 3.9,
+          "fat_g": 15.5,
+          "carbs_g": 10.2,
+          "sodium_mg": 24.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000470",
+        "solid_reference_g": 100.0,
+        "total_ingredient_g": 100.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000470
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200062,
+            10.0
+          ],
+          [
+            -3200018,
+            10.0
+          ],
+          [
+            -3200006,
+            80.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200062,
+          -3200018,
+          -3200006
+        ]
+      },
+      "title": "Sinh tố bơ",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_40_a0eff803a5ea34c098e7e542519ef9df.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000449,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 155.0,
+          "protein_g": 1.0,
+          "fat_g": 0.3,
+          "carbs_g": 37.2,
+          "sodium_mg": 40.5,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000449",
+        "solid_reference_g": 150.0,
+        "total_ingredient_g": 150.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000449
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200037,
+            150.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200037
+        ]
+      },
+      "title": "Khoai lang luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_19_b232f8d88be65b2ade6361ff761b3a10.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000372,
+        "slot": "morning_snack",
+        "nutrients": {
+          "kcal": 197.0,
+          "protein_g": 4.0,
+          "fat_g": 5.0,
+          "carbs_g": 34.0,
+          "sodium_mg": 47.0,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000372",
+        "solid_reference_g": 180.0,
+        "total_ingredient_g": 180.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000372
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200075,
+            25.0
+          ],
+          [
+            -3200066,
+            10.0
+          ],
+          [
+            -3200063,
+            10.0
+          ],
+          [
+            -3200061,
+            100.0
+          ],
+          [
+            -3200043,
+            35.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200075,
+          -3200066,
+          -3200063,
+          -3200061,
+          -3200043
+        ]
+      },
+      "title": "Sữa chua mít",
+      "groups": [],
+      "liquids": [
+        {
+          "name": "cot_dua",
+          "ml": 5.0,
+          "id": -3200018
+        }
+      ],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_342.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000371,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 265.0,
+          "protein_g": 7.5,
+          "fat_g": 6.5,
+          "carbs_g": 44.1,
+          "sodium_mg": 21.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000371",
+        "solid_reference_g": 69.0,
+        "total_ingredient_g": 69.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000371
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200039,
+            15.0
+          ],
+          [
+            -3200032,
+            15.0
+          ],
+          [
+            -3200031,
+            3.0
+          ],
+          [
+            -3200026,
+            25.0
+          ],
+          [
+            -3000029,
+            11.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200039,
+          -3200032,
+          -3200031,
+          -3000029
+        ]
+      },
+      "title": "Chè thưng",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_343.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000370,
+        "slot": "morning_snack",
+        "nutrients": {
+          "kcal": 235.0,
+          "protein_g": 2.6,
+          "fat_g": 0.3,
+          "carbs_g": 55.5,
+          "sodium_mg": 7.8,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000370",
+        "solid_reference_g": 96.0,
+        "total_ingredient_g": 96.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000370
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200075,
+            15.0
+          ],
+          [
+            -3200067,
+            26.0
+          ],
+          [
+            -3200041,
+            35.0
+          ],
+          [
+            -3200026,
+            20.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200075,
+          -3200067,
+          -3200041
+        ]
+      },
+      "title": "Chè thạch nhãn",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_344.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2131000366,
+        "slot": "afternoon_snack",
+        "nutrients": {
+          "kcal": 227.0,
+          "protein_g": 10.5,
+          "fat_g": 1.1,
+          "carbs_g": 43.8,
+          "sodium_mg": 2.9,
+          "fiber_lower_bound_g": 0.0,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "VPF-000366",
+        "solid_reference_g": 65.0,
+        "total_ingredient_g": 65.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2131000366
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200026,
+            20.0
+          ],
+          [
+            -3000046,
+            45.0
+          ]
+        ],
+        "repeat_food_ids": [
+          -3000046
+        ]
+      },
+      "title": "Chè đỗ xanh",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/02/06/screenshot_348.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000189,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 457.0,
+          "protein_g": 33.49,
+          "carbs_g": 60.31,
+          "fat_g": 10.67,
+          "sodium_mg": 475.9,
+          "fiber_lower_bound_g": 6.88,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-189",
+        "solid_reference_g": 486.0,
+        "total_ingredient_g": 486.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000189
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300015,
+            100.0
+          ],
+          [
+            -3000059,
+            80.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000006,
+            10.0
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300015,
+          -3000059,
+          -3000006,
+          48349,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Bò xào nấm, bông cải hấp",
+      "groups": [
+        "beef",
+        "broccoli",
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_82_fec7f2c61199360953a2b9978c867425.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000184,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 487.6,
+          "protein_g": 26.380000000000003,
+          "carbs_g": 70.46000000000001,
+          "fat_g": 12.72,
+          "sodium_mg": 863.8000000000001,
+          "fiber_lower_bound_g": 2.7,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-184",
+        "solid_reference_g": 507.8,
+        "total_ingredient_g": 507.8,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000184
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300031,
+            22.0
+          ],
+          [
+            -3300006,
+            100.0
+          ],
+          [
+            -3300000,
+            150.0
+          ],
+          [
+            -3000059,
+            45.0
+          ],
+          [
+            -3000030,
+            1.8
+          ],
+          [
+            -3000013,
+            9.0
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300031,
+          -3300006,
+          -3300000,
+          -3000059,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Bò xào đậu cô ve, canh bầu nấu tôm",
+      "groups": [
+        "beef"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_77_c3f016a55438bca4a26b2948a7203585.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000181,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 540.6,
+          "protein_g": 24.78,
+          "carbs_g": 72.56,
+          "fat_g": 18.22,
+          "sodium_mg": 346.5,
+          "fiber_lower_bound_g": 3.4000000000000004,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-181",
+        "solid_reference_g": 586.0,
+        "total_ingredient_g": 586.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000181
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300030,
+            7.0
+          ],
+          [
+            -3300023,
+            33.0
+          ],
+          [
+            -3300005,
+            10.0
+          ],
+          [
+            -3200064,
+            200.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3200026,
+            10.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000005,
+            26.0
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300030,
+          -3300023,
+          -3300005,
+          -3200064,
+          -3200030,
+          -3000005,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Sườn xào chua ngọt, dưa leo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000167,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 514.6,
+          "protein_g": 26.880000000000003,
+          "carbs_g": 74.86,
+          "fat_g": 13.219999999999999,
+          "sodium_mg": 448.0,
+          "fiber_lower_bound_g": 2.7,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-167",
+        "solid_reference_g": 585.8,
+        "total_ingredient_g": 585.8,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000167
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300020,
+            180.0
+          ],
+          [
+            -3300013,
+            85.0
+          ],
+          [
+            -3300009,
+            130.0
+          ],
+          [
+            -3000030,
+            0.8
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300020,
+          -3300013,
+          -3300009,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Mực xào dứa, rau dền luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_281.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000160,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 471.8,
+          "protein_g": 32.6,
+          "carbs_g": 59.36,
+          "fat_g": 13.18,
+          "sodium_mg": 578.7,
+          "fiber_lower_bound_g": 7.619999999999999,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-160",
+        "solid_reference_g": 523.0,
+        "total_ingredient_g": 523.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000160
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300026,
+            110.0
+          ],
+          [
+            -3300011,
+            100.0
+          ],
+          [
+            -3000042,
+            3.0
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300026,
+          -3300011,
+          48038,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Ếch xào măng chua, đậu cô ve luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_274.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000146,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 557.0,
+          "protein_g": 21.689999999999998,
+          "carbs_g": 57.21,
+          "fat_g": 28.37,
+          "sodium_mg": 133.9,
+          "fiber_lower_bound_g": 6.88,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-146",
+        "solid_reference_g": 381.0,
+        "total_ingredient_g": 381.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000146
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3000040,
+            56.0
+          ],
+          [
+            -3000013,
+            15.0
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200047,
+          -3000040,
+          48349,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Trứng vịt đúc thịt, bông cải hấp",
+      "groups": [
+        "broccoli"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000144,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 470.6,
+          "protein_g": 29.98,
+          "carbs_g": 58.56,
+          "fat_g": 14.42,
+          "sodium_mg": 761.2,
+          "fiber_lower_bound_g": 3.4000000000000004,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-144",
+        "solid_reference_g": 507.0,
+        "total_ingredient_g": 507.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000144
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300028,
+            92.0
+          ],
+          [
+            -3300021,
+            50.0
+          ],
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3200042,
+            3.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            7.0
+          ],
+          [
+            -3000005,
+            54.0
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300028,
+          -3300021,
+          -3200047,
+          -3000005,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Tôm sốt cà chua, canh rau ngót thịt heo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_258.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000139,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 515.6,
+          "protein_g": 24.68,
+          "carbs_g": 70.36,
+          "fat_g": 16.42,
+          "sodium_mg": 158.0,
+          "fiber_lower_bound_g": 2.7,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-139",
+        "solid_reference_g": 439.0,
+        "total_ingredient_g": 439.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000139
+        ],
+        "complete_recipe_signature": [
+          [
+            -3400001,
+            60.0
+          ],
+          [
+            -3300020,
+            180.0
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            -3000004,
+            9.0
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3400001,
+          -3300020,
+          -3000004,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Thịt thăn heo chiên xù, rau dền luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_253.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000126,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 537.2,
+          "protein_g": 33.6,
+          "carbs_g": 61.86,
+          "fat_g": 19.68,
+          "sodium_mg": 191.6,
+          "fiber_lower_bound_g": 9.299999999999999,
+          "fruit_veg_lower_bound_g": 180.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-126",
+        "solid_reference_g": 475.0,
+        "total_ingredient_g": 475.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000126
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300025,
+            110.0
+          ],
+          [
+            -3300017,
+            2.0
+          ],
+          [
+            -3000013,
+            3.0
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            48433,
+            60
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300025,
+          -3300017,
+          48038,
+          48433,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Đùi gà rán, đậu cô ve luộc và cà rốt",
+      "groups": [
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000124,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 504.6,
+          "protein_g": 22.18,
+          "carbs_g": 56.06,
+          "fat_g": 22.82,
+          "sodium_mg": 430.2,
+          "fiber_lower_bound_g": 3.4000000000000004,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-124",
+        "solid_reference_g": 443.0,
+        "total_ingredient_g": 443.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000124
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300021,
+            50.0
+          ],
+          [
+            -3300007,
+            80.0
+          ],
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            12.0
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300021,
+          -3300007,
+          -3200047,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Đậu phụ rán, canh rau ngót thịt heo và dưa leo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000103,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 647.6,
+          "protein_g": 54.480000000000004,
+          "carbs_g": 54.160000000000004,
+          "fat_g": 25.119999999999997,
+          "sodium_mg": 177.2,
+          "fiber_lower_bound_g": 3.4000000000000004,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-103",
+        "solid_reference_g": 595.0,
+        "total_ingredient_g": 595.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000103
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300024,
+            15.0
+          ],
+          [
+            -3300003,
+            300.0
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300024,
+          -3300003,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Cá trê nướng thì là, dưa leo",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_217.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000100,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 516.1,
+          "protein_g": 56.91,
+          "carbs_g": 54.84,
+          "fat_g": 9.15,
+          "sodium_mg": 460.0,
+          "fiber_lower_bound_g": 3.7800000000000002,
+          "fruit_veg_lower_bound_g": 90.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-100",
+        "solid_reference_g": 550.0,
+        "total_ingredient_g": 550.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000100
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300032,
+            230.0
+          ],
+          [
+            48984,
+            50
+          ],
+          [
+            50254,
+            180
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300032,
+          48984,
+          50254,
+          50499
+        ]
+      },
+      "title": "Cơm gạo lứt · Tôm hấp, rau bina luộc và trứng luộc",
+      "groups": [
+        "cooked_egg",
+        "spinach"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_214.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000080,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 509.0,
+          "protein_g": 36.69,
+          "carbs_g": 61.910000000000004,
+          "fat_g": 14.270000000000001,
+          "sodium_mg": 252.9,
+          "fiber_lower_bound_g": 6.88,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-80",
+        "solid_reference_g": 573.0,
+        "total_ingredient_g": 573.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000080
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300024,
+            20.0
+          ],
+          [
+            -3300019,
+            1.0
+          ],
+          [
+            -3300014,
+            120.0
+          ],
+          [
+            -3300010,
+            5.0
+          ],
+          [
+            -3300007,
+            80.0
+          ],
+          [
+            -3000013,
+            7.0
+          ],
+          [
+            -3000009,
+            20.0
+          ],
+          [
+            -3000006,
+            30.0
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300024,
+          -3300019,
+          -3300014,
+          -3300010,
+          -3300007,
+          -3000009,
+          -3000006,
+          48349,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Mực hấp gừng, đậu phụ rán và bông cải hấp",
+      "groups": [
+        "broccoli",
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_194.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000061,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 609.6,
+          "protein_g": 25.28,
+          "carbs_g": 67.76,
+          "fat_g": 27.82,
+          "sodium_mg": 278.1,
+          "fiber_lower_bound_g": 2.7,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-61",
+        "solid_reference_g": 582.0,
+        "total_ingredient_g": 582.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000061
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300012,
+            80.0
+          ],
+          [
+            -3300004,
+            290.0
+          ],
+          [
+            -3200042,
+            4.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3200020,
+            25.0
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300012,
+          -3300004,
+          -3200020,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Thịt heo kho dừa, củ cải luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_175.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000048,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 462.8,
+          "protein_g": 31.1,
+          "carbs_g": 63.77,
+          "fat_g": 10.98,
+          "sodium_mg": 554.1,
+          "fiber_lower_bound_g": 7.619999999999999,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-48",
+        "solid_reference_g": 515.0,
+        "total_ingredient_g": 515.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000048
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300027,
+            30.0
+          ],
+          [
+            -3300016,
+            60.0
+          ],
+          [
+            -3300008,
+            120.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3000003,
+            2.0
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300027,
+          -3300016,
+          -3300008,
+          48038,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Đậu phụ kho nấm và thịt băm, đậu cô ve luộc",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_162.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000042,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 482.1,
+          "protein_g": 50.93,
+          "carbs_g": 55.96,
+          "fat_g": 7.52,
+          "sodium_mg": 612.0,
+          "fiber_lower_bound_g": 3.4000000000000004,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-42",
+        "solid_reference_g": 540.0,
+        "total_ingredient_g": 540.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000042
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300009,
+            30.0
+          ],
+          [
+            -3300002,
+            170.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3000019,
+            5.0
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            48984,
+            50
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300009,
+          -3300002,
+          -3000019,
+          48800,
+          48984,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Cá ngừ kho dứa, dưa leo và trứng luộc",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_156.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2132000039,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 507.1,
+          "protein_g": 24.53,
+          "carbs_g": 67.16,
+          "fat_g": 17.12,
+          "sodium_mg": 1068.9,
+          "fiber_lower_bound_g": 2.7,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "rice-vpf-39",
+        "solid_reference_g": 493.5,
+        "total_ingredient_g": 493.5,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2132000039
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300033,
+            3.0
+          ],
+          [
+            -3300031,
+            22.0
+          ],
+          [
+            -3300029,
+            0.5
+          ],
+          [
+            -3300022,
+            3.0
+          ],
+          [
+            -3300019,
+            1.0
+          ],
+          [
+            -3300018,
+            7.0
+          ],
+          [
+            -3300001,
+            61.0
+          ],
+          [
+            -3300000,
+            150.0
+          ],
+          [
+            -3200052,
+            2.0
+          ],
+          [
+            -3200026,
+            2.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            -3000003,
+            1.0
+          ],
+          [
+            48984,
+            50
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300033,
+          -3300031,
+          -3300029,
+          -3300022,
+          -3300019,
+          -3300018,
+          -3300001,
+          -3300000,
+          48984,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt · Cá bống kho, canh bầu nấu tôm và trứng luộc",
+      "groups": [
+        "cooked_egg"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_153.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000000,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 619.8,
+          "protein_g": 41.01,
+          "carbs_g": 93.71,
+          "fat_g": 11.57,
+          "sodium_mg": 807.5,
+          "fiber_lower_bound_g": 11.46,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-0",
+        "solid_reference_g": 586.0,
+        "total_ingredient_g": 586.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000000
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300015,
+            100.0
+          ],
+          [
+            -3000059,
+            80.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000006,
+            10.0
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            49649,
+            280
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300015,
+          -3000059,
+          -3000006,
+          48349,
+          49649
+        ]
+      },
+      "title": "Mì trứng với bò xào nấm và bông cải hấp",
+      "groups": [
+        "beef",
+        "broccoli",
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_82_fec7f2c61199360953a2b9978c867425.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000001,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 634.6,
+          "protein_g": 31.02,
+          "carbs_g": 101.86,
+          "fat_g": 13.98,
+          "sodium_mg": 678.8,
+          "fiber_lower_bound_g": 12.2,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-1",
+        "solid_reference_g": 625.8,
+        "total_ingredient_g": 625.8,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000001
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300013,
+            85.0
+          ],
+          [
+            -3300009,
+            130.0
+          ],
+          [
+            -3000030,
+            0.8
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            49649,
+            280
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300013,
+          -3300009,
+          48038,
+          49649
+        ]
+      },
+      "title": "Mì trứng với mực xào dứa và đậu cô ve",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_281.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000002,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 612.4,
+          "protein_g": 38.980000000000004,
+          "carbs_g": 92.55,
+          "fat_g": 12.15,
+          "sodium_mg": 923.5,
+          "fiber_lower_bound_g": 8.36,
+          "fruit_veg_lower_bound_g": 90.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-2",
+        "solid_reference_g": 585.0,
+        "total_ingredient_g": 585.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000002
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300027,
+            30.0
+          ],
+          [
+            -3300016,
+            60.0
+          ],
+          [
+            -3300008,
+            120.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3000003,
+            2.0
+          ],
+          [
+            49649,
+            280
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300027,
+          -3300016,
+          -3300008,
+          49649,
+          50499
+        ]
+      },
+      "title": "Mì trứng với đậu phụ kho nấm, thịt băm và rau bina",
+      "groups": [
+        "spinach"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_162.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000003,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 473.36,
+          "protein_g": 24.552000000000003,
+          "carbs_g": 56.86,
+          "fat_g": 17.900000000000002,
+          "sodium_mg": 494.0,
+          "fiber_lower_bound_g": 11.16,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-3",
+        "solid_reference_g": 387.0,
+        "total_ingredient_g": 387.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000003
+        ],
+        "complete_recipe_signature": [
+          [
+            -3400001,
+            60.0
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            -3000004,
+            9.0
+          ],
+          [
+            48309,
+            108
+          ],
+          [
+            48391,
+            100
+          ],
+          [
+            48800,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          -3400001,
+          -3000004,
+          48309,
+          48391,
+          48800
+        ]
+      },
+      "title": "Bánh mì nguyên cám kẹp thịt thăn heo chiên xù, dưa leo và bắp cải tím",
+      "groups": [
+        "bread_other"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_253.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000004,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 514.0,
+          "protein_g": 20.66,
+          "carbs_g": 46.16,
+          "fat_g": 28.72,
+          "sodium_mg": 499.0,
+          "fiber_lower_bound_g": 8.559999999999999,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-4",
+        "solid_reference_g": 371.0,
+        "total_ingredient_g": 371.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000004
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3000040,
+            56.0
+          ],
+          [
+            -3000013,
+            15.0
+          ],
+          [
+            48310,
+            80
+          ],
+          [
+            50641,
+            200
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200047,
+          -3000040,
+          48310,
+          50641
+        ]
+      },
+      "title": "Bánh mì nướng nguyên cám với trứng vịt đúc thịt và cà chua",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000005,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 540.189169952,
+          "protein_g": 31.57,
+          "carbs_g": 63.535000000000004,
+          "fat_g": 18.235,
+          "sodium_mg": 226.4,
+          "fiber_lower_bound_g": 12.364999999999998,
+          "fruit_veg_lower_bound_g": 205.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-5",
+        "solid_reference_g": 520.0,
+        "total_ingredient_g": 520.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000005
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300025,
+            110.0
+          ],
+          [
+            -3300017,
+            2.0
+          ],
+          [
+            -3000013,
+            3.0
+          ],
+          [
+            645,
+            200
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            48389,
+            95
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300025,
+          -3300017,
+          645,
+          48349,
+          48389
+        ]
+      },
+      "title": "Khoai lang nướng với đùi gà rán, bông cải và bắp cải tím",
+      "groups": [
+        "broccoli"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000006,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 546.07,
+          "protein_g": 43.539,
+          "carbs_g": 58.75,
+          "fat_g": 16.573999999999998,
+          "sodium_mg": 542.5,
+          "fiber_lower_bound_g": 10.77,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-6",
+        "solid_reference_g": 630.0,
+        "total_ingredient_g": 630.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000006
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300028,
+            92.0
+          ],
+          [
+            -3200042,
+            3.0
+          ],
+          [
+            -3000013,
+            2.0
+          ],
+          [
+            -3000005,
+            54.0
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            48984,
+            134
+          ],
+          [
+            50140,
+            225
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300028,
+          -3000005,
+          48038,
+          48984,
+          50140
+        ]
+      },
+      "title": "Khoai tây nướng với tôm sốt cà chua, trứng luộc và đậu cô ve",
+      "groups": [
+        "cooked_egg",
+        "potato"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_258.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000007,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 458.86875,
+          "protein_g": 50.95,
+          "carbs_g": 30.325,
+          "fat_g": 15.7,
+          "sodium_mg": 366.9,
+          "fiber_lower_bound_g": 6.205,
+          "fruit_veg_lower_bound_g": 160.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-7",
+        "solid_reference_g": 515.0,
+        "total_ingredient_g": 515.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000007
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300032,
+            230.0
+          ],
+          [
+            27517,
+            25
+          ],
+          [
+            48433,
+            60
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            49650,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300032,
+          27517,
+          48433,
+          48800,
+          49650
+        ]
+      },
+      "title": "Bún gạo trộn tôm hấp, dưa leo, cà rốt và đậu phộng",
+      "groups": [
+        "carrot",
+        "peanut"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_214.webp"
+    },
+    {
+      "item": {
+        "meal_id": 2133000008,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 723.53,
+          "protein_g": 58.407000000000004,
+          "fat_g": 28.830000000000002,
+          "carbs_g": 61.202,
+          "sodium_mg": 102.78,
+          "fiber_lower_bound_g": 12.33,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-8",
+        "solid_reference_g": 563.0,
+        "total_ingredient_g": 563.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000008
+        ],
+        "complete_recipe_signature": [
+          [
+            48164,
+            150
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            49846,
+            100
+          ],
+          [
+            50140,
+            225
+          ]
+        ],
+        "repeat_food_ids": [
+          48164,
+          49628,
+          49846,
+          50140
+        ]
+      },
+      "title": "Khoai tây nướng, bò quay, nấm áp chảo và đậu Hà Lan",
+      "groups": [
+        "beef",
+        "potato"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000009,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 654.139169952,
+          "protein_g": 46.83,
+          "fat_g": 22.81,
+          "carbs_g": 65.25,
+          "sodium_mg": 127.2,
+          "fiber_lower_bound_g": 15.099999999999998,
+          "fruit_veg_lower_bound_g": 230.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-9",
+        "solid_reference_g": 580.0,
+        "total_ingredient_g": 580.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000009
+        ],
+        "complete_recipe_signature": [
+          [
+            645,
+            200
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            50333,
+            150
+          ]
+        ],
+        "repeat_food_ids": [
+          645,
+          48038,
+          48349,
+          50333
+        ]
+      },
+      "title": "Khoai lang nướng, cá hồi đút lò, đậu cô ve và bông cải",
+      "groups": [
+        "broccoli",
+        "salmon"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000010,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 598.7,
+          "protein_g": 57.190000000000005,
+          "fat_g": 17.5,
+          "carbs_g": 55.059999999999995,
+          "sodium_mg": 136.2,
+          "fiber_lower_bound_g": 11.44,
+          "fruit_veg_lower_bound_g": 80.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-10",
+        "solid_reference_g": 530.0,
+        "total_ingredient_g": 530.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000010
+        ],
+        "complete_recipe_signature": [
+          [
+            4687,
+            200
+          ],
+          [
+            48433,
+            80
+          ],
+          [
+            49846,
+            100
+          ],
+          [
+            50034,
+            150
+          ]
+        ],
+        "repeat_food_ids": [
+          4687,
+          48433,
+          49846,
+          50034
+        ]
+      },
+      "title": "Khoai tây luộc, đùi heo nướng, đậu Hà Lan và cà rốt",
+      "groups": [
+        "carrot"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000011,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 553.0652529568,
+          "protein_g": 27.811999999999998,
+          "fat_g": 25.91,
+          "carbs_g": 51.471999999999994,
+          "sodium_mg": 351.48,
+          "fiber_lower_bound_g": 7.36,
+          "fruit_veg_lower_bound_g": 90.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-11",
+        "solid_reference_g": 508.0,
+        "total_ingredient_g": 508.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000011
+        ],
+        "complete_recipe_signature": [
+          [
+            645,
+            180
+          ],
+          [
+            48990,
+            150
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          645,
+          48990,
+          49628,
+          50499
+        ]
+      },
+      "title": "Khoai lang nướng với trứng bác, nấm và rau bina",
+      "groups": [
+        "cooked_egg",
+        "spinach"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000012,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 616.1,
+          "protein_g": 47.448,
+          "fat_g": 20.606,
+          "carbs_g": 63.472,
+          "sodium_mg": 124.2,
+          "fiber_lower_bound_g": 11.26,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-12",
+        "solid_reference_g": 590.0,
+        "total_ingredient_g": 590.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000012
+        ],
+        "complete_recipe_signature": [
+          [
+            3766,
+            60
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            8098,
+            200
+          ],
+          [
+            48599,
+            130
+          ],
+          [
+            48800,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          3766,
+          3877,
+          8098,
+          48599,
+          48800
+        ]
+      },
+      "title": "Hạt diêm mạch với gà quay, bơ và xoài, kèm dưa leo",
+      "groups": [
+        "chicken"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000013,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 579.15,
+          "protein_g": 40.385000000000005,
+          "fat_g": 20.075,
+          "carbs_g": 60.52,
+          "sodium_mg": 68.2,
+          "fiber_lower_bound_g": 13.36,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-13",
+        "solid_reference_g": 455.0,
+        "total_ingredient_g": 455.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000013
+        ],
+        "complete_recipe_signature": [
+          [
+            8098,
+            200
+          ],
+          [
+            49703,
+            80
+          ],
+          [
+            49846,
+            100
+          ],
+          [
+            50048,
+            75
+          ]
+        ],
+        "repeat_food_ids": [
+          8098,
+          49703,
+          49846,
+          50048
+        ]
+      },
+      "title": "Hạt diêm mạch với sườn thăn heo nướng, đậu Hà Lan và hành tây nướng",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000014,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 583.89,
+          "protein_g": 22.413,
+          "fat_g": 21.540000000000003,
+          "carbs_g": 78.4545,
+          "sodium_mg": 21.7,
+          "fiber_lower_bound_g": 20.835,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-14",
+        "solid_reference_g": 596.0,
+        "total_ingredient_g": 596.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000014
+        ],
+        "complete_recipe_signature": [
+          [
+            3766,
+            60
+          ],
+          [
+            6342,
+            125
+          ],
+          [
+            8098,
+            200
+          ],
+          [
+            49678,
+            11
+          ],
+          [
+            50641,
+            200
+          ]
+        ],
+        "repeat_food_ids": [
+          3766,
+          6342,
+          8098,
+          50641
+        ]
+      },
+      "title": "Hạt diêm mạch, đậu lăng, cà chua và bơ với dầu ô liu",
+      "groups": [],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000015,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 707.7,
+          "protein_g": 57.69,
+          "fat_g": 26.16,
+          "carbs_g": 64.53,
+          "sodium_mg": 227.95,
+          "fiber_lower_bound_g": 13.42,
+          "fruit_veg_lower_bound_g": 110.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-15",
+        "solid_reference_g": 500.0,
+        "total_ingredient_g": 500.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000015
+        ],
+        "complete_recipe_signature": [
+          [
+            22818,
+            150
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            48517,
+            20
+          ],
+          [
+            49791,
+            220
+          ]
+        ],
+        "repeat_food_ids": [
+          22818,
+          48349,
+          48517,
+          49791
+        ]
+      },
+      "title": "Mì nguyên cám với cá hồi hấp, bông cải và phô mai Parmesan",
+      "groups": [
+        "broccoli",
+        "cooked_pasta",
+        "salmon"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000016,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 583.08,
+          "protein_g": 42.852,
+          "fat_g": 20.23,
+          "carbs_g": 61.032,
+          "sodium_mg": 134.07999999999998,
+          "fiber_lower_bound_g": 11.200000000000001,
+          "fruit_veg_lower_bound_g": 90.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-16",
+        "solid_reference_g": 498.0,
+        "total_ingredient_g": 498.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000016
+        ],
+        "complete_recipe_signature": [
+          [
+            48599,
+            100
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            49791,
+            220
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          48599,
+          49628,
+          49791,
+          50499
+        ]
+      },
+      "title": "Mì nguyên cám với gà quay, nấm và rau bina",
+      "groups": [
+        "chicken",
+        "cooked_pasta",
+        "spinach"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000017,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 667.2,
+          "protein_g": 31.745,
+          "fat_g": 11.455,
+          "carbs_g": 116.24249999999999,
+          "sodium_mg": 403.6,
+          "fiber_lower_bound_g": 16.535,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-17",
+        "solid_reference_g": 505.0,
+        "total_ingredient_g": 505.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000017
+        ],
+        "complete_recipe_signature": [
+          [
+            6342,
+            125
+          ],
+          [
+            48517,
+            20
+          ],
+          [
+            49789,
+            270
+          ],
+          [
+            50384,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          6342,
+          48517,
+          49789,
+          50384
+        ]
+      },
+      "title": "Mì Ý với sốt cà chua, đậu lăng và phô mai Parmesan",
+      "groups": [
+        "cooked_pasta"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000018,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 530.36,
+          "protein_g": 38.39,
+          "fat_g": 21.136000000000003,
+          "carbs_g": 51.252,
+          "sodium_mg": 493.2,
+          "fiber_lower_bound_g": 11.62,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-18",
+        "solid_reference_g": 368.0,
+        "total_ingredient_g": 368.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000018
+        ],
+        "complete_recipe_signature": [
+          [
+            3766,
+            60
+          ],
+          [
+            48309,
+            108
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50346,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          3766,
+          48309,
+          48800,
+          50346
+        ]
+      },
+      "title": "Bánh mì nguyên cám với cá hồi nướng, bơ và dưa leo",
+      "groups": [
+        "bread_other"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    },
+    {
+      "item": {
+        "meal_id": 2133000019,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 609.38,
+          "protein_g": 51.702000000000005,
+          "fat_g": 21.73,
+          "carbs_g": 54.872,
+          "sodium_mg": 107.18,
+          "fiber_lower_bound_g": 11.52,
+          "fruit_veg_lower_bound_g": 120.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "starch-19",
+        "solid_reference_g": 578.0,
+        "total_ingredient_g": 578.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2133000019
+        ],
+        "complete_recipe_signature": [
+          [
+            48038,
+            120
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            50140,
+            220
+          ],
+          [
+            50698,
+            150
+          ]
+        ],
+        "repeat_food_ids": [
+          48038,
+          49628,
+          50140,
+          50698
+        ]
+      },
+      "title": "Khoai tây nướng, đùi gà tây hầm, đậu cô ve và nấm",
+      "groups": [
+        "potato"
+      ],
+      "liquids": [],
+      "components": [],
+      "source": "PROTEIN NAP"
+    }
+  ]
+}

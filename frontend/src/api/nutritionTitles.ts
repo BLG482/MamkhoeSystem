@@ -1,6 +1,8 @@
 import catalog from './nutrition-titles.json';
+import reviewedTitles from './nutrition-titles-514.json';
 
 const mealTitles: Record<string, string> = catalog.meals;
+const titles514: Record<string, string> = reviewedTitles;
 const foodTitles: Record<string, [string, number, number] | (string | number)[]> = catalog.foods;
 
 type Portion = { id?: number | string | null; grams: number };
@@ -11,6 +13,8 @@ export function nutritionMealTitle(
   slotOrLabel: string,
   portions: Portion[],
 ) {
+  const reviewedTitle = mealId == null ? undefined : titles514[String(mealId)];
+  if (reviewedTitle) return reviewedTitle;
   const catalogTitle = mealTitles[String(Math.abs(Number(mealId)))];
   if (catalogTitle) return catalogTitle;
 

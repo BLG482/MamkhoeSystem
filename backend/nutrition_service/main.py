@@ -12,7 +12,7 @@ import sys
 from zipfile import ZipFile
 
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import Field, StrictBool
+from pydantic import Field, StrictBool, StrictInt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.processors.base import ProcessorOutput
 from app.schemas.health import Input
@@ -22,8 +22,11 @@ from .evaluation import prepare, grade
 
 BUNDLE = Path(__file__).with_name("model_bundle.zip")
 BUNDLE_HASH = "3728bc96755c705d667c809a51201fcbf7e71ed3760e6e488409d0dfefdcc6c7"
+HISTORY_DAYS = 7
 
 class Settings(BaseSettings):
+    nutrition_514: bool = True
+    nutrition_unavailable_meals: list[StrictInt] = Field(default_factory=list)
     nutrition_swap_ready: bool = True
     nutrition_v7: bool = True
     nutrition_v7_adaptive: bool = False
@@ -40,7 +43,7 @@ class Context(Input):
 
 class Recommend(Input):
     profile: dict
-    recent_days: list[list[int]] = Field(default_factory=list, max_length=3)
+    recent_days: list[list[int]] = Field(default_factory=list, max_length=HISTORY_DAYS)
     liked_items: list[str] = Field(default_factory=list,max_length=500)
     excluded_items: list[str] = Field(default_factory=list,max_length=500)
     context: Context | None = None
@@ -49,6 +52,8 @@ class Feedback(Context):
     a: int
     b: int
     choice: Literal["A","B","TIE","NEITHER","SKIP"]
+    reason_food_id: StrictInt | None = None
+    reason_food_ids: list[StrictInt] | None = Field(default=None, max_length=100)
 
 def summarize(plan):
     if not plan or not plan.get("meal_plan"):
@@ -156,6 +161,7 @@ class Engine:
             validation_snapshot=validation,payload=format_payload(result) if has else {})
 
     def recommend(self,body):
+        body = body.model_copy(update={"recent_days": body.recent_days[:3]})
         args=body.model_dump(exclude={"context","recent_days"})
         ctx=body.context
         if ctx and ctx.preference_shift and not ctx.blind_evaluation:
@@ -241,7 +247,12 @@ class Engine:
 @asynccontextmanager
 async def lifespan(app):
     with TemporaryDirectory(prefix="mamkhoe-nutrition-") as temp:
-        app.state.engine=Engine(Path(temp),Settings().nutrition_history_path)
+        settings = Settings()
+        if settings.nutrition_514:
+            from .engine514 import Engine514
+            app.state.engine = Engine514(Path(temp),settings.nutrition_history_path,settings.nutrition_unavailable_meals)
+        else:
+            app.state.engine = Engine(Path(temp),settings.nutrition_history_path)
         yield
 
 app=FastAPI(title="Mầm Khỏe | Nutrition AI",lifespan=lifespan)
@@ -249,6 +260,8 @@ app=FastAPI(title="Mầm Khỏe | Nutrition AI",lifespan=lifespan)
 @app.get("/health")
 def health(request: Request):
     engine=request.app.state.engine
+    if hasattr(engine, "health"):
+        return engine.health()
     return {"model_version":"lightgbm-417-v6","catalog_size":len(engine.model.items),
             "processor_version":v7.VERSION if engine.v7 else "v6","adaptive":engine.adaptive}
 

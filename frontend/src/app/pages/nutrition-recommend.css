@@ -48,7 +48,13 @@
 .nr-portions strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .nr-portions small{display:block;color:#536960;margin-top:.2rem}
 .nr-small{min-height:36px;padding:.35rem .55rem;font-size:.81rem}
-.nr-swap>.nr-button{margin-top:.85rem}
+.nr-swap-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem}
+.nr-reasons{margin-top:.85rem;padding:.75rem;background:#f5f8f5;border:1px solid #dce7df;border-radius:9px}
+.nr-reasons summary{cursor:pointer;font-weight:600}
+.nr-reasons p{margin:.5rem 0;font-size:.85rem}
+.nr-reasons fieldset{min-width:0;border:0;border-top:1px solid #dce7df;margin:.65rem 0;padding:0}
+.nr-reasons legend{padding-right:.5rem;font-size:.9rem;font-weight:600}
+.nr-swap .nr-reasons label{display:flex;align-items:baseline;gap:.5rem;padding:.25rem 0;font-size:.86rem}
 .nr-error,.nr-notice{border-radius:8px;padding:.7rem .9rem;background:#fceee9;color:#7c271e}
 .nr-notice{background:#eaf5eb;color:#245d3d}
 @media(max-width:740px){.nr-meals{grid-template-columns:1fr}.nr-intro{align-items:flex-start;flex-direction:column}.nr-totals{grid-template-columns:repeat(3,minmax(0,1fr))}}

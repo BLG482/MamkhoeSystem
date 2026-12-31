@@ -10,7 +10,7 @@ type Flags = { healthy_adult_confirmed: boolean; pregnant_or_breastfeeding: bool
 type Prefs = { liked_items: string[]; excluded_items: string[] };
 type Food = { food_id?: number; name: string; grams: number; weighing_note?: string };
 type Meal = { meal_id: number; title: string; label: string; food: Food[]; drink: Food[] };
-type Swap = { a: number; b: number; meal: Meal; feedback: boolean };
+type Swap = { a: number; b: number; meal: Meal; feedback: boolean; reason_food_ids?: { A: number[]; B: number[] } | null };
 type Validation = {
   totals?: Record<string, number>;
   display_vi?: { meals: Meal[] };
@@ -53,9 +53,16 @@ function MealPhoto({label}:{label:string}) {
 }
 
 function MealContent({meal}:{meal:Meal}) {
+  const fruit = meal.meal_id === 2134000023
+    ? meal.food.filter(item => item.food_id === 49137 || item.food_id === 3974)
+    : [];
   return <>
     <h3>{displayTitle(meal)}</h3>
-    <Portions items={meal.food}/>
+    <Portions items={meal.food.filter(item => !fruit.includes(item))}/>
+    {fruit.length > 0 && <>
+      <h4>Trái cây ăn riêng</h4>
+      <Portions items={fruit}/>
+    </>}
     {meal.drink.length>0&&<><h4>Đồ uống</h4><Portions items={meal.drink}/></>}
   </>;
 }
@@ -78,6 +85,7 @@ export function NutritionRecommend() {
   const [response,setResponse]=useState<Result>();
   const [swapMeal,setSwapMeal]=useState<number>();
   const [swapIndex,setSwapIndex]=useState(0);
+  const [reasonFoods,setReasonFoods]=useState<number[]>([]);
   const [saved,setSaved]=useState(false);
   const [notice,setNotice]=useState('');
   const resultRef=useRef<HTMLElement>(null);
@@ -144,6 +152,27 @@ export function NutritionRecommend() {
   }
   const options=response?.validation_snapshot.meal_swaps?.filter(x=>x.a===swapMeal)??[];
   const option=options[swapIndex];
+  function toggleReason(foodId: number) {
+    setReasonFoods(ids => ids.includes(foodId) ? ids.filter(id => id !== foodId) : [...ids, foodId]);
+  }
+  async function saveChoice(result: Result, selection: Swap, choice: 'A'|'B', foods?: number[]) {
+    await api('/recommendations/nutrition/choice','POST',{
+      request_id:result.request_id,a:selection.a,b:selection.b,choice,reason_food_ids:foods?.length ? foods : undefined
+    });
+    checkSession();
+  }
+  async function keepMeal(){
+    if(!response||!option||pending||saved||!consent||!option.feedback)return;
+    setPending(true);setError('');
+    try{
+      await saveChoice(response,option,'A');
+      setSwapMeal(undefined);setReasonFoods([]);
+      setNotice('Đã giữ bữa hiện tại và ghi nhớ lựa chọn.');
+      // The pair has already been answered for this proposal.
+      setResponse({...response,validation_snapshot:{...response.validation_snapshot,
+        meal_swaps:response.validation_snapshot.meal_swaps?.filter(s=>s.a!==option.a||s.b!==option.b)}});
+    }catch(e){setError((e as Error).message)}finally{setPending(false)}
+  }
   async function confirmSwap(){
     if(!response?.plan||!option||pending||saved)return;
     setPending(true);setError('');
@@ -158,8 +187,7 @@ export function NutritionRecommend() {
       setNotice('Đã đổi bữa trong thực đơn.');
       if(consent&&option.feedback){
         try{
-          await api('/recommendations/nutrition/choice','POST',{request_id:response.request_id,a:option.a,b:option.b,choice:'B'});
-          checkSession();
+          await saveChoice(response,option,'B',reasonFoods);
           setNotice('Đã đổi bữa và ghi nhớ lựa chọn.');
         }catch{
           if(session()?.token===token)setNotice('Đã đổi bữa. Chưa ghi được lựa chọn vào lịch sử sở thích.');
@@ -262,16 +290,39 @@ export function NutritionRecommend() {
           return <article className="nr-panel nr-meal" key={meal.meal_id}>
             <MealPhoto label={meal.label}/>
             <div className="nr-meal-head"><h4>{meal.label}</h4>
-              {canSwap&&!saved&&<button className="nr-button nr-secondary nr-small" disabled={pending} onClick={()=>{setSwapMeal(preview?undefined:meal.meal_id);setSwapIndex(0);}}>
+              {canSwap&&!saved&&<button className="nr-button nr-secondary nr-small" disabled={pending} onClick={()=>{setSwapMeal(preview?undefined:meal.meal_id);setSwapIndex(0);setReasonFoods([]);}}>
                 {preview?'Hủy xem':<><ArrowLeftRight size={15}/> Đổi bữa</>}
               </button>}
             </div>
             {preview?<div className="nr-swap">
-              <label>Bữa thay thế<select value={swapIndex} disabled={pending} onChange={e=>setSwapIndex(Number(e.target.value))}>
+              <label>Bữa thay thế<select value={swapIndex} disabled={pending} onChange={e=>{setSwapIndex(Number(e.target.value));setReasonFoods([]);}}>
                 {options.map((swap,i)=><option value={i} key={swap.b}>{displayTitle(swap.meal)}</option>)}
               </select></label>
               <MealContent meal={option.meal}/>
-              <button className="nr-button nr-primary" disabled={pending} onClick={confirmSwap}>{pending?'Đang đổi…':'Xác nhận đổi bữa'}</button>
+              {consent&&option.feedback&&option.reason_food_ids&&
+                (option.reason_food_ids.A.length>0||option.reason_food_ids.B.length>0)&&
+                <details className="nr-reasons">
+                  <summary>Lý do đổi bữa (không bắt buộc){reasonFoods.length > 0 && ` · Đã chọn ${reasonFoods.length}`}</summary>
+                  <p>Có thể chọn nhiều món hoặc để trống.</p>
+                  {[
+                    { title: 'Không thích bữa hiện tại vì…', ids: option.reason_food_ids.A, meal },
+                    { title: 'Thích bữa thay thế vì…', ids: option.reason_food_ids.B, meal: option.meal },
+                  ].filter(group => group.ids.length > 0).map(group =>
+                    <fieldset key={group.title} disabled={pending}>
+                      <legend>{group.title}</legend>
+                      {group.ids.map(id => <label key={id}>
+                        <input type="checkbox" checked={reasonFoods.includes(id)} onChange={() => toggleReason(id)} />
+                        <span>{[...group.meal.food, ...group.meal.drink].find(food => food.food_id === id)?.name ?? label('food:'+id)}</span>
+                      </label>)}
+                    </fieldset>
+                  )}
+                  {reasonFoods.length > 0 && <button type="button" className="nr-button nr-secondary nr-small"
+                    disabled={pending} onClick={() => setReasonFoods([])}>Bỏ qua lý do</button>}
+                </details>}
+              <div className="nr-swap-actions">
+                <button className="nr-button nr-primary" disabled={pending} onClick={confirmSwap}>{pending?'Đang xử lý…':'Xác nhận đổi bữa'}</button>
+                {consent&&option.feedback&&<button className="nr-button nr-secondary" disabled={pending} onClick={keepMeal}>Giữ bữa hiện tại</button>}
+              </div>
             </div>:<MealContent meal={meal}/>}
           </article>;
         })}</div>

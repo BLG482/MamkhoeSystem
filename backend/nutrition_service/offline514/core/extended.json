@@ -1,0 +1,4088 @@
+{
+  "nap": "5ec0a55eeeba8ff53110072bcf1a4a3ed6d15a3fec61abb45b8b169380f4fbc7",
+  "bank": "f23da48b395f72531c87a25884d3201d96c7ff8f76523430bc77c5d0e1376e8d",
+  "base": "2688812ff33c2fab18a9f93e40486b2b257e033c06e32ff11d31ba267baba08f",
+  "extra": [
+    {
+      "item": {
+        "meal_id": 2134000000,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 776.36,
+          "protein_g": 25.237000000000002,
+          "carbs_g": 107.62,
+          "fat_g": 30.495,
+          "sodium_mg": 559.0,
+          "fiber_lower_bound_g": 12.66,
+          "fruit_veg_lower_bound_g": 250.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-0",
+        "solid_reference_g": 699.0,
+        "total_ingredient_g": 699.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000000
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3000040,
+            56.0
+          ],
+          [
+            -3000013,
+            15.0
+          ],
+          [
+            3767,
+            150
+          ],
+          [
+            3894,
+            250
+          ],
+          [
+            48309,
+            108
+          ],
+          [
+            48800,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200047,
+          -3000040,
+          3767,
+          3894,
+          48309,
+          48800
+        ]
+      },
+      "title": "Bánh mì nguyên cám kẹp trứng vịt đúc thịt, dưa leo, kèm chuối và nước cam",
+      "groups": [
+        "banana",
+        "bread_other",
+        "orange_juice"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp",
+      "evidence": [
+        {
+          "code": "VPF-000146",
+          "name": "Trứng đúc thịt rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp",
+          "image_sha256": "4a3051ab361ad78d49dbcf4a0e47a40f133d0d8ed0c88c6e9092cadca303f75f",
+          "values": {
+            "kcal": 282,
+            "protein_g": 10.7,
+            "carbs_g": 0.8,
+            "fat_g": 26.2,
+            "sodium_mg": 119,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48309,
+          "grams": 108,
+          "name": "Bread, wholemeal, average",
+          "values": {
+            "kcal": 234.36,
+            "protein_g": 10.152000000000001,
+            "fat_g": 2.7,
+            "carbs_g": 45.36,
+            "sodium_mg": 432.0,
+            "fiber_lower_bound_g": 7.56,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48800,
+          "grams": 100,
+          "name": "Cucumber, raw, flesh and skin",
+          "values": {
+            "kcal": 14.0,
+            "protein_g": 1.0,
+            "fat_g": 0.6,
+            "carbs_g": 1.2,
+            "sodium_mg": 4.0,
+            "fiber_lower_bound_g": 0.7,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 3767,
+          "grams": 150,
+          "name": "Bananas, raw",
+          "values": {
+            "kcal": 133.5,
+            "protein_g": 1.635,
+            "fat_g": 0.495,
+            "carbs_g": 34.26,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.9,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 3894,
+          "grams": 250,
+          "name": "Orange juice, raw",
+          "values": {
+            "kcal": 112.5,
+            "protein_g": 1.75,
+            "fat_g": 0.5,
+            "carbs_g": 26.0,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 0.5,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03802746148693908
+    },
+    {
+      "item": {
+        "meal_id": 2134000001,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 786.439169952,
+          "protein_g": 33.924,
+          "carbs_g": 86.229,
+          "fat_g": 36.971,
+          "sodium_mg": 218.8,
+          "fiber_lower_bound_g": 11.95,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-1",
+        "solid_reference_g": 505.0,
+        "total_ingredient_g": 505.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000001
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300025,
+            110.0
+          ],
+          [
+            -3300017,
+            2.0
+          ],
+          [
+            -3000013,
+            3.0
+          ],
+          [
+            645,
+            200
+          ],
+          [
+            3766,
+            60
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            5236,
+            30
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300025,
+          -3300017,
+          645,
+          3766,
+          3877,
+          5236
+        ]
+      },
+      "title": "Khoai lang nướng, đùi gà rán, bơ, xoài và hạt điều",
+      "groups": [],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp",
+      "evidence": [
+        {
+          "code": "VPF-000126",
+          "name": "Đùi gà rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp",
+          "image_sha256": "958172715336b2b49be71a2c1edd869db6be570021b1176abd0b31d411b1e0cc",
+          "values": {
+            "kcal": 251,
+            "protein_g": 24.3,
+            "carbs_g": 0.9,
+            "fat_g": 17.4,
+            "sodium_mg": 167,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 645,
+          "grams": 200,
+          "name": "Batata doce assada",
+          "values": {
+            "kcal": 237.539169952,
+            "protein_g": 2.0,
+            "fat_g": 0.0,
+            "carbs_g": 56.6,
+            "sodium_mg": 46.0,
+            "fiber_lower_bound_g": 6.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3877,
+          "grams": 100,
+          "name": "Mangos, raw",
+          "values": {
+            "kcal": 60.0,
+            "protein_g": 0.82,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03421984951441622
+    },
+    {
+      "item": {
+        "meal_id": 2134000002,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 785.85,
+          "protein_g": 23.977,
+          "fat_g": 34.553,
+          "carbs_g": 104.254,
+          "sodium_mg": 84.0,
+          "fiber_lower_bound_g": 14.605,
+          "fruit_veg_lower_bound_g": 150.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-2",
+        "solid_reference_g": 415,
+        "total_ingredient_g": 415,
+        "fiber_total_g": 14.605,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            3399,
+            60
+          ],
+          [
+            3767,
+            150
+          ],
+          [
+            3974,
+            15
+          ],
+          [
+            5228,
+            30
+          ],
+          [
+            50093,
+            160
+          ]
+        ],
+        "repeat_food_ids": [
+          3399,
+          3767,
+          3974,
+          5228,
+          50093
+        ]
+      },
+      "title": "Cháo yến mạch với granola, chuối, nho khô và hạnh nhân",
+      "groups": [
+        "almond",
+        "banana",
+        "raisin"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 50093,
+          "grams": 160,
+          "name": "Porridge oats, unfortified, cooked, made up with semi-skimmed milk",
+          "values": {
+            "kcal": 134.4,
+            "protein_g": 7.36,
+            "fat_g": 3.68,
+            "carbs_g": 19.36,
+            "sodium_mg": 62.4,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3399,
+          "grams": 60,
+          "name": "Cereals ready-to-eat, granola, homemade",
+          "values": {
+            "kcal": 293.4,
+            "protein_g": 8.202,
+            "fat_g": 14.585999999999999,
+            "carbs_g": 32.328,
+            "sodium_mg": 15.6,
+            "fiber_lower_bound_g": 5.34,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3767,
+          "grams": 150,
+          "name": "Bananas, raw",
+          "values": {
+            "kcal": 133.5,
+            "protein_g": 1.635,
+            "fat_g": 0.495,
+            "carbs_g": 34.26,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.9,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 3974,
+          "grams": 15,
+          "name": "Raisins, golden, seedless",
+          "values": {
+            "kcal": 45.15,
+            "protein_g": 0.49199999999999994,
+            "fat_g": 0.03,
+            "carbs_g": 12.003,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.495,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5228,
+          "grams": 30,
+          "name": "Nuts, almonds, dry roasted, without salt added",
+          "values": {
+            "kcal": 179.4,
+            "protein_g": 6.288,
+            "fat_g": 15.762,
+            "carbs_g": 6.303000000000001,
+            "sodium_mg": 0.9,
+            "fiber_lower_bound_g": 3.27,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.048420181968568975
+    },
+    {
+      "item": {
+        "meal_id": 2134000003,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 816.86875,
+          "protein_g": 30.438000000000002,
+          "carbs_g": 87.793,
+          "fat_g": 41.016,
+          "sodium_mg": 255.8,
+          "fiber_lower_bound_g": 9.245000000000001,
+          "fruit_veg_lower_bound_g": 220.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-3",
+        "solid_reference_g": 537.0,
+        "total_ingredient_g": 537.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000003
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300012,
+            80.0
+          ],
+          [
+            -3200042,
+            4.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3200020,
+            25.0
+          ],
+          [
+            3767,
+            120
+          ],
+          [
+            27517,
+            25
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300012,
+          -3200020,
+          3767,
+          27517,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với thịt kho dừa và dưa leo, kèm chuối và đậu phộng",
+      "groups": [
+        "banana",
+        "peanut"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_175.webp",
+      "evidence": [
+        {
+          "code": "VPF-000061",
+          "name": "Thịt mông sấn kho cùi dừa",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_175.webp",
+          "image_sha256": "27b42566b8e91af1882cff04cc1375b5802ff068ec5456e876a7c0e66946cff5",
+          "values": {
+            "kcal": 309,
+            "protein_g": 14.4,
+            "carbs_g": 4.5,
+            "fat_g": 25.9,
+            "sodium_mg": 241.9,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48800,
+          "grams": 100,
+          "name": "Cucumber, raw, flesh and skin",
+          "values": {
+            "kcal": 14.0,
+            "protein_g": 1.0,
+            "fat_g": 0.6,
+            "carbs_g": 1.2,
+            "sodium_mg": 4.0,
+            "fiber_lower_bound_g": 0.7,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 3767,
+          "grams": 120,
+          "name": "Bananas, raw",
+          "values": {
+            "kcal": 106.8,
+            "protein_g": 1.308,
+            "fat_g": 0.396,
+            "carbs_g": 27.408,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.12,
+            "fruit_veg_lower_bound_g": 120
+          }
+        },
+        {
+          "food_id": 27517,
+          "grams": 25,
+          "name": "Peanuts, roasted",
+          "values": {
+            "kcal": 149.46875,
+            "protein_g": 7.25,
+            "fat_g": 12.5,
+            "carbs_g": 2.125,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 2.725,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.030848591037421873
+    },
+    {
+      "item": {
+        "meal_id": 2134000004,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 762.86875,
+          "protein_g": 31.77,
+          "carbs_g": 104.865,
+          "fat_g": 27.3,
+          "sodium_mg": 351.3,
+          "fiber_lower_bound_g": 12.305,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-4",
+        "solid_reference_g": 592.0,
+        "total_ingredient_g": 592.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000004
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300007,
+            80.0
+          ],
+          [
+            -3000013,
+            7.0
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            27517,
+            25
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            49649,
+            280
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300007,
+          3877,
+          27517,
+          48800,
+          49649
+        ]
+      },
+      "title": "Mì trứng trộn đậu phụ rán, đậu phộng và dưa leo, kèm xoài",
+      "groups": [
+        "peanut"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+      "evidence": [
+        {
+          "code": "VPF-000124",
+          "name": "Đậu phụ rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+          "image_sha256": "d32535f6ef3b12abb98e6dc369b4d91f1438b803103824d2aedbdac8b517b569",
+          "values": {
+            "kcal": 139,
+            "protein_g": 8.7,
+            "carbs_g": 0.6,
+            "fat_g": 11.3,
+            "sodium_mg": 6,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49649,
+          "grams": 280,
+          "name": "Noodles, egg, thick, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 400.4,
+            "protein_g": 14.0,
+            "fat_g": 2.52,
+            "carbs_g": 85.96,
+            "sodium_mg": 338.8,
+            "fiber_lower_bound_g": 7.28,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 27517,
+          "grams": 25,
+          "name": "Peanuts, roasted",
+          "values": {
+            "kcal": 149.46875,
+            "protein_g": 7.25,
+            "fat_g": 12.5,
+            "carbs_g": 2.125,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 2.725,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48800,
+          "grams": 100,
+          "name": "Cucumber, raw, flesh and skin",
+          "values": {
+            "kcal": 14.0,
+            "protein_g": 1.0,
+            "fat_g": 0.6,
+            "carbs_g": 1.2,
+            "sodium_mg": 4.0,
+            "fiber_lower_bound_g": 0.7,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 3877,
+          "grams": 100,
+          "name": "Mangos, raw",
+          "values": {
+            "kcal": 60.0,
+            "protein_g": 0.82,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.038501052769562304
+    },
+    {
+      "item": {
+        "meal_id": 2134000005,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 805.25,
+          "protein_g": 25.395000000000003,
+          "fat_g": 24.765,
+          "carbs_g": 130.095,
+          "sodium_mg": 600.0,
+          "fiber_lower_bound_g": 13.51,
+          "fruit_veg_lower_bound_g": 250.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-5",
+        "solid_reference_g": 555,
+        "total_ingredient_g": 555,
+        "fiber_total_g": 13.51,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            3767,
+            150
+          ],
+          [
+            48310,
+            80
+          ],
+          [
+            49137,
+            100
+          ],
+          [
+            49829,
+            25
+          ],
+          [
+            50184,
+            200
+          ]
+        ],
+        "repeat_food_ids": [
+          3767,
+          48310,
+          49137,
+          49829,
+          50184
+        ]
+      },
+      "title": "Bánh mì nướng với bơ đậu phộng, chuối, kèm cháo gạo sữa và nho xanh",
+      "groups": [
+        "banana"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 48310,
+          "grams": 80,
+          "name": "Bread, wholemeal, toasted",
+          "values": {
+            "kcal": 204.0,
+            "protein_g": 8.96,
+            "fat_g": 2.32,
+            "carbs_g": 39.36,
+            "sodium_mg": 376.0,
+            "fiber_lower_bound_g": 6.56,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49829,
+          "grams": 25,
+          "name": "Peanut butter, smooth",
+          "values": {
+            "kcal": 151.75,
+            "protein_g": 5.7,
+            "fat_g": 12.95,
+            "carbs_g": 3.275,
+            "sodium_mg": 87.5,
+            "fiber_lower_bound_g": 1.65,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3767,
+          "grams": 150,
+          "name": "Bananas, raw",
+          "values": {
+            "kcal": 133.5,
+            "protein_g": 1.635,
+            "fat_g": 0.495,
+            "carbs_g": 34.26,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.9,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 50184,
+          "grams": 200,
+          "name": "Pudding, rice, homemade, with semi-skimmed milk",
+          "values": {
+            "kcal": 254.0,
+            "protein_g": 8.4,
+            "fat_g": 8.8,
+            "carbs_g": 38.0,
+            "sodium_mg": 134.0,
+            "fiber_lower_bound_g": 0.2,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49137,
+          "grams": 100,
+          "name": "Grapes, green",
+          "values": {
+            "kcal": 62.0,
+            "protein_g": 0.7,
+            "fat_g": 0.2,
+            "carbs_g": 15.2,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.04917106488668119
+    },
+    {
+      "item": {
+        "meal_id": 2134000006,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 783.7,
+          "protein_g": 32.586,
+          "carbs_g": 100.197,
+          "fat_g": 31.515,
+          "sodium_mg": 347.1,
+          "fiber_lower_bound_g": 10.209999999999999,
+          "fruit_veg_lower_bound_g": 220.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-6",
+        "solid_reference_g": 736.0,
+        "total_ingredient_g": 736.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000006
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300030,
+            7.0
+          ],
+          [
+            -3300023,
+            33.0
+          ],
+          [
+            -3300005,
+            10.0
+          ],
+          [
+            -3200064,
+            200.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3200026,
+            10.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000005,
+            26.0
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300030,
+          -3300023,
+          -3300005,
+          -3200064,
+          -3200030,
+          -3000005,
+          3877,
+          5236,
+          48038,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt, sườn xào chua ngọt và đậu cô ve, kèm xoài và hạt điều",
+      "groups": [],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+      "evidence": [
+        {
+          "code": "VPF-000181",
+          "name": "Sườn xào chua ngọt",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+          "image_sha256": "8808efc1a5774c573b8fdec40087a329da2afdfb3a1de87d49207c035906fe60",
+          "values": {
+            "kcal": 289,
+            "protein_g": 17.3,
+            "carbs_g": 18.8,
+            "fat_g": 16,
+            "sodium_mg": 335.3,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48038,
+          "grams": 120,
+          "name": "Beans, green, boiled in unsalted water",
+          "values": {
+            "kcal": 31.2,
+            "protein_g": 2.52,
+            "fat_g": 0.36,
+            "carbs_g": 4.8,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 4.919999999999999,
+            "fruit_veg_lower_bound_g": 120
+          }
+        },
+        {
+          "food_id": 3877,
+          "grams": 100,
+          "name": "Mangos, raw",
+          "values": {
+            "kcal": 60.0,
+            "protein_g": 0.82,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03964144443026669
+    },
+    {
+      "item": {
+        "meal_id": 2134000007,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 835.86875,
+          "protein_g": 37.55,
+          "carbs_g": 118.085,
+          "fat_g": 26.62,
+          "sodium_mg": 689.3,
+          "fiber_lower_bound_g": 14.105,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-7",
+        "solid_reference_g": 730.8,
+        "total_ingredient_g": 730.8,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000007
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300013,
+            85.0
+          ],
+          [
+            -3300009,
+            130.0
+          ],
+          [
+            -3000030,
+            0.8
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            27517,
+            25
+          ],
+          [
+            48391,
+            100
+          ],
+          [
+            49137,
+            100
+          ],
+          [
+            49649,
+            280
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300013,
+          -3300009,
+          27517,
+          48391,
+          49137,
+          49649
+        ]
+      },
+      "title": "Mì trứng với mực xào dứa, bắp cải tím và đậu phộng, kèm nho",
+      "groups": [
+        "peanut"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_281.webp",
+      "evidence": [
+        {
+          "code": "VPF-000167",
+          "name": "Mực xào dứa",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_281.webp",
+          "image_sha256": "f37732be672250d264a509e0d3521b88fed51d37e8a8c3ddf60811d9788e68d9",
+          "values": {
+            "kcal": 203,
+            "protein_g": 14.5,
+            "carbs_g": 11.1,
+            "fat_g": 11.1,
+            "sodium_mg": 340,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49649,
+          "grams": 280,
+          "name": "Noodles, egg, thick, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 400.4,
+            "protein_g": 14.0,
+            "fat_g": 2.52,
+            "carbs_g": 85.96,
+            "sodium_mg": 338.8,
+            "fiber_lower_bound_g": 7.28,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48391,
+          "grams": 100,
+          "name": "Cabbage, red, raw",
+          "values": {
+            "kcal": 21.0,
+            "protein_g": 1.1,
+            "fat_g": 0.3,
+            "carbs_g": 3.7,
+            "sodium_mg": 8.0,
+            "fiber_lower_bound_g": 2.9,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 27517,
+          "grams": 25,
+          "name": "Peanuts, roasted",
+          "values": {
+            "kcal": 149.46875,
+            "protein_g": 7.25,
+            "fat_g": 12.5,
+            "carbs_g": 2.125,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 2.725,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49137,
+          "grams": 100,
+          "name": "Grapes, green",
+          "values": {
+            "kcal": 62.0,
+            "protein_g": 0.7,
+            "fat_g": 0.2,
+            "carbs_g": 15.2,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.03140594740502026
+    },
+    {
+      "item": {
+        "meal_id": 2134000008,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 805.15,
+          "protein_g": 31.879,
+          "carbs_g": 98.149,
+          "fat_g": 35.691,
+          "sodium_mg": 60.8,
+          "fiber_lower_bound_g": 19.849999999999998,
+          "fruit_veg_lower_bound_g": 150.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-8",
+        "solid_reference_g": 644.0,
+        "total_ingredient_g": 644.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000008
+        ],
+        "complete_recipe_signature": [
+          [
+            -3400001,
+            60.0
+          ],
+          [
+            -3000013,
+            10.0
+          ],
+          [
+            -3000004,
+            9.0
+          ],
+          [
+            3766,
+            60
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            49837,
+            150
+          ],
+          [
+            49846,
+            100
+          ],
+          [
+            50140,
+            225
+          ]
+        ],
+        "repeat_food_ids": [
+          -3400001,
+          -3000004,
+          3766,
+          5236,
+          49837,
+          49846,
+          50140
+        ]
+      },
+      "title": "Khoai tây nướng với thịt thăn heo chiên xù, đậu Hà Lan, bơ, lê và hạt điều",
+      "groups": [
+        "potato"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_253.webp",
+      "evidence": [
+        {
+          "code": "VPF-000139",
+          "name": "Thịt lợn chiên xù",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_253.webp",
+          "image_sha256": "e0fc229309c38d8e04776ee35be8ed6e6d24cc63fcdd50dc6a37894c3e38fcd1",
+          "values": {
+            "kcal": 204,
+            "protein_g": 12.3,
+            "carbs_g": 6.6,
+            "fat_g": 14.3,
+            "sodium_mg": 50,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50140,
+          "grams": 225,
+          "name": "Potatoes, old, baked, flesh and skin",
+          "values": {
+            "kcal": 218.25,
+            "protein_g": 5.625,
+            "fat_g": 0.45,
+            "carbs_g": 50.85,
+            "sodium_mg": 4.5,
+            "fiber_lower_bound_g": 5.85,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49846,
+          "grams": 100,
+          "name": "Peas, boiled in unsalted water",
+          "values": {
+            "kcal": 79.0,
+            "protein_g": 6.7,
+            "fat_g": 1.6,
+            "carbs_g": 10.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 5.6,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49837,
+          "grams": 150,
+          "name": "Pears, average, raw, flesh only",
+          "values": {
+            "kcal": 66.0,
+            "protein_g": 0.45,
+            "fat_g": 0.15,
+            "carbs_g": 16.95,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 4.05,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.04493696826678264
+    },
+    {
+      "item": {
+        "meal_id": 2134000009,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 806.39,
+          "protein_g": 35.05,
+          "carbs_g": 106.0,
+          "fat_g": 29.789,
+          "sodium_mg": 386.8,
+          "fiber_lower_bound_g": 10.76,
+          "fruit_veg_lower_bound_g": 240.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-9",
+        "solid_reference_g": 692.0,
+        "total_ingredient_g": 692.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000009
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300028,
+            92.0
+          ],
+          [
+            -3200042,
+            3.0
+          ],
+          [
+            -3000013,
+            2.0
+          ],
+          [
+            -3000005,
+            54.0
+          ],
+          [
+            774,
+            20
+          ],
+          [
+            49678,
+            11
+          ],
+          [
+            49789,
+            270
+          ],
+          [
+            49837,
+            150
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300028,
+          -3000005,
+          774,
+          49789,
+          49837,
+          50499
+        ]
+      },
+      "title": "Mì Ý với tôm sốt cà chua, rau bina và dầu ô liu, kèm lê và óc chó",
+      "groups": [
+        "cooked_pasta",
+        "spinach"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_258.webp",
+      "evidence": [
+        {
+          "code": "VPF-000144",
+          "name": "Tôm sốt cà chua",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_258.webp",
+          "image_sha256": "501bfc061eb017488461c7a2e0ff97da33e32977ca66adf9234387e8caa8fead",
+          "values": {
+            "kcal": 105,
+            "protein_g": 16.5,
+            "carbs_g": 3.1,
+            "fat_g": 2.9,
+            "sodium_mg": 337,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49789,
+          "grams": 270,
+          "name": "Pasta, white, spaghetti, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 380.7,
+            "protein_g": 11.88,
+            "fat_g": 1.62,
+            "carbs_g": 85.05,
+            "sodium_mg": 8.1,
+            "fiber_lower_bound_g": 4.59,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50499,
+          "grams": 90,
+          "name": "Spinach, baby, boiled in unsalted water",
+          "values": {
+            "kcal": 18.0,
+            "protein_g": 2.88,
+            "fat_g": 0.6299999999999999,
+            "carbs_g": 0.18,
+            "sodium_mg": 37.8,
+            "fiber_lower_bound_g": 1.08,
+            "fruit_veg_lower_bound_g": 90
+          }
+        },
+        {
+          "food_id": 49678,
+          "grams": 11,
+          "name": "Oil, olive",
+          "values": {
+            "kcal": 98.89,
+            "protein_g": 0.0,
+            "fat_g": 10.989,
+            "carbs_g": 0.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49837,
+          "grams": 150,
+          "name": "Pears, average, raw, flesh only",
+          "values": {
+            "kcal": 66.0,
+            "protein_g": 0.45,
+            "fat_g": 0.15,
+            "carbs_g": 16.95,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 4.05,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 774,
+          "grams": 20,
+          "name": "Noz, miolo",
+          "values": {
+            "kcal": 137.8,
+            "protein_g": 3.34,
+            "fat_g": 13.5,
+            "carbs_g": 0.72,
+            "sodium_mg": 2.4,
+            "fiber_lower_bound_g": 1.04,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03213209489204982
+    },
+    {
+      "item": {
+        "meal_id": 2134000010,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 787.31,
+          "protein_g": 38.465,
+          "carbs_g": 98.16300000000001,
+          "fat_g": 30.014,
+          "sodium_mg": 515.1,
+          "fiber_lower_bound_g": 6.470000000000001,
+          "fruit_veg_lower_bound_g": 0.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-10",
+        "solid_reference_g": 676.8,
+        "total_ingredient_g": 676.8,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000010
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300006,
+            100.0
+          ],
+          [
+            -3000059,
+            45.0
+          ],
+          [
+            -3000030,
+            0.8
+          ],
+          [
+            -3000013,
+            4.0
+          ],
+          [
+            3894,
+            250
+          ],
+          [
+            5228,
+            30
+          ],
+          [
+            48984,
+            67
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300006,
+          -3000059,
+          3894,
+          5228,
+          48984,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với bò xào đậu cô ve và trứng luộc, kèm nước cam và hạnh nhân",
+      "groups": [
+        "almond",
+        "beef",
+        "cooked_egg",
+        "orange_juice"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_77_c3f016a55438bca4a26b2948a7203585.webp",
+      "evidence": [
+        {
+          "code": "VPF-000184",
+          "name": "Thịt bò xào đậu cove",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_77_c3f016a55438bca4a26b2948a7203585.webp",
+          "image_sha256": "a52ab3cb75d27f191a2fe02e0f057461d1e0a4347c5a56fec0feca503e868887",
+          "values": {
+            "kcal": 162,
+            "protein_g": 14.5,
+            "carbs_g": 13.3,
+            "fat_g": 5.7,
+            "sodium_mg": 404,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48984,
+          "grams": 67,
+          "name": "Eggs, chicken, whole, boiled",
+          "values": {
+            "kcal": 95.81,
+            "protein_g": 9.447,
+            "fat_g": 6.4319999999999995,
+            "carbs_g": 0.0,
+            "sodium_mg": 100.5,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3894,
+          "grams": 250,
+          "name": "Orange juice, raw",
+          "values": {
+            "kcal": 112.5,
+            "protein_g": 1.75,
+            "fat_g": 0.5,
+            "carbs_g": 26.0,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 0.5,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5228,
+          "grams": 30,
+          "name": "Nuts, almonds, dry roasted, without salt added",
+          "values": {
+            "kcal": 179.4,
+            "protein_g": 6.288,
+            "fat_g": 15.762,
+            "carbs_g": 6.303000000000001,
+            "sodium_mg": 0.9,
+            "fiber_lower_bound_g": 3.27,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03725089227877214
+    },
+    {
+      "item": {
+        "meal_id": 2134000011,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 795.99,
+          "protein_g": 29.703,
+          "fat_g": 19.87,
+          "carbs_g": 133.9545,
+          "sodium_mg": 20.5,
+          "fiber_lower_bound_g": 23.205,
+          "fruit_veg_lower_bound_g": 210.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-11",
+        "solid_reference_g": 676,
+        "total_ingredient_g": 676,
+        "fiber_total_g": 23.205,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            3766,
+            60
+          ],
+          [
+            6342,
+            125
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            49137,
+            100
+          ],
+          [
+            49678,
+            11
+          ],
+          [
+            49789,
+            270
+          ]
+        ],
+        "repeat_food_ids": [
+          3766,
+          6342,
+          48349,
+          49137,
+          49789
+        ]
+      },
+      "title": "Mì Ý trộn đậu lăng, bơ, bông cải xanh và dầu ô liu, kèm nho xanh",
+      "groups": [
+        "broccoli",
+        "cooked_pasta"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 49789,
+          "grams": 270,
+          "name": "Pasta, white, spaghetti, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 380.7,
+            "protein_g": 11.88,
+            "fat_g": 1.62,
+            "carbs_g": 85.05,
+            "sodium_mg": 8.1,
+            "fiber_lower_bound_g": 4.59,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 6342,
+          "grams": 125,
+          "name": "Lentils, mature seeds, cooked, boiled, without salt",
+          "values": {
+            "kcal": 145.0,
+            "protein_g": 11.275,
+            "fat_g": 0.475,
+            "carbs_g": 25.1625,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 9.875,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48349,
+          "grams": 110,
+          "name": "Broccoli, green, steamed",
+          "values": {
+            "kcal": 37.4,
+            "protein_g": 4.51,
+            "fat_g": 0.55,
+            "carbs_g": 3.85,
+            "sodium_mg": 7.7,
+            "fiber_lower_bound_g": 4.18,
+            "fruit_veg_lower_bound_g": 110
+          }
+        },
+        {
+          "food_id": 49678,
+          "grams": 11,
+          "name": "Oil, olive",
+          "values": {
+            "kcal": 98.89,
+            "protein_g": 0.0,
+            "fat_g": 10.989,
+            "carbs_g": 0.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49137,
+          "grams": 100,
+          "name": "Grapes, green",
+          "values": {
+            "kcal": 62.0,
+            "protein_g": 0.7,
+            "fat_g": 0.2,
+            "carbs_g": 15.2,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.04707345569667964
+    },
+    {
+      "item": {
+        "meal_id": 2134000012,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 805.522060464,
+          "protein_g": 39.2,
+          "carbs_g": 100.25,
+          "fat_g": 30.569,
+          "sodium_mg": 177.1,
+          "fiber_lower_bound_g": 10.709999999999999,
+          "fruit_veg_lower_bound_g": 220.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-12",
+        "solid_reference_g": 616.0,
+        "total_ingredient_g": 616.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000012
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300025,
+            110.0
+          ],
+          [
+            -3300017,
+            2.0
+          ],
+          [
+            -3000013,
+            3.0
+          ],
+          [
+            710,
+            100
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            49678,
+            11
+          ],
+          [
+            49789,
+            270
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300025,
+          -3300017,
+          710,
+          48038,
+          49789
+        ]
+      },
+      "title": "Mì Ý với đùi gà rán, đậu cô ve và dầu ô liu, kèm dứa",
+      "groups": [
+        "cooked_pasta",
+        "pineapple"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp",
+      "evidence": [
+        {
+          "code": "VPF-000126",
+          "name": "Đùi gà rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_240.webp",
+          "image_sha256": "958172715336b2b49be71a2c1edd869db6be570021b1176abd0b31d411b1e0cc",
+          "values": {
+            "kcal": 251,
+            "protein_g": 24.3,
+            "carbs_g": 0.9,
+            "fat_g": 17.4,
+            "sodium_mg": 167,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49789,
+          "grams": 270,
+          "name": "Pasta, white, spaghetti, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 380.7,
+            "protein_g": 11.88,
+            "fat_g": 1.62,
+            "carbs_g": 85.05,
+            "sodium_mg": 8.1,
+            "fiber_lower_bound_g": 4.59,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48038,
+          "grams": 120,
+          "name": "Beans, green, boiled in unsalted water",
+          "values": {
+            "kcal": 31.2,
+            "protein_g": 2.52,
+            "fat_g": 0.36,
+            "carbs_g": 4.8,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 4.919999999999999,
+            "fruit_veg_lower_bound_g": 120
+          }
+        },
+        {
+          "food_id": 49678,
+          "grams": 11,
+          "name": "Oil, olive",
+          "values": {
+            "kcal": 98.89,
+            "protein_g": 0.0,
+            "fat_g": 10.989,
+            "carbs_g": 0.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 710,
+          "grams": 100,
+          "name": "Ananás",
+          "values": {
+            "kcal": 43.732060464,
+            "protein_g": 0.5,
+            "fat_g": 0.2,
+            "carbs_g": 9.5,
+            "sodium_mg": 2.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.034013890966831495
+    },
+    {
+      "item": {
+        "meal_id": 2134000013,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 788.9,
+          "protein_g": 27.605999999999998,
+          "carbs_g": 83.217,
+          "fat_g": 41.675,
+          "sodium_mg": 139.0,
+          "fiber_lower_bound_g": 11.92,
+          "fruit_veg_lower_bound_g": 260.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-13",
+        "solid_reference_g": 561.0,
+        "total_ingredient_g": 561.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000013
+        ],
+        "complete_recipe_signature": [
+          [
+            -3200047,
+            20.0
+          ],
+          [
+            -3000040,
+            56.0
+          ],
+          [
+            -3000013,
+            15.0
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            49837,
+            150
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3200047,
+          -3000040,
+          5236,
+          48349,
+          49837,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với trứng vịt đúc thịt, bông cải xanh, kèm lê và hạt điều",
+      "groups": [
+        "broccoli"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp",
+      "evidence": [
+        {
+          "code": "VPF-000146",
+          "name": "Trứng đúc thịt rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_260.webp",
+          "image_sha256": "4a3051ab361ad78d49dbcf4a0e47a40f133d0d8ed0c88c6e9092cadca303f75f",
+          "values": {
+            "kcal": 282,
+            "protein_g": 10.7,
+            "carbs_g": 0.8,
+            "fat_g": 26.2,
+            "sodium_mg": 119,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48349,
+          "grams": 110,
+          "name": "Broccoli, green, steamed",
+          "values": {
+            "kcal": 37.4,
+            "protein_g": 4.51,
+            "fat_g": 0.55,
+            "carbs_g": 3.85,
+            "sodium_mg": 7.7,
+            "fiber_lower_bound_g": 4.18,
+            "fruit_veg_lower_bound_g": 110
+          }
+        },
+        {
+          "food_id": 49837,
+          "grams": 150,
+          "name": "Pears, average, raw, flesh only",
+          "values": {
+            "kcal": 66.0,
+            "protein_g": 0.45,
+            "fat_g": 0.15,
+            "carbs_g": 16.95,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 4.05,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.037352009126632
+    },
+    {
+      "item": {
+        "meal_id": 2134000014,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 767.4,
+          "protein_g": 35.0,
+          "carbs_g": 119.92,
+          "fat_g": 19.53,
+          "sodium_mg": 712.9,
+          "fiber_lower_bound_g": 9.96,
+          "fruit_veg_lower_bound_g": 190.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-14",
+        "solid_reference_g": 776.0,
+        "total_ingredient_g": 776.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000014
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300030,
+            7.0
+          ],
+          [
+            -3300023,
+            33.0
+          ],
+          [
+            -3300005,
+            10.0
+          ],
+          [
+            -3200064,
+            200.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3200026,
+            10.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000005,
+            26.0
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            49649,
+            280
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300030,
+          -3300023,
+          -3300005,
+          -3200064,
+          -3200030,
+          -3000005,
+          3877,
+          49649,
+          50499
+        ]
+      },
+      "title": "Mì trứng với sườn xào chua ngọt và cải bó xôi, kèm xoài",
+      "groups": [
+        "spinach"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+      "evidence": [
+        {
+          "code": "VPF-000181",
+          "name": "Sườn xào chua ngọt",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+          "image_sha256": "8808efc1a5774c573b8fdec40087a329da2afdfb3a1de87d49207c035906fe60",
+          "values": {
+            "kcal": 289,
+            "protein_g": 17.3,
+            "carbs_g": 18.8,
+            "fat_g": 16,
+            "sodium_mg": 335.3,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49649,
+          "grams": 280,
+          "name": "Noodles, egg, thick, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 400.4,
+            "protein_g": 14.0,
+            "fat_g": 2.52,
+            "carbs_g": 85.96,
+            "sodium_mg": 338.8,
+            "fiber_lower_bound_g": 7.28,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50499,
+          "grams": 90,
+          "name": "Spinach, baby, boiled in unsalted water",
+          "values": {
+            "kcal": 18.0,
+            "protein_g": 2.88,
+            "fat_g": 0.6299999999999999,
+            "carbs_g": 0.18,
+            "sodium_mg": 37.8,
+            "fiber_lower_bound_g": 1.08,
+            "fruit_veg_lower_bound_g": 90
+          }
+        },
+        {
+          "food_id": 3877,
+          "grams": 100,
+          "name": "Mangos, raw",
+          "values": {
+            "kcal": 60.0,
+            "protein_g": 0.82,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.03655199374511346
+    },
+    {
+      "item": {
+        "meal_id": 2134000015,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 777.5391699520001,
+          "protein_g": 22.96,
+          "carbs_g": 81.82000000000001,
+          "fat_g": 39.96,
+          "sodium_mg": 291.3,
+          "fiber_lower_bound_g": 13.159999999999998,
+          "fruit_veg_lower_bound_g": 220.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-15",
+        "solid_reference_g": 552.0,
+        "total_ingredient_g": 552.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000015
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300012,
+            80.0
+          ],
+          [
+            -3200042,
+            4.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3200020,
+            25.0
+          ],
+          [
+            645,
+            200
+          ],
+          [
+            774,
+            20
+          ],
+          [
+            48038,
+            120
+          ],
+          [
+            49137,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300012,
+          -3200020,
+          645,
+          774,
+          48038,
+          49137
+        ]
+      },
+      "title": "Khoai lang nướng với thịt kho dừa và đậu cô ve, kèm nho và óc chó",
+      "groups": [],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_175.webp",
+      "evidence": [
+        {
+          "code": "VPF-000061",
+          "name": "Thịt mông sấn kho cùi dừa",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_175.webp",
+          "image_sha256": "27b42566b8e91af1882cff04cc1375b5802ff068ec5456e876a7c0e66946cff5",
+          "values": {
+            "kcal": 309,
+            "protein_g": 14.4,
+            "carbs_g": 4.5,
+            "fat_g": 25.9,
+            "sodium_mg": 241.9,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 645,
+          "grams": 200,
+          "name": "Batata doce assada",
+          "values": {
+            "kcal": 237.539169952,
+            "protein_g": 2.0,
+            "fat_g": 0.0,
+            "carbs_g": 56.6,
+            "sodium_mg": 46.0,
+            "fiber_lower_bound_g": 6.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48038,
+          "grams": 120,
+          "name": "Beans, green, boiled in unsalted water",
+          "values": {
+            "kcal": 31.2,
+            "protein_g": 2.52,
+            "fat_g": 0.36,
+            "carbs_g": 4.8,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 4.919999999999999,
+            "fruit_veg_lower_bound_g": 120
+          }
+        },
+        {
+          "food_id": 49137,
+          "grams": 100,
+          "name": "Grapes, green",
+          "values": {
+            "kcal": 62.0,
+            "protein_g": 0.7,
+            "fat_g": 0.2,
+            "carbs_g": 15.2,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 774,
+          "grams": 20,
+          "name": "Noz, miolo",
+          "values": {
+            "kcal": 137.8,
+            "protein_g": 3.34,
+            "fat_g": 13.5,
+            "carbs_g": 0.72,
+            "sodium_mg": 2.4,
+            "fiber_lower_bound_g": 1.04,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.001570120316993536
+    },
+    {
+      "item": {
+        "meal_id": 2134000016,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 802.85,
+          "protein_g": 41.426,
+          "carbs_g": 115.172,
+          "fat_g": 23.939999999999998,
+          "sodium_mg": 479.4,
+          "fiber_lower_bound_g": 9.365,
+          "fruit_veg_lower_bound_g": 195.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-16",
+        "solid_reference_g": 691.0,
+        "total_ingredient_g": 691.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000016
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300015,
+            100.0
+          ],
+          [
+            -3000059,
+            80.0
+          ],
+          [
+            -3000030,
+            1.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000006,
+            10.0
+          ],
+          [
+            3877,
+            100
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            48389,
+            95
+          ],
+          [
+            49789,
+            270
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300015,
+          -3000059,
+          -3000006,
+          3877,
+          5236,
+          48389,
+          49789
+        ]
+      },
+      "title": "Mì Ý với bò xào nấm, bắp cải tím, kèm xoài và hạt điều",
+      "groups": [
+        "beef",
+        "carrot",
+        "cooked_pasta"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_82_fec7f2c61199360953a2b9978c867425.webp",
+      "evidence": [
+        {
+          "code": "VPF-000189",
+          "name": "Thịt bò xào nấm",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_82_fec7f2c61199360953a2b9978c867425.webp",
+          "image_sha256": "21d3b536c818cc96cad5d9f60354f1b877b4865822d576cda984a7433a340208",
+          "values": {
+            "kcal": 182,
+            "protein_g": 22.5,
+            "carbs_g": 3.9,
+            "fat_g": 8.5,
+            "sodium_mg": 461,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49789,
+          "grams": 270,
+          "name": "Pasta, white, spaghetti, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 380.7,
+            "protein_g": 11.88,
+            "fat_g": 1.62,
+            "carbs_g": 85.05,
+            "sodium_mg": 8.1,
+            "fiber_lower_bound_g": 4.59,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48389,
+          "grams": 95,
+          "name": "Cabbage, red, boiled in unsalted water",
+          "values": {
+            "kcal": 14.25,
+            "protein_g": 0.76,
+            "fat_g": 0.285,
+            "carbs_g": 2.1849999999999996,
+            "sodium_mg": 5.7,
+            "fiber_lower_bound_g": 2.1849999999999996,
+            "fruit_veg_lower_bound_g": 95
+          }
+        },
+        {
+          "food_id": 3877,
+          "grams": 100,
+          "name": "Mangos, raw",
+          "values": {
+            "kcal": 60.0,
+            "protein_g": 0.82,
+            "fat_g": 0.38,
+            "carbs_g": 14.98,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.6,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.048579435760104706
+    },
+    {
+      "item": {
+        "meal_id": 2134000017,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 796.0,
+          "protein_g": 38.134,
+          "carbs_g": 99.919,
+          "fat_g": 30.911,
+          "sodium_mg": 565.4,
+          "fiber_lower_bound_g": 8.25,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-17",
+        "solid_reference_g": 835.0,
+        "total_ingredient_g": 835.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000017
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300027,
+            30.0
+          ],
+          [
+            -3300016,
+            60.0
+          ],
+          [
+            -3300008,
+            120.0
+          ],
+          [
+            -3200026,
+            3.0
+          ],
+          [
+            -3000003,
+            2.0
+          ],
+          [
+            3766,
+            60
+          ],
+          [
+            3894,
+            250
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            48800,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300027,
+          -3300016,
+          -3300008,
+          3766,
+          3894,
+          5236,
+          48800,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với đậu phụ kho nấm thịt băm, bơ, dưa leo, hạt điều và nước cam",
+      "groups": [
+        "orange_juice"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_162.webp",
+      "evidence": [
+        {
+          "code": "VPF-000048",
+          "name": "Đậu phụ kho nấm",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/11/screenshot_162.webp",
+          "image_sha256": "796327ec10c154ae6c5383e4309c79f7db305b1b1028e84aaae90f5dabc499d8",
+          "values": {
+            "kcal": 194,
+            "protein_g": 22.1,
+            "carbs_g": 6.41,
+            "fat_g": 9,
+            "sodium_mg": 546.9,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48800,
+          "grams": 100,
+          "name": "Cucumber, raw, flesh and skin",
+          "values": {
+            "kcal": 14.0,
+            "protein_g": 1.0,
+            "fat_g": 0.6,
+            "carbs_g": 1.2,
+            "sodium_mg": 4.0,
+            "fiber_lower_bound_g": 0.7,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3894,
+          "grams": 250,
+          "name": "Orange juice, raw",
+          "values": {
+            "kcal": 112.5,
+            "protein_g": 1.75,
+            "fat_g": 0.5,
+            "carbs_g": 26.0,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 0.5,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.04322989949748751
+    },
+    {
+      "item": {
+        "meal_id": 2134000018,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 868.3,
+          "protein_g": 25.337,
+          "fat_g": 36.84,
+          "carbs_g": 115.548,
+          "sodium_mg": 509.0,
+          "fiber_lower_bound_g": 8.935,
+          "fruit_veg_lower_bound_g": 150.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-18",
+        "solid_reference_g": 480,
+        "total_ingredient_g": 480,
+        "fiber_total_g": 8.935,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            774,
+            20
+          ],
+          [
+            3974,
+            15
+          ],
+          [
+            4056,
+            150
+          ],
+          [
+            47988,
+            70
+          ],
+          [
+            49829,
+            25
+          ],
+          [
+            50184,
+            200
+          ]
+        ],
+        "repeat_food_ids": [
+          774,
+          3974,
+          4056,
+          47988,
+          49829,
+          50184
+        ]
+      },
+      "title": "Bánh mì vòng với bơ đậu phộng, kèm cháo gạo sữa, táo, nho khô và óc chó",
+      "groups": [
+        "apple",
+        "bread_other",
+        "raisin"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 47988,
+          "grams": 70,
+          "name": "Bagels, plain",
+          "values": {
+            "kcal": 191.1,
+            "protein_g": 7.0,
+            "fat_g": 1.26,
+            "carbs_g": 40.46,
+            "sodium_mg": 280.0,
+            "fiber_lower_bound_g": 2.1,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49829,
+          "grams": 25,
+          "name": "Peanut butter, smooth",
+          "values": {
+            "kcal": 151.75,
+            "protein_g": 5.7,
+            "fat_g": 12.95,
+            "carbs_g": 3.275,
+            "sodium_mg": 87.5,
+            "fiber_lower_bound_g": 1.65,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50184,
+          "grams": 200,
+          "name": "Pudding, rice, homemade, with semi-skimmed milk",
+          "values": {
+            "kcal": 254.0,
+            "protein_g": 8.4,
+            "fat_g": 8.8,
+            "carbs_g": 38.0,
+            "sodium_mg": 134.0,
+            "fiber_lower_bound_g": 0.2,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 4056,
+          "grams": 150,
+          "name": "Apples, raw, red delicious, with skin",
+          "values": {
+            "kcal": 88.5,
+            "protein_g": 0.405,
+            "fat_g": 0.3,
+            "carbs_g": 21.09,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.45,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 3974,
+          "grams": 15,
+          "name": "Raisins, golden, seedless",
+          "values": {
+            "kcal": 45.15,
+            "protein_g": 0.49199999999999994,
+            "fat_g": 0.03,
+            "carbs_g": 12.003,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.495,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 774,
+          "grams": 20,
+          "name": "Noz, miolo",
+          "values": {
+            "kcal": 137.8,
+            "protein_g": 3.34,
+            "fat_g": 13.5,
+            "carbs_g": 0.72,
+            "sodium_mg": 2.4,
+            "fiber_lower_bound_g": 1.04,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.030864908441782874
+    },
+    {
+      "item": {
+        "meal_id": 2134000019,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 844.271230416,
+          "protein_g": 20.496,
+          "fat_g": 28.355999999999998,
+          "carbs_g": 128.76600000000002,
+          "sodium_mg": 145.5,
+          "fiber_lower_bound_g": 14.7,
+          "fruit_veg_lower_bound_g": 100.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-19",
+        "solid_reference_g": 530,
+        "total_ingredient_g": 530,
+        "fiber_total_g": 14.7,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            645,
+            200
+          ],
+          [
+            710,
+            100
+          ],
+          [
+            3399,
+            60
+          ],
+          [
+            5236,
+            20
+          ],
+          [
+            50798,
+            150
+          ]
+        ],
+        "repeat_food_ids": [
+          645,
+          710,
+          3399,
+          5236,
+          50798
+        ]
+      },
+      "title": "Khoai lang nướng kèm sữa chua trái cây, granola, hạt điều và dứa",
+      "groups": [
+        "dairy_yogurt",
+        "pineapple"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 645,
+          "grams": 200,
+          "name": "Batata doce assada",
+          "values": {
+            "kcal": 237.539169952,
+            "protein_g": 2.0,
+            "fat_g": 0.0,
+            "carbs_g": 56.6,
+            "sodium_mg": 46.0,
+            "fiber_lower_bound_g": 6.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50798,
+          "grams": 150,
+          "name": "Yogurt, whole milk, twin pot, thick and creamy with fruit",
+          "values": {
+            "kcal": 159.0,
+            "protein_g": 6.15,
+            "fat_g": 4.8,
+            "carbs_g": 24.3,
+            "sodium_mg": 79.5,
+            "fiber_lower_bound_g": 1.5,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3399,
+          "grams": 60,
+          "name": "Cereals ready-to-eat, granola, homemade",
+          "values": {
+            "kcal": 293.4,
+            "protein_g": 8.202,
+            "fat_g": 14.585999999999999,
+            "carbs_g": 32.328,
+            "sodium_mg": 15.6,
+            "fiber_lower_bound_g": 5.34,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 20,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 110.6,
+            "protein_g": 3.6439999999999997,
+            "fat_g": 8.77,
+            "carbs_g": 6.038,
+            "sodium_mg": 2.4,
+            "fiber_lower_bound_g": 0.66,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 710,
+          "grams": 100,
+          "name": "Ananás",
+          "values": {
+            "kcal": 43.732060464,
+            "protein_g": 0.5,
+            "fat_g": 0.2,
+            "carbs_g": 9.5,
+            "sodium_mg": 2.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        }
+      ],
+      "error": 0.009452850335866236
+    },
+    {
+      "item": {
+        "meal_id": 2134000020,
+        "slot": "breakfast",
+        "nutrients": {
+          "kcal": 754.71,
+          "protein_g": 26.973,
+          "fat_g": 30.98,
+          "carbs_g": 95.245,
+          "sodium_mg": 326.6,
+          "fiber_lower_bound_g": 18.28,
+          "fruit_veg_lower_bound_g": 150.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-20",
+        "solid_reference_g": 657,
+        "total_ingredient_g": 657,
+        "fiber_total_g": 18.28,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            3766,
+            60
+          ],
+          [
+            3894,
+            250
+          ],
+          [
+            5228,
+            30
+          ],
+          [
+            48984,
+            67
+          ],
+          [
+            49837,
+            150
+          ],
+          [
+            208223,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          3766,
+          3894,
+          5228,
+          48984,
+          49837,
+          208223
+        ]
+      },
+      "title": "Bánh mì lúa mạch đen với quả bơ và trứng luộc, kèm hạnh nhân, lê và nước cam",
+      "groups": [
+        "almond",
+        "cooked_egg",
+        "orange_juice"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 208223,
+          "grams": 100,
+          "name": "Pão de centeio integral",
+          "values": {
+            "kcal": 229.0,
+            "protein_g": 7.7,
+            "fat_g": 2.1,
+            "carbs_g": 41.3,
+            "sodium_mg": 220.0,
+            "fiber_lower_bound_g": 7.1,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48984,
+          "grams": 67,
+          "name": "Eggs, chicken, whole, boiled",
+          "values": {
+            "kcal": 95.81,
+            "protein_g": 9.447,
+            "fat_g": 6.4319999999999995,
+            "carbs_g": 0.0,
+            "sodium_mg": 100.5,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5228,
+          "grams": 30,
+          "name": "Nuts, almonds, dry roasted, without salt added",
+          "values": {
+            "kcal": 179.4,
+            "protein_g": 6.288,
+            "fat_g": 15.762,
+            "carbs_g": 6.303000000000001,
+            "sodium_mg": 0.9,
+            "fiber_lower_bound_g": 3.27,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49837,
+          "grams": 150,
+          "name": "Pears, average, raw, flesh only",
+          "values": {
+            "kcal": 66.0,
+            "protein_g": 0.45,
+            "fat_g": 0.15,
+            "carbs_g": 16.95,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 4.05,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 3894,
+          "grams": 250,
+          "name": "Orange juice, raw",
+          "values": {
+            "kcal": 112.5,
+            "protein_g": 1.75,
+            "fat_g": 0.5,
+            "carbs_g": 26.0,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 0.5,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.017201309112109247
+    },
+    {
+      "item": {
+        "meal_id": 2134000021,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 764.5699999999999,
+          "protein_g": 18.421,
+          "fat_g": 28.851000000000003,
+          "carbs_g": 116.00399999999999,
+          "sodium_mg": 159.08,
+          "fiber_lower_bound_g": 12.32,
+          "fruit_veg_lower_bound_g": 240.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-21",
+        "solid_reference_g": 649,
+        "total_ingredient_g": 649,
+        "fiber_total_g": 12.32,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            4056,
+            150
+          ],
+          [
+            5159,
+            40
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            49678,
+            11
+          ],
+          [
+            49789,
+            270
+          ],
+          [
+            50499,
+            90
+          ]
+        ],
+        "repeat_food_ids": [
+          4056,
+          5159,
+          49628,
+          49789,
+          50499
+        ]
+      },
+      "title": "Mì Ý trộn nấm xào, cà chua khô, rau bina và dầu ô liu, kèm táo",
+      "groups": [
+        "apple",
+        "cooked_pasta",
+        "spinach"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 49789,
+          "grams": 270,
+          "name": "Pasta, white, spaghetti, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 380.7,
+            "protein_g": 11.88,
+            "fat_g": 1.62,
+            "carbs_g": 85.05,
+            "sodium_mg": 8.1,
+            "fiber_lower_bound_g": 4.59,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49628,
+          "grams": 88,
+          "name": "Mushrooms, white, fried in rapeseed oil",
+          "values": {
+            "kcal": 93.28,
+            "protein_g": 1.232,
+            "fat_g": 9.68,
+            "carbs_g": 0.35200000000000004,
+            "sodium_mg": 5.28,
+            "fiber_lower_bound_g": 0.88,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5159,
+          "grams": 40,
+          "name": "Tomatoes, sun-dried, packed in oil, drained",
+          "values": {
+            "kcal": 85.2,
+            "protein_g": 2.0239999999999996,
+            "fat_g": 5.632000000000001,
+            "carbs_g": 9.331999999999999,
+            "sodium_mg": 106.4,
+            "fiber_lower_bound_g": 2.32,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50499,
+          "grams": 90,
+          "name": "Spinach, baby, boiled in unsalted water",
+          "values": {
+            "kcal": 18.0,
+            "protein_g": 2.88,
+            "fat_g": 0.6299999999999999,
+            "carbs_g": 0.18,
+            "sodium_mg": 37.8,
+            "fiber_lower_bound_g": 1.08,
+            "fruit_veg_lower_bound_g": 90
+          }
+        },
+        {
+          "food_id": 49678,
+          "grams": 11,
+          "name": "Oil, olive",
+          "values": {
+            "kcal": 98.89,
+            "protein_g": 0.0,
+            "fat_g": 10.989,
+            "carbs_g": 0.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 0.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 4056,
+          "grams": 150,
+          "name": "Apples, raw, red delicious, with skin",
+          "values": {
+            "kcal": 88.5,
+            "protein_g": 0.405,
+            "fat_g": 0.3,
+            "carbs_g": 21.09,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.45,
+            "fruit_veg_lower_bound_g": 150
+          }
+        }
+      ],
+      "error": 0.04288554350811566
+    },
+    {
+      "item": {
+        "meal_id": 2134000022,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 792.98,
+          "protein_g": 28.391,
+          "carbs_g": 103.81,
+          "fat_g": 33.465,
+          "sodium_mg": 22.38,
+          "fiber_lower_bound_g": 13.74,
+          "fruit_veg_lower_bound_g": 150.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-22",
+        "solid_reference_g": 625.0,
+        "total_ingredient_g": 625.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000022
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300007,
+            80.0
+          ],
+          [
+            -3000013,
+            7.0
+          ],
+          [
+            3767,
+            150
+          ],
+          [
+            5236,
+            20
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            49846,
+            100
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300007,
+          3767,
+          5236,
+          49628,
+          49846,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với đậu phụ rán, nấm xào và đậu Hà Lan, kèm chuối và hạt điều",
+      "groups": [
+        "banana"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+      "evidence": [
+        {
+          "code": "VPF-000124",
+          "name": "Đậu phụ rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+          "image_sha256": "d32535f6ef3b12abb98e6dc369b4d91f1438b803103824d2aedbdac8b517b569",
+          "values": {
+            "kcal": 139,
+            "protein_g": 8.7,
+            "carbs_g": 0.6,
+            "fat_g": 11.3,
+            "sodium_mg": 6,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49628,
+          "grams": 88,
+          "name": "Mushrooms, white, fried in rapeseed oil",
+          "values": {
+            "kcal": 93.28,
+            "protein_g": 1.232,
+            "fat_g": 9.68,
+            "carbs_g": 0.35200000000000004,
+            "sodium_mg": 5.28,
+            "fiber_lower_bound_g": 0.88,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49846,
+          "grams": 100,
+          "name": "Peas, boiled in unsalted water",
+          "values": {
+            "kcal": 79.0,
+            "protein_g": 6.7,
+            "fat_g": 1.6,
+            "carbs_g": 10.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 5.6,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3767,
+          "grams": 150,
+          "name": "Bananas, raw",
+          "values": {
+            "kcal": 133.5,
+            "protein_g": 1.635,
+            "fat_g": 0.495,
+            "carbs_g": 34.26,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.9,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 20,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 110.6,
+            "protein_g": 3.6439999999999997,
+            "fat_g": 8.77,
+            "carbs_g": 6.038,
+            "sodium_mg": 2.4,
+            "fiber_lower_bound_g": 0.66,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.046670786148452686
+    },
+    {
+      "item": {
+        "meal_id": 2134000023,
+        "slot": "lunch",
+        "nutrients": {
+          "kcal": 778.289169952,
+          "protein_g": 16.935,
+          "fat_g": 28.761,
+          "carbs_g": 118.3775,
+          "sodium_mg": 62.3,
+          "fiber_lower_bound_g": 23.86,
+          "fruit_veg_lower_bound_g": 200.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-23",
+        "solid_reference_g": 630,
+        "total_ingredient_g": 630,
+        "fiber_total_g": 23.86,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            645,
+            200
+          ],
+          [
+            3766,
+            60
+          ],
+          [
+            3974,
+            15
+          ],
+          [
+            6342,
+            125
+          ],
+          [
+            48391,
+            100
+          ],
+          [
+            48947,
+            30
+          ],
+          [
+            49137,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          645,
+          3766,
+          3974,
+          6342,
+          48391,
+          48947,
+          49137
+        ]
+      },
+      "title": "Khoai lang nướng kèm đậu lăng, quả bơ, bắp cải tím trộn sốt chanh dầu, nho xanh và nho khô",
+      "groups": [
+        "raisin"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 645,
+          "grams": 200,
+          "name": "Batata doce assada",
+          "values": {
+            "kcal": 237.539169952,
+            "protein_g": 2.0,
+            "fat_g": 0.0,
+            "carbs_g": 56.6,
+            "sodium_mg": 46.0,
+            "fiber_lower_bound_g": 6.0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 6342,
+          "grams": 125,
+          "name": "Lentils, mature seeds, cooked, boiled, without salt",
+          "values": {
+            "kcal": 145.0,
+            "protein_g": 11.275,
+            "fat_g": 0.475,
+            "carbs_g": 25.1625,
+            "sodium_mg": 2.5,
+            "fiber_lower_bound_g": 9.875,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 3766,
+          "grams": 60,
+          "name": "Avocados, raw, Florida",
+          "values": {
+            "kcal": 72.0,
+            "protein_g": 1.338,
+            "fat_g": 6.0360000000000005,
+            "carbs_g": 4.692,
+            "sodium_mg": 1.2,
+            "fiber_lower_bound_g": 3.36,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48391,
+          "grams": 100,
+          "name": "Cabbage, red, raw",
+          "values": {
+            "kcal": 21.0,
+            "protein_g": 1.1,
+            "fat_g": 0.3,
+            "carbs_g": 3.7,
+            "sodium_mg": 8.0,
+            "fiber_lower_bound_g": 2.9,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 48947,
+          "grams": 30,
+          "name": "Dressing, oil and lemon, homemade",
+          "values": {
+            "kcal": 195.6,
+            "protein_g": 0.03,
+            "fat_g": 21.72,
+            "carbs_g": 1.02,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 0.03,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49137,
+          "grams": 100,
+          "name": "Grapes, green",
+          "values": {
+            "kcal": 62.0,
+            "protein_g": 0.7,
+            "fat_g": 0.2,
+            "carbs_g": 15.2,
+            "sodium_mg": 1.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 3974,
+          "grams": 15,
+          "name": "Raisins, golden, seedless",
+          "values": {
+            "kcal": 45.15,
+            "protein_g": 0.49199999999999994,
+            "fat_g": 0.03,
+            "carbs_g": 12.003,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.495,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.02802278496223335
+    },
+    {
+      "item": {
+        "meal_id": 2134000024,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 800.03,
+          "protein_g": 31.238,
+          "carbs_g": 82.95400000000001,
+          "fat_g": 40.74,
+          "sodium_mg": 357.08,
+          "fiber_lower_bound_g": 6.755,
+          "fruit_veg_lower_bound_g": 95.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-24",
+        "solid_reference_g": 699.0,
+        "total_ingredient_g": 699.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000024
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300030,
+            7.0
+          ],
+          [
+            -3300023,
+            33.0
+          ],
+          [
+            -3300005,
+            10.0
+          ],
+          [
+            -3200064,
+            200.0
+          ],
+          [
+            -3200052,
+            5.0
+          ],
+          [
+            -3200030,
+            10.0
+          ],
+          [
+            -3200026,
+            10.0
+          ],
+          [
+            -3000013,
+            5.0
+          ],
+          [
+            -3000005,
+            26.0
+          ],
+          [
+            5236,
+            30
+          ],
+          [
+            48389,
+            95
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            50254,
+            180
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300030,
+          -3300023,
+          -3300005,
+          -3200064,
+          -3200030,
+          -3000005,
+          5236,
+          48389,
+          49628,
+          50254
+        ]
+      },
+      "title": "Cơm gạo lứt với sườn xào chua ngọt, bắp cải tím và nấm, kèm hạt điều",
+      "groups": [],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+      "evidence": [
+        {
+          "code": "VPF-000181",
+          "name": "Sườn xào chua ngọt",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2026/12/04/screenshot_73_9309cf865b73d8be1f3eeefbd3245b9f.webp",
+          "image_sha256": "8808efc1a5774c573b8fdec40087a329da2afdfb3a1de87d49207c035906fe60",
+          "values": {
+            "kcal": 289,
+            "protein_g": 17.3,
+            "carbs_g": 18.8,
+            "fat_g": 16,
+            "sodium_mg": 335.3,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50254,
+          "grams": 180,
+          "name": "Rice, brown, wholegrain, boiled in unsalted water",
+          "values": {
+            "kcal": 237.6,
+            "protein_g": 6.48,
+            "fat_g": 1.62,
+            "carbs_g": 52.56,
+            "sodium_mg": 7.2,
+            "fiber_lower_bound_g": 2.7,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48389,
+          "grams": 95,
+          "name": "Cabbage, red, boiled in unsalted water",
+          "values": {
+            "kcal": 14.25,
+            "protein_g": 0.76,
+            "fat_g": 0.285,
+            "carbs_g": 2.1849999999999996,
+            "sodium_mg": 5.7,
+            "fiber_lower_bound_g": 2.1849999999999996,
+            "fruit_veg_lower_bound_g": 95
+          }
+        },
+        {
+          "food_id": 49628,
+          "grams": 88,
+          "name": "Mushrooms, white, fried in rapeseed oil",
+          "values": {
+            "kcal": 93.28,
+            "protein_g": 1.232,
+            "fat_g": 9.68,
+            "carbs_g": 0.35200000000000004,
+            "sodium_mg": 5.28,
+            "fiber_lower_bound_g": 0.88,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 5236,
+          "grams": 30,
+          "name": "Nuts, cashew nuts, raw",
+          "values": {
+            "kcal": 165.9,
+            "protein_g": 5.465999999999999,
+            "fat_g": 13.155,
+            "carbs_g": 9.057,
+            "sodium_mg": 3.6,
+            "fiber_lower_bound_g": 0.99,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.02924640325987793
+    },
+    {
+      "item": {
+        "meal_id": 2134000025,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 755.83,
+          "protein_g": 26.759999999999998,
+          "carbs_g": 83.045,
+          "fat_g": 38.042,
+          "sodium_mg": 25.88,
+          "fiber_lower_bound_g": 17.63,
+          "fruit_veg_lower_bound_g": 260.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-25",
+        "solid_reference_g": 690.0,
+        "total_ingredient_g": 690.0,
+        "fiber_total_g": null,
+        "fiber_unknown_food_ids": [
+          -2134000025
+        ],
+        "complete_recipe_signature": [
+          [
+            -3300007,
+            80.0
+          ],
+          [
+            -3000013,
+            7.0
+          ],
+          [
+            4056,
+            150
+          ],
+          [
+            5228,
+            30
+          ],
+          [
+            48349,
+            110
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            50140,
+            225
+          ]
+        ],
+        "repeat_food_ids": [
+          -3300007,
+          4056,
+          5228,
+          48349,
+          49628,
+          50140
+        ]
+      },
+      "title": "Khoai tây nướng với đậu phụ rán, nấm xào và bông cải xanh, kèm táo và hạnh nhân",
+      "groups": [
+        "almond",
+        "apple",
+        "broccoli",
+        "potato"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+      "evidence": [
+        {
+          "code": "VPF-000124",
+          "name": "Đậu phụ rán",
+          "url": "https://viendinhduong.vn/storage/app/uploads/public/2025/12/12/screenshot_238.webp",
+          "image_sha256": "d32535f6ef3b12abb98e6dc369b4d91f1438b803103824d2aedbdac8b517b569",
+          "values": {
+            "kcal": 139,
+            "protein_g": 8.7,
+            "carbs_g": 0.6,
+            "fat_g": 11.3,
+            "sodium_mg": 6,
+            "fiber_lower_bound_g": 0,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 50140,
+          "grams": 225,
+          "name": "Potatoes, old, baked, flesh and skin",
+          "values": {
+            "kcal": 218.25,
+            "protein_g": 5.625,
+            "fat_g": 0.45,
+            "carbs_g": 50.85,
+            "sodium_mg": 4.5,
+            "fiber_lower_bound_g": 5.85,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49628,
+          "grams": 88,
+          "name": "Mushrooms, white, fried in rapeseed oil",
+          "values": {
+            "kcal": 93.28,
+            "protein_g": 1.232,
+            "fat_g": 9.68,
+            "carbs_g": 0.35200000000000004,
+            "sodium_mg": 5.28,
+            "fiber_lower_bound_g": 0.88,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48349,
+          "grams": 110,
+          "name": "Broccoli, green, steamed",
+          "values": {
+            "kcal": 37.4,
+            "protein_g": 4.51,
+            "fat_g": 0.55,
+            "carbs_g": 3.85,
+            "sodium_mg": 7.7,
+            "fiber_lower_bound_g": 4.18,
+            "fruit_veg_lower_bound_g": 110
+          }
+        },
+        {
+          "food_id": 4056,
+          "grams": 150,
+          "name": "Apples, raw, red delicious, with skin",
+          "values": {
+            "kcal": 88.5,
+            "protein_g": 0.405,
+            "fat_g": 0.3,
+            "carbs_g": 21.09,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 3.45,
+            "fruit_veg_lower_bound_g": 150
+          }
+        },
+        {
+          "food_id": 5228,
+          "grams": 30,
+          "name": "Nuts, almonds, dry roasted, without salt added",
+          "values": {
+            "kcal": 179.4,
+            "protein_g": 6.288,
+            "fat_g": 15.762,
+            "carbs_g": 6.303000000000001,
+            "sodium_mg": 0.9,
+            "fiber_lower_bound_g": 3.27,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.03409232234761789
+    },
+    {
+      "item": {
+        "meal_id": 2134000026,
+        "slot": "dinner",
+        "nutrients": {
+          "kcal": 780.130810464,
+          "protein_g": 30.442,
+          "fat_g": 26.785,
+          "carbs_g": 110.122,
+          "sodium_mg": 353.28000000000003,
+          "fiber_lower_bound_g": 19.87,
+          "fruit_veg_lower_bound_g": 195.0
+        },
+        "P": 0.0,
+        "source": "offline_portion",
+        "main_recipe_group": "energy-26",
+        "solid_reference_g": 688,
+        "total_ingredient_g": 688,
+        "fiber_total_g": 19.87,
+        "fiber_unknown_food_ids": [],
+        "complete_recipe_signature": [
+          [
+            710,
+            100
+          ],
+          [
+            27517,
+            25
+          ],
+          [
+            48389,
+            95
+          ],
+          [
+            49628,
+            88
+          ],
+          [
+            49649,
+            280
+          ],
+          [
+            49846,
+            100
+          ]
+        ],
+        "repeat_food_ids": [
+          710,
+          27517,
+          48389,
+          49628,
+          49649,
+          49846
+        ]
+      },
+      "title": "Mì trứng với đậu Hà Lan, nấm xào và bắp cải tím, kèm dứa và đậu phộng",
+      "groups": [
+        "peanut",
+        "pineapple"
+      ],
+      "components": [],
+      "liquids": [],
+      "source": "PROTEIN NAP",
+      "evidence": [
+        {
+          "food_id": 49649,
+          "grams": 280,
+          "name": "Noodles, egg, thick, dried, boiled in unsalted water",
+          "values": {
+            "kcal": 400.4,
+            "protein_g": 14.0,
+            "fat_g": 2.52,
+            "carbs_g": 85.96,
+            "sodium_mg": 338.8,
+            "fiber_lower_bound_g": 7.28,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49846,
+          "grams": 100,
+          "name": "Peas, boiled in unsalted water",
+          "values": {
+            "kcal": 79.0,
+            "protein_g": 6.7,
+            "fat_g": 1.6,
+            "carbs_g": 10.0,
+            "sodium_mg": 0.0,
+            "fiber_lower_bound_g": 5.6,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 49628,
+          "grams": 88,
+          "name": "Mushrooms, white, fried in rapeseed oil",
+          "values": {
+            "kcal": 93.28,
+            "protein_g": 1.232,
+            "fat_g": 9.68,
+            "carbs_g": 0.35200000000000004,
+            "sodium_mg": 5.28,
+            "fiber_lower_bound_g": 0.88,
+            "fruit_veg_lower_bound_g": 0
+          }
+        },
+        {
+          "food_id": 48389,
+          "grams": 95,
+          "name": "Cabbage, red, boiled in unsalted water",
+          "values": {
+            "kcal": 14.25,
+            "protein_g": 0.76,
+            "fat_g": 0.285,
+            "carbs_g": 2.1849999999999996,
+            "sodium_mg": 5.7,
+            "fiber_lower_bound_g": 2.1849999999999996,
+            "fruit_veg_lower_bound_g": 95
+          }
+        },
+        {
+          "food_id": 710,
+          "grams": 100,
+          "name": "Ananás",
+          "values": {
+            "kcal": 43.732060464,
+            "protein_g": 0.5,
+            "fat_g": 0.2,
+            "carbs_g": 9.5,
+            "sodium_mg": 2.0,
+            "fiber_lower_bound_g": 1.2,
+            "fruit_veg_lower_bound_g": 100
+          }
+        },
+        {
+          "food_id": 27517,
+          "grams": 25,
+          "name": "Peanuts, roasted",
+          "values": {
+            "kcal": 149.46875,
+            "protein_g": 7.25,
+            "fat_g": 12.5,
+            "carbs_g": 2.125,
+            "sodium_mg": 1.5,
+            "fiber_lower_bound_g": 2.725,
+            "fruit_veg_lower_bound_g": 0
+          }
+        }
+      ],
+      "error": 0.029726027000788573
+    }
+  ]
+}

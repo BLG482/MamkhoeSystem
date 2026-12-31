@@ -2,7 +2,7 @@ from datetime import date
 from typing import Optional, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 
 from app.schemas.health import Input, Nutrition
 
@@ -42,6 +42,8 @@ class NutritionChoiceRequest(Input):
     a: int
     b: int
     choice: Literal["A", "B", "TIE", "NEITHER", "SKIP"]
+    reason_food_id: StrictInt | None = None
+    reason_food_ids: list[StrictInt] | None = Field(default=None, max_length=100)
 
 
 class NutritionSwapRequest(Input):

@@ -30,6 +30,9 @@ services:
       context: ./backend
       dockerfile: Dockerfile.nutrition
     restart: unless-stopped
+    environment:
+      NUTRITION_514: ${NUTRITION_514:-true}
+      NUTRITION_UNAVAILABLE_MEALS: '${NUTRITION_UNAVAILABLE_MEALS:-[]}'
     volumes:
       - nutrition_history:/data
 
