@@ -118,7 +118,7 @@ export function MyPlans() {
                     <div>
                       <b>Cần chuẩn bị nguyên liệu cho thực đơn đang áp dụng?</b>
                       <small>
-                        Tự gom món trùng, phân theo quầy hàng, nhân 1 / 3 / 7 ngày và sao chép gửi Zalo.
+                        Gom nguyên liệu theo ngày, trừ lượng có sẵn và tính chi phí cần mua.
                       </small>
                     </div>
                   </div>

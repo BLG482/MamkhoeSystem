@@ -1,0 +1,102 @@
+.market {
+  --market-paper: #f2f7f3;
+  --market-green: #124e3c;
+  --market-border: #d8e6dd;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0,1fr);
+  color: var(--ink);
+  font-size: 14px;
+}
+.market :is(h2,h3,p) { margin: 0; }
+.market :is(button,select) { cursor: pointer; }
+.market button:disabled { cursor: default; }
+.market :is(button,summary,select,input):focus-visible { outline: 3px solid #ce8e2f; outline-offset: 2px; }
+.market-head, .market-tools, .market-gap, .market-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+}
+.market-head > div:first-child { margin-right: auto; }
+.market-head h2 { font-size: 23px; letter-spacing: -.6px; }
+.market-head span, .market aside p, .market-form small, .market-qty small {
+  color: #4a685b; font-size: 13px; line-height: 1.5;
+}
+.market-head label, .market-gap label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.market input:not([type=checkbox]), .market select {
+  min-width: 0; max-width: 100%; width: 100%; height: 40px; border: 1px solid #b6cbbf;
+  border-radius: 9px; background: white; padding: 6px 9px; color: var(--ink); font-size: 14px;
+}
+.market .market-head input[type=date], .market-gap select { width: auto; }
+.market .market-gap input[type=checkbox] { width: 17px; height: 17px; accent-color: var(--forest); }
+.market-gap { justify-content: space-between; font-size: 13px; background:#fff6df; color:#744713; padding:11px 15px; border-radius:10px; }
+.market-toggle { display: flex; gap: 3px; padding: 4px; border-radius: 12px; background: var(--market-paper); }
+.market-toggle button {
+  flex: 1 0 auto; border: 0; border-radius: 9px; background: transparent;
+  font: inherit; color: var(--market-green); padding: 8px 14px; font-weight: 600; font-size: 13px;
+}
+.market-toggle button[aria-pressed=true] { background: var(--market-green); color: white; }
+.market-tools { justify-content: space-between; }
+.market-body { display: grid; grid-template-columns: minmax(0,1fr) 292px; align-items: start; gap: 26px; }
+.market-body aside { grid-column: 2; grid-row: 1; display: grid; gap: 14px; min-width: 0; }
+.market-ticket {
+  padding: 21px; background: var(--market-green); color: white; border-radius: 16px; display: grid;
+  font-variant-numeric: tabular-nums; gap: 6px; font-size: 13px;
+}
+.market-ticket strong { font: 700 27px/1.3 var(--sans); letter-spacing: -.7px; }
+.market-ticket progress { width: 100%; height: 7px; border: none; border-radius: 6px; overflow: hidden; margin-top: 9px; accent-color:#bcec8c; }
+.market-ticket progress::-webkit-progress-bar { background: #487764; }
+.market-ticket progress::-webkit-progress-value { background: #bcec8c; }
+.market-ticket .btn-pill { margin-top: 12px; background:#e3f7cb; color:#153f2c; border:0; }
+.market-ticket .btn-pill:hover { background:white; }
+.market aside svg { vertical-align: middle; display:inline-block; }
+@media (min-width: 901px) {
+  .market-body aside { position:sticky; top:84px; max-height:calc(100vh - 105px); overflow:auto; }
+}
+.market-info { border-block: 1px solid var(--market-border); padding:12px 0; min-width:0; }
+.market-info summary { color:var(--market-green); font-weight: 650; cursor:pointer; }
+.market-info :is(p,select,a) { display:block; margin-top:9px; }
+.market-info a,.market-link { color: var(--market-green); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
+.market-aisles { grid-column: 1; grid-row:1; display:grid; gap:18px; min-width:0; }
+.market-aisle h3 { display:flex; align-items:center; gap:9px; font: 700 16px var(--sans); color:var(--market-green); padding: 10px 12px; background: var(--market-paper); border-radius: 8px; }
+.market-aisle h3 small { font-weight: 500; color:#537161; }
+.market-row { display:grid; grid-template-columns:minmax(0,1fr) 40px; align-items:center; padding: 5px 0; border-bottom:1px solid var(--market-border); }
+.market .grocery-item-row { align-items:center; background:white; min-height:58px; }
+.market .grocery-item-row:hover,.market-edit:hover { background:var(--market-paper); }
+.market .grocery-item-name { font-size: 14px; overflow-wrap:anywhere; }
+.market .grocery-item-roles { color:#4b695c; font-size:12px; }
+.market-qty { display:grid; justify-items:end; color:var(--market-green); font-size:14px; font-variant-numeric:tabular-nums; max-width:40%; text-align:right; overflow-wrap:anywhere; }
+.market-qty small { font-size:12px; }
+.market-edit,.market-link { padding:0; background:transparent; border:0; }
+.market-edit { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; color: var(--market-green); }
+.market-edit[aria-expanded=true] { background: var(--market-green); color:white; }
+.market-form { grid-column: 1/-1; display:grid; gap:9px; background:var(--market-paper); border-radius:12px; padding:15px; margin:5px 0; overflow-wrap:anywhere; }
+.market-form small { display:block; }
+.market-form label { display:grid; min-width:0; gap:5px; font-size:13px; font-weight:600; }
+.market-fields,.market-part { display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:10px; }
+.market-part { grid-template-columns:minmax(0,1fr) minmax(74px,22%) 38px;align-items:end; }
+.market-recipe { scroll-margin:90px 0; }
+.market-link { text-align:left; }
+@media(max-width: 900px) {
+  .market-body { grid-template-columns:minmax(0,1fr); gap:15px; }
+  .market-body aside, .market-aisles { grid-column:1;grid-row:auto; }
+  .market-body aside { gap:9px; }
+  .market-ticket { grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:14px; }
+  .market-ticket strong { grid-row:2; font-size:22px; }
+  .market-ticket .btn-pill { grid-column:2;grid-row:1/3; margin:0; padding:8px; font-size:12px; }
+  .market-ticket progress,.market-ticket small { grid-column:1/-1; }
+  .market-ticket span:last-of-type { grid-column:2;grid-row:3; text-align:right; }
+}
+@media(max-width: 620px) {
+  .market.panel-card { padding:12px; gap:12px; }
+  .market-head { gap:10px; }
+  .market-head label { justify-content:space-between;width:100%; }
+  .market-toggle { width:100%; gap:2px; }
+  .market-toggle button { font-size:12px; padding:8px 4px; flex:1 1 auto; }
+  .market .grocery-item-row { padding:7px 3px; gap:7px; }
+  .market-ticket .btn-pill { white-space:normal; max-width:115px; }
+  .market-ticket span {font-size:12px;}
+  .market-form { padding:10px; }
+  .market .market-form input {font-size:16px;}
+  .market .grocery-item-roles { font-size:11px; }
+  .market-qty {font-size:13px;}
+}
