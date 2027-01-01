@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createWorkoutLog,
   deleteRemoteWorkoutLog,
@@ -45,7 +45,7 @@ export type PendingQuickActionWithSnapshot = PendingQuickAction & {
   openedStatusVersion: number;
 };
 
-export function useWorkoutLogController(initialDate?: string) {
+export function useWorkoutLogController(initialDate?: string, linkedSession?: string | null) {
   const authUser = session()?.user;
   const accountKey = String(authUser?.id ?? authUser?.email ?? '');
   const {
@@ -66,6 +66,7 @@ export function useWorkoutLogController(initialDate?: string) {
   const [error, setError] = useState('');
   const [date, setDate] = useState(() => initialDate ?? today());
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
+  const initialSession = useRef(linkedSession);
   const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
   const [sessionStatus, setSessionStatus] = useState<WorkoutStatus>('completed');
   const [editorBinding, setEditorBinding] = useState<EditorBinding | null>(null);
@@ -266,6 +267,17 @@ export function useWorkoutLogController(initialDate?: string) {
   const sessions = remoteWorkout?.sessions || [];
   const dayDataReady = dayLogsStatus === 'ready' && loadedDate === date;
   const sessionDataReady = !loadingPlan && !workoutError && dayDataReady && sessions.length > 0;
+  const daySessions = useMemo(() => {
+    if (!sessionDataReady) return [];
+    return sessions.flatMap((session) => {
+      const log = findExistingForSession(session, date, dayLogs);
+      const scheduled = session.scheduledDate === date;
+      if (!log && !scheduled) return [];
+      // Prefer actual entries. Within each recording mode, prefer today's plan.
+      const priority = (isDetailedServerLog(log) ? 4 : log ? 2 : 0) + Number(scheduled);
+      return [{ session, log, priority }];
+    }).sort((a, b) => b.priority - a.priority);
+  }, [sessionDataReady, sessions, date, dayLogs]);
   const editorReadyForActive = Boolean(
     sessionDataReady &&
       !recoverableDraft &&
@@ -362,17 +374,24 @@ export function useWorkoutLogController(initialDate?: string) {
 
   useEffect(() => {
     if (!sessionDataReady) return;
-    const targetSession = sessions.find((s) => s.sessionKey === activeSessionKey) || sessions[0];
-    if (!targetSession) return;
+    const active = sessions.find((s) => s.sessionKey === activeSessionKey);
     const alreadyBound =
+      active &&
       editorBinding &&
       editorBinding.accountKey === accountKey &&
       editorBinding.workoutDate === date &&
-      editorBinding.sessionKey === targetSession.sessionKey;
+      editorBinding.sessionKey === activeSessionKey;
     if (alreadyBound) return;
+    const linked = sessions.find((s) => s.sessionKey === initialSession.current);
+    const preferred = daySessions.find(({ session, priority }) =>
+      priority === daySessions[0].priority && session.sessionKey === activeSessionKey
+    ) ?? daySessions[0];
+    const targetSession = linked ?? preferred?.session ?? active ?? sessions[0];
+    initialSession.current = null;
     applySessionToEditor(targetSession, date, dayLogs);
   }, [
     sessionDataReady,
+    daySessions,
     sessions,
     activeSessionKey,
     editorBinding,
@@ -389,6 +408,8 @@ export function useWorkoutLogController(initialDate?: string) {
         return;
       }
       currentDateRef.current = nextDate;
+      initialSession.current = null;
+      setError('');
       contextEpochRef.current += 1;
       invalidateInFlightReads();
       approvedReloadDiscardVersionRef.current = null;
@@ -1424,6 +1445,7 @@ export function useWorkoutLogController(initialDate?: string) {
     dayLogsStatus,
     dayLogsError,
     dayDataReady,
+    daySessions,
     sessionDataReady,
     editorReadyForActive,
     interactionLocked,

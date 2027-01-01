@@ -78,8 +78,29 @@ body:has(.daily-sheet[open]) { overflow: hidden; }
 .reuse-dishes p { font-size: 13px; color: var(--muted); }
 .reuse-dishes strong { display: block; margin-block: 8px; }
 .reuse-dishes button { margin: 0 5px 5px 0; }
-#mon-ngoai, .training-editor { scroll-margin-top: 82px; }
+#mon-ngoai, .training-editor, .training-editor :is(.workout-day-note, .exercise-switch) { scroll-margin-top: 82px; }
 .training-editor .exercise-log-block[hidden] { display: none; }
+.training-log .workout-day-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sage-mist);
+  color: var(--forest);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.training-editor .workout-day-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.training-editor select.workout-day-options { width: 100%; min-width: 0; display: block; }
+.training-editor .workout-day-options button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .exercise-switch { flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 14px; }
 .exercise-switch button:last-child { border: none; text-decoration: underline; }
 .training-log .exercise-summary-row { flex-wrap: wrap; }

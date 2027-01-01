@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { session } from '../../api/health';
+import type { PlannedSession } from '../../types';
 import { useWorkoutLogController } from './useWorkoutLogController';
 import { useDesktop } from '../useDesktop';
 import {
@@ -56,10 +57,17 @@ function playBeep() {
   }
 }
 
+function sessionTiming(s: PlannedSession, date: string) {
+  if (!s.scheduledDate) return s.dayLabel;
+  if (s.scheduledDate === date) return 'Đúng lịch';
+  return (s.scheduledDate < date ? 'Tập bù' : 'Tập sớm') + ' · lịch ' + s.dayLabel;
+}
+
 function WorkoutLogContent() {
   const desktop = useDesktop();
   const location = useLocation();
-  const c = useWorkoutLogController(location.state?.workoutDate);
+  const linkedSession = new URLSearchParams(location.search).get('buoi');
+  const c = useWorkoutLogController(location.state?.workoutDate, linkedSession);
   const {
     remoteWorkout,
     workoutError,
@@ -72,6 +80,7 @@ function WorkoutLogContent() {
     dayLogsStatus,
     dayLogsError,
     dayDataReady,
+    daySessions,
     editorReadyForActive,
     interactionLocked,
     activeSessionHasConflict,
@@ -137,6 +146,8 @@ function WorkoutLogContent() {
   };
 
   const editor = useRef<HTMLElement>(null);
+  const initialDate = useRef(date);
+  const openedDate = useRef<string | null>(null);
   const handled = useRef('');
   const [requested, setRequested] = useState('');
   const [focus, setFocus] = useState<{ key: string; index: number }>();
@@ -147,13 +158,25 @@ function WorkoutLogContent() {
   useEffect(() => {
     if (interactionLocked || !editorReadyForActive || handled.current === location.key) return;
     handled.current = location.key;
-    const key = new URLSearchParams(location.search).get('buoi');
-    const target = sessions.find((s) => s.sessionKey === key);
+    const target = sessions.find((s) => s.sessionKey === linkedSession);
     if (target) {
       setRequested(target.sessionKey);
       requestSessionChange(target);
     }
-  }, [location, sessions, interactionLocked, editorReadyForActive, requestSessionChange]);
+  }, [location, linkedSession, sessions, interactionLocked, editorReadyForActive, requestSessionChange]);
+
+  useEffect(() => {
+    if (!editorReadyForActive || pendingSwitch || visibleConflict || visiblePendingQuick || error) return;
+    if (openedDate.current === date) return;
+    const changed = date !== (openedDate.current ?? initialDate.current);
+    openedDate.current = date;
+    if (requested || !daySessions.some(({ session }) => session.sessionKey === activeSessionKey)) return;
+    const panel = editor.current;
+    const exercise = panel?.querySelector<HTMLDetailsElement>('details.exercise-log-block');
+    if (exercise) exercise.open = true;
+    if (changed) panel?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [date, daySessions, activeSessionKey, editorReadyForActive, requested,
+      pendingSwitch, visibleConflict, visiblePendingQuick, error]);
 
   useEffect(() => {
     if (pendingSwitch || recoverableDraft || visibleConflict || visiblePendingQuick || error) {
@@ -173,9 +196,10 @@ function WorkoutLogContent() {
     const panel = editor.current;
     const exercise = panel?.querySelector<HTMLDetailsElement>('details.exercise-log-block:not([hidden])');
     if (exercise) exercise.open = true;
-    panel?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const target = desktop ? panel : panel?.querySelector('.workout-day-note, .exercise-switch') ?? panel;
+    target?.scrollIntoView({ block: 'start', behavior: 'instant' });
     panel?.focus({ preventScroll: true });
-  }, [focus, binding]);
+  }, [focus, binding, desktop]);
 
   useEffect(() => {
     setTimerRunning(false);
@@ -187,6 +211,11 @@ function WorkoutLogContent() {
   }, [binding]);
 
   const selected = sessions.find((s) => s.sessionKey === activeSessionKey);
+  const selectedLog = daySessions.find(({ session }) => session === selected)?.log;
+  const openSession = (s: PlannedSession) => {
+    setRequested(s.sessionKey);
+    requestSessionChange(s);
+  };
   const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
   const timerPct =
     restTotalSec > 0
@@ -796,6 +825,14 @@ function WorkoutLogContent() {
               );
             })()}
 
+            {dayDataReady && !daySessions.length && (
+              <p className="workout-day-note" role="status">
+                {dayLogs.length ? 'Có nhật ký ngoài lịch tập hiện tại.'
+                  : remoteWorkout && date >= remoteWorkout.periodStart && date <= remoteWorkout.periodEnd
+                    ? 'Ngày nghỉ theo lịch.' : 'Ngày này nằm ngoài tuần tập hiện tại.'}
+                {' '}Bạn có thể chọn một buổi bên dưới để tập bù hoặc tập sớm.
+              </p>
+            )}
             <div className="planned-log-list">
               {sessions.map((s) => {
                 const existing = dayDataReady ? findExistingForSession(s, date, dayLogs) : undefined;
@@ -807,12 +844,15 @@ function WorkoutLogContent() {
                   <div
                     key={s.sessionKey}
                     className={`planned-log-item ${
-                      activeSessionKey === s.sessionKey ? 'selected-session' : ''
+                      dayDataReady && activeSessionKey === s.sessionKey ? 'selected-session' : ''
                     }`}
                   >
                     <div className="planned-log-top">
                       <div>
-                        <span className="food-tag">{s.dayLabel}</span>
+                        <span className="food-tag">
+                          {s.scheduledDate === date ? 'Đúng lịch · ' + s.dayLabel
+                            : existing || activeSessionKey === s.sessionKey ? sessionTiming(s, date) : s.dayLabel}
+                        </span>
                         <h3>{s.name}</h3>
                         <small>
                           {s.exercises.length} bài, khoảng {s.estimatedDurationMinutes} phút
@@ -834,10 +874,7 @@ function WorkoutLogContent() {
                         type="button"
                         disabled={interactionLocked}
                         className="btn-pill btn-forest btn-sm"
-                        onClick={() => {
-                          setRequested(s.sessionKey);
-                          c.requestSessionChange(s);
-                        }}
+                        onClick={() => openSession(s)}
                       >
                         Ghi từng hiệp
                       </button>
@@ -874,7 +911,7 @@ function WorkoutLogContent() {
                     : dayLogsStatus === 'error'
                       ? 'Chưa tải được dữ liệu ngày này — đã tạm khóa lưu.'
                       : selected
-                        ? `${selected.dayLabel}: ${selected.name} (${date})${
+                        ? `${selected.name} · ${date.split('-').reverse().join('/')} · ${sessionTiming(selected, date)}${
                             detailDirty ? ' · có chi tiết chưa lưu' : ''
                           }`
                         : ''}
@@ -894,6 +931,46 @@ function WorkoutLogContent() {
               </select>
             </div>
 
+            {daySessions.length > 1 && (desktop ? (
+              <div className="workout-day-options" role="group" aria-label="Buổi tập trong ngày">
+                {daySessions.map(({ session: s, log }) => (
+                  <button
+                    type="button"
+                    key={s.sessionKey}
+                    className={`btn-pill btn-sm ${selected === s ? 'btn-forest' : 'btn-outline'}`}
+                    aria-pressed={selected === s}
+                    disabled={interactionLocked}
+                    onClick={() => openSession(s)}
+                  >
+                    {s.name} · {isDetailedServerLog(log) ? 'Chi tiết' : log ? 'Ghi nhanh' : 'Theo lịch'}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <select
+                className="workout-day-options"
+                aria-label="Buổi tập trong ngày"
+                disabled={interactionLocked}
+                value={activeSessionKey}
+                onChange={(event) => {
+                  const target = sessions.find((s) => s.sessionKey === event.target.value);
+                  if (target) openSession(target);
+                }}
+              >
+                {!daySessions.some(({ session }) => session === selected) &&
+                  <option value={activeSessionKey}>{selected?.name}</option>}
+                {daySessions.map(({ session: s, log }) => (
+                  <option key={s.sessionKey} value={s.sessionKey}>
+                    {s.name} · {isDetailedServerLog(log) ? 'Chi tiết' : log ? 'Ghi nhanh' : 'Theo lịch'}
+                  </option>
+                ))}
+              </select>
+            ))}
+            {selectedLog?.recording_mode === 'quick' && !detailDirty && (
+              <p className="workout-day-note">
+                Buổi này chỉ lưu trạng thái “{STATUS_LABEL[selectedLog.result]}”. Bạn có thể bổ sung số liệu từng hiệp bên dưới.
+              </p>
+            )}
             {index >= 0 && (
               <div className="exercise-switch">
                 <button type="button" disabled={index === 0}
