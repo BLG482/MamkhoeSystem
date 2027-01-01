@@ -15,6 +15,7 @@ export function nutritionMealTitle(
 ) {
   const reviewedTitle = mealId == null ? undefined : titles514[String(mealId)];
   if (reviewedTitle) return reviewedTitle;
+  if (Number(mealId) >= 2140000000) return fallback;
   const catalogTitle = mealTitles[String(Math.abs(Number(mealId)))];
   if (catalogTitle) return catalogTitle;
 

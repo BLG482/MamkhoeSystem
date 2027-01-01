@@ -21,6 +21,7 @@ services:
       - ./backend/sql/05_exercises.sql:/docker-entrypoint-initdb.d/05_exercises.sql:ro
       - ./backend/sql/06_exercise_media.sql:/docker-entrypoint-initdb.d/06_exercise_media.sql:ro
       - ./backend/sql/07_exercise_media_sources.sql:/docker-entrypoint-initdb.d/07_exercise_media_sources.sql:ro
+      - ./backend/sql/08_nutrition_meal_media.sql:/docker-entrypoint-initdb.d/08_nutrition_meal_media.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
@@ -35,6 +36,7 @@ services:
     restart: unless-stopped
     environment:
       NUTRITION_514: ${NUTRITION_514:-true}
+      NUTRITION_CATALOG_TOKEN: ${NUTRITION_CATALOG_TOKEN:-mamkhoe-local-nutrition-catalog}
       NUTRITION_UNAVAILABLE_MEALS: '${NUTRITION_UNAVAILABLE_MEALS:-[]}'
     volumes:
       - nutrition_history:/data
@@ -80,6 +82,7 @@ services:
       WORKOUT_DECAY_RATE: ${WORKOUT_DECAY_RATE:-0.5}
       NUTRITION_AI_URL: ${NUTRITION_AI_URL:-http://nutrition-ai:8002/recommend}
       NUTRITION_AI_TIMEOUT_SECONDS: ${NUTRITION_AI_TIMEOUT_SECONDS:-90}
+      NUTRITION_CATALOG_TOKEN: ${NUTRITION_CATALOG_TOKEN:-mamkhoe-local-nutrition-catalog}
       WORKOUT_AI_URL: ${WORKOUT_AI_URL:-http://workout-ai:8001/recommend}
       WORKOUT_USER_SECRET: ${WORKOUT_USER_SECRET:-mamkhoe-change-me-in-production}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}

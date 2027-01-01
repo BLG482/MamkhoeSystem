@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from app.core.calendar import local_today
 from app.core.database import db_connection, db_transaction
-from app.repositories import log_repo, plan_repo, profile_repo
+from app.repositories import health_repo, log_repo, plan_repo, profile_repo
 from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
 
 _REAL_DB_TRANSACTION = db_transaction
@@ -233,6 +233,8 @@ def create_food_log(account_id: int, req: FoodLogCreateRequest) -> dict:
         )
     replace_ids = list(dict.fromkeys(int(i) for i in req.replace_food_log_ids))
     with db_transaction() as cur:
+        if req.planned_meal_id or req.planned_meal_key:
+            health_repo.lock_owner(cur, account_id)
         if replace_ids:
             states = log_repo.find_food_logs_state_on_date(
                 cur, account_id, req.eaten_date, replace_ids

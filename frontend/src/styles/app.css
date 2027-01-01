@@ -2504,6 +2504,54 @@ textarea {
   font-size: 19px;
 }
 
+.meal-review {
+  margin-top: 10px;
+}
+
+.meal-review > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: 600;
+  color: #155441;
+}
+
+.meal-review form {
+  display: grid;
+  gap: 10px;
+  margin-top: 9px;
+  padding: 12px;
+  border: 1px solid #d8e6dd;
+  border-radius: 12px;
+  background: #f5f8f6;
+}
+
+.meal-review label {
+  display: grid;
+  gap: 4px;
+}
+
+.meal-review-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.meal-review-fields label {
+  flex: 1 1 120px;
+}
+
+.meal-review :is(select, textarea) {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #baccbf;
+  border-radius: 7px;
+  background: white;
+}
+
+.meal-review .btn-pill {
+  justify-self: start;
+}
+
 .meal-log-list {
   display: grid;
 }
@@ -5304,6 +5352,22 @@ textarea {
 }
 
 /* Bordered table container & dashed empty box */
+.goal-nutrition-form {
+  display: grid;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+.goal-nutrition-form label { font-weight: 600; }
+.goal-nutrition-form select {
+  width: 100%;
+  border: 1px solid #c9ddd0;
+  border-radius: .65rem;
+  padding: .55rem .7rem;
+  color: inherit;
+  background: #fff;
+}
+.goal-nutrition-form .goal-mini-actions { justify-content: flex-end; }
+
 .admin-table-box {
   border: 1px solid #e5e7eb;
   border-radius: 8px;

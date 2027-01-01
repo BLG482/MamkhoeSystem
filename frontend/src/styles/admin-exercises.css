@@ -21,6 +21,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
+.catalog-stats.meal-catalog-stats {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
 .catalog-stats > div {
   padding: 12px 16px;
   border: 1px solid #e2ebe6;
@@ -54,6 +57,16 @@
 .exercise-catalog .admin-modal-body { display: grid; }
 .exercise-catalog .admin-form-field > * { min-width: 0; }
 .catalog-checkbox { display: flex; gap: 8px; align-items: center; }
+.meal-catalog-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f2f7f4;
+}
+.meal-catalog-totals dd { margin: 4px 0 0; font-weight: 650; }
 .mk-exercise-guide { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
 .mk-exercise-guide summary { color: #126244; cursor: pointer; }
 .mk-exercise-guide p { white-space: pre-line; }

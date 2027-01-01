@@ -4,6 +4,8 @@
   gap: 14px;
 }
 .pose-editor section { display: grid; gap: 10px; align-content: start; }
+.meal-photo-editor { grid-template-columns: minmax(0, 1fr); }
+.meal-photo-editor .pose-preview { aspect-ratio: 16 / 9; }
 .pose-preview, .exercise-poses figure {
   display: grid;
   place-items: center;

@@ -72,25 +72,30 @@ def insert_food_log_item(cur: DictCursor, food_log_id: int, item_order: int, ite
 
 
 def list_food_logs(cur: DictCursor, account_id: int, eaten_date: Optional[date] = None) -> list[dict]:
-    if eaten_date:
-        cur.execute(
-            """
-            SELECT * FROM food_logs
-            WHERE account_id = %s AND eaten_date = %s AND deleted_at IS NULL
-            ORDER BY eaten_at DESC, food_log_id DESC
-            """,
-            (account_id, eaten_date),
+    date_filter = "AND l.eaten_date = %s" if eaten_date else ""
+    limit = "" if eaten_date else "LIMIT 100"
+    cur.execute(f"""
+        SELECT l.*, pm.planned_meal_id AS review_meal_id, mf.rating AS review_rating,
+               mf.portion_rating AS review_portion, mf.reject_reason AS review_reason,
+               mf.comment AS review_comment
+        FROM food_logs l
+        LEFT JOIN planned_meals pm ON pm.planned_meal_id = (
+            SELECT m.planned_meal_id
+            FROM planned_meals m JOIN plans p ON p.plan_id = m.plan_id
+            WHERE l.result = 'logged' AND p.account_id = l.account_id
+              AND p.period_start = l.eaten_date AND p.domain = 'nutrition'
+              AND p.applied_at IS NOT NULL
+              AND (m.planned_meal_id = l.planned_meal_id
+                   OR (l.planned_meal_id IS NULL AND m.meal_key = l.planned_meal_key))
+            ORDER BY p.applied_at DESC, m.planned_meal_id DESC LIMIT 1
         )
-    else:
-        cur.execute(
-            """
-            SELECT * FROM food_logs
-            WHERE account_id = %s AND deleted_at IS NULL
-            ORDER BY eaten_date DESC, eaten_at DESC, food_log_id DESC
-            LIMIT 100
-            """,
-            (account_id,),
-        )
+        LEFT JOIN meal_feedback mf ON mf.planned_meal_id = pm.planned_meal_id
+                                  AND mf.account_id = l.account_id
+        WHERE l.account_id = %s AND l.deleted_at IS NULL {date_filter}
+
+        ORDER BY l.eaten_date DESC, l.eaten_at DESC, l.food_log_id DESC
+        {limit}
+    """, (account_id, eaten_date) if eaten_date else (account_id,))
     logs = list(cur.fetchall())
     for log in logs:
         cur.execute(

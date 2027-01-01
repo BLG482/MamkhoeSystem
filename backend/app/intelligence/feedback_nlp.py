@@ -270,6 +270,40 @@ def classify_feedback(comment: str | None, rating: int | None = None) -> dict:
     }
 
 
+def classify_meal_review(row: dict) -> dict:
+    """Summarize explicit meal ratings for moderation."""
+    rating = row.get("rating")
+    reason = row.get("reject_reason")
+    portion = row.get("outcome")
+    reason_sentiment = {
+        "taste_like": "positive",
+        "taste_dislike": "negative",
+        "preparation": "negative",
+    }.get(reason)
+    if rating is None and reason_sentiment is None and portion is None:
+        return classify_feedback(row.get("comment"))
+
+    if rating is not None:
+        sentiment = "positive" if rating >= 4 else "negative" if rating <= 2 else "neutral"
+    else:
+        sentiment = reason_sentiment or ("neutral" if portion == "enough" else "negative")
+
+    topic = {
+        "taste_like": "taste_variety",
+        "taste_dislike": "taste_variety",
+        "preparation": "prep_convenience",
+    }.get(reason)
+    if topic is None and portion is not None:
+        topic = "portion_calorie"
+
+    return {
+        "sentiment": sentiment,
+        "sentiment_label": SENTIMENT_LABELS[sentiment],
+        "topic_label": TOPIC_LABELS[topic] if topic else "Đánh giá chung",
+        "confidence": None,
+    }
+
+
 def _build_flags(sentiment: str, topic: str, text: str) -> list[str]:
     lower = text.lower()
     flags: list[str] = []

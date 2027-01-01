@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { AdminExercises } from '../components/AdminExercises';
+import { AdminMealCatalog } from '../components/AdminMealCatalog';
+import { AdminNutritionAi } from '../components/AdminNutritionAi';
 import { Link, useNavigate } from 'react-router';
 import {
   Activity,
@@ -60,6 +62,7 @@ import {
   getAdminPlanDetail,
   getAdminPlans,
   getAdminRequests,
+  getAdminNutritionRequestSnapshot,
   reloadWorkoutCatalog,
   retrainWorkoutAi,
   rollbackWorkoutAi,
@@ -69,6 +72,7 @@ import {
   stopAdminPlan,
   updateAdminAccount,
   updateAdminFeedback,
+  moderateAdminMealFeedback,
   updateAdminGoal,
   updateAdminMeasurement,
   updateAdminPlan,
@@ -94,6 +98,7 @@ import {
 
 type AdminTab =
   | 'exercises'
+  | 'meals'
   | 'overview'
   | 'plans'
   | 'goals'
@@ -132,6 +137,7 @@ function retrainDetails(run: RetrainReport) {
 
 const TAB_INFO: Record<AdminTab, { label: string; title: string; group?: GroupKey; groupLabel?: string }> = {
   exercises: { label: 'Danh mục bài tập', title: 'Quản lý bài tập', group: 'aiOps', groupLabel: 'AI & phản hồi' },
+  meals: { label: 'Danh mục bữa ăn', title: 'Danh mục bữa ăn', group: 'aiOps', groupLabel: 'AI & phản hồi' },
   overview: { label: 'Tổng quan', title: 'Tổng quan hệ thống' },
   plans: {
     label: 'Kế hoạch người dùng',
@@ -253,6 +259,26 @@ function exportRowsToCsv(filename: string, headers: string[], rows: (string | nu
   URL.revokeObjectURL(url);
 }
 
+function NutritionRequestSnapshot({ requestId }: { requestId: string }) {
+  const [result, setResult] = useState<{ input_snapshot: unknown }>();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    getAdminNutritionRequestSnapshot(requestId)
+      .then((data) => { if (active) setResult(data); })
+      .catch((err: Error) => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [requestId]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!result) return <p role="status">Đang tải JSON…</p>;
+  const snapshot = result.input_snapshot;
+  return <pre className="json-snapshot-pre">
+    {typeof snapshot === 'string' ? snapshot : JSON.stringify(snapshot, null, 2)}
+  </pre>;
+}
+
 export function AdminPage() {
   const navigate = useNavigate();
   const [authSession, setAuthSession] = useState(session);
@@ -341,7 +367,9 @@ export function AdminPage() {
   // Feedbacks
   const [feedbacks, setFeedbacks] = useState<AdminFeedbackResponse | null>(null);
   const [fbSubtab, setFbSubtab] = useState<'all' | 'plan' | 'exercise' | 'meal'>('all');
+  const [mealModerationPending, setMealModerationPending] = useState(false);
   const [fbSentiment, setFbSentiment] = useState('');
+  const [fbRating, setFbRating] = useState('');
   const [fbSearch, setFbSearch] = useState('');
   const [fbCreateOpen, setFbCreateOpen] = useState(false);
   const [fbEdit, setFbEdit] = useState<AdminFeedbackRow | null>(null);
@@ -359,6 +387,9 @@ export function AdminPage() {
 
   // Requests
   const [requests, setRequests] = useState<AdminRequestRow[]>([]);
+  const requestListSequence = useRef(0);
+  const [requestsLoading, setRequestsLoading] = useState(false);
+  const [requestsError, setRequestsError] = useState('');
   const [reqSubtab, setReqSubtab] = useState<'all' | 'nutrition' | 'workout'>('all');
   const [reqStatus, setReqStatus] = useState('');
   const [reqSearch, setReqSearch] = useState('');
@@ -442,11 +473,12 @@ export function AdminPage() {
     setMeasurements(rows);
   }
 
-  async function loadFeedbacks(overrides?: { kind?: string; sentiment?: string; search?: string }) {
+  async function loadFeedbacks(overrides?: { kind?: string; sentiment?: string; search?: string; rating?: string }) {
     const k = overrides?.kind ?? (fbSubtab === 'all' ? '' : fbSubtab);
     const data = await getAdminFeedbacks({
       kind: k,
-      sentiment: overrides?.sentiment ?? fbSentiment,
+      sentiment: k === 'meal' ? undefined : (overrides?.sentiment ?? fbSentiment),
+      rating: k === 'meal' ? (overrides?.rating ?? fbRating) : undefined,
       search: overrides?.search ?? fbSearch,
     });
     setFeedbacks(data);
@@ -454,12 +486,25 @@ export function AdminPage() {
 
   async function loadRequests(overrides?: { domain?: string; execution_status?: string; search?: string }) {
     const d = overrides?.domain ?? (reqSubtab === 'all' ? '' : reqSubtab);
-    const rows = await getAdminRequests({
-      domain: d,
-      execution_status: overrides?.execution_status ?? reqStatus,
-      search: overrides?.search ?? reqSearch,
-    });
-    setRequests(rows);
+    const sequence = ++requestListSequence.current;
+    setRequestsError('');
+    setRequestsLoading(true);
+    if (d === 'nutrition' || reqSubtab === 'nutrition') {
+      setRequests([]);
+      setExpandedReq(null);
+    }
+    try {
+      const rows = await getAdminRequests({
+        domain: d,
+        execution_status: overrides?.execution_status ?? reqStatus,
+        search: overrides?.search ?? reqSearch,
+      });
+      if (sequence === requestListSequence.current) setRequests(rows);
+    } catch (err) {
+      if (sequence === requestListSequence.current) setRequestsError((err as Error).message);
+    } finally {
+      if (sequence === requestListSequence.current) setRequestsLoading(false);
+    }
   }
 
   async function loadAiTab() {
@@ -915,6 +960,19 @@ export function AdminPage() {
     }
   }
 
+  async function toggleMealModeration(row: AdminFeedbackRow, flag: 'comment_hidden' | 'excluded_from_learning') {
+    setMealModerationPending(true);
+    setError('');
+    try {
+      await moderateAdminMealFeedback(row.feedback_id, flag, !row[flag]);
+      await loadFeedbacks();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setMealModerationPending(false);
+    }
+  }
+
   async function handleDeleteFeedback(kind: 'plan' | 'exercise' | 'meal', id: number) {
     if (!window.confirm('Xóa phản hồi này khỏi hệ thống?')) return;
     try {
@@ -1199,6 +1257,12 @@ export function AdminPage() {
                   >
                     <Dumbbell size={15} /> Danh mục bài tập
                   </button>
+                  <button type="button"
+                    className={`admin-nav-subitem ${tab === 'meals' ? 'active' : ''}`}
+                    onClick={() => selectTab('meals')}
+                  >
+                    <ClipboardList size={15} /> Danh mục bữa ăn
+                  </button>
                   <button
                     type="button"
                     className={`admin-nav-subitem ${tab === 'feedbacks' ? 'active' : ''}`}
@@ -1285,6 +1349,7 @@ export function AdminPage() {
           )}
 
           {tab === 'exercises' && <AdminExercises />}
+          {tab === 'meals' && <AdminMealCatalog />}
 
           {/* ===================== OVERVIEW ===================== */}
           {tab === 'overview' && (
@@ -1843,16 +1908,30 @@ export function AdminPage() {
 
               <div className="admin-filterbar">
                 <div className="admin-filterbar-left">
-                  <select
-                    className="admin-control"
-                    value={fbSentiment}
-                    onChange={(e) => setFbSentiment(e.target.value)}
-                  >
-                    <option value="">-- Chọn cảm xúc --</option>
-                    <option value="positive">Tích cực</option>
-                    <option value="neutral">Trung lập</option>
-                    <option value="negative">Cần cải thiện</option>
-                  </select>
+                  {fbSubtab === 'meal' ? (
+                    <select className="admin-control" aria-label="Lọc theo số sao"
+                      value={fbRating} onChange={(e) => {
+                        const rating = e.target.value;
+                        setFbRating(rating);
+                        void loadFeedbacks({ rating });
+                      }}>
+                      <option value="">Tất cả số sao</option>
+                      {[1, 2, 3, 4, 5].map((rating) => (
+                        <option key={rating} value={rating}>{rating} sao</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <select
+                      className="admin-control"
+                      value={fbSentiment}
+                      onChange={(e) => setFbSentiment(e.target.value)}
+                    >
+                      <option value="">-- Chọn cảm xúc --</option>
+                      <option value="positive">Tích cực</option>
+                      <option value="neutral">Trung lập</option>
+                      <option value="negative">Cần cải thiện</option>
+                    </select>
+                  )}
                   <input
                     type="search"
                     className="admin-control admin-search-input"
@@ -1886,7 +1965,7 @@ export function AdminPage() {
                         <th>Người dùng</th>
                         <th>Điểm</th>
                         <th>Nội dung</th>
-                        <th>Phân tích cảm xúc</th>
+                        {fbSubtab !== 'meal' && <th>Phân tích cảm xúc</th>}
                         <th>Thao tác</th>
                       </tr>
                     </thead>
@@ -1902,13 +1981,22 @@ export function AdminPage() {
                             <td>
                               <b>{item.account_name}</b>
                               <div className="table-sub">{item.account_email}</div>
+                              {item.test_account ? <span className="status-pill preview">Kiểm thử</span> : null}
                             </td>
                             <td>{item.rating !== null ? `${item.rating}/5` : '—'}</td>
                             <td>
-                              {item.comment || '—'}
-                              {item.outcome && <div className="table-sub">Kết quả: {item.outcome}</div>}
+                              {item.comment_hidden ? 'Nhận xét đã ẩn' : (item.comment || '—')}
+                              {item.excluded_from_learning ? <div className="table-sub">Đã loại khỏi dữ liệu học</div> : null}
+                              {item.outcome && <div className="table-sub">
+                                {item.kind === 'meal'
+                                  ? ('Khẩu phần ' + ({ small: 'ít', enough: 'vừa', large: 'nhiều' }[item.outcome] ?? item.outcome))
+                                  : ('Kết quả: ' + item.outcome)}
+                              </div>}
+                              {item.kind === 'meal' && item.reject_reason && <div className="table-sub">
+                                {({ taste_like: 'Hợp khẩu vị', taste_dislike: 'Không hợp khẩu vị', preparation: 'Khó chuẩn bị' }[item.reject_reason] ?? item.reject_reason)}
+                              </div>}
                             </td>
-                            <td>
+                            {fbSubtab !== 'meal' && <td>
                               {a ? (
                                 <>
                                   <span
@@ -1923,29 +2011,42 @@ export function AdminPage() {
                                     {a.sentiment_label}
                                   </span>
                                   <div className="table-sub">
-                                    {a.topic_label} ({Math.round(a.confidence * 100)}%)
+                                    {a.topic_label}{a.confidence != null && ` (${Math.round(a.confidence * 100)}%)`}
                                   </div>
                                 </>
                               ) : (
                                 '—'
                               )}
-                            </td>
+                            </td>}
                             <td>
                               <div className="admin-row-actions">
-                                <button
-                                  type="button"
-                                  className="admin-icon-action"
-                                  onClick={() => openEditFeedback(item)}
-                                >
-                                  <Pencil size={13} /> Sửa
-                                </button>
-                                <button
-                                  type="button"
-                                  className="admin-icon-action danger"
-                                  onClick={() => void handleDeleteFeedback(item.kind, item.feedback_id)}
-                                >
-                                  <Trash2 size={13} /> Xóa
-                                </button>
+                                {item.kind === 'meal' ? <>
+                                  {(item.comment || item.comment_hidden) && (
+                                    <button type="button" className="admin-icon-action" disabled={mealModerationPending}
+                                      onClick={() => void toggleMealModeration(item, 'comment_hidden')}>
+                                      {item.comment_hidden ? 'Hiện nhận xét' : 'Ẩn nhận xét'}
+                                    </button>
+                                  )}
+                                  <button type="button" className="admin-icon-action" disabled={mealModerationPending}
+                                    onClick={() => void toggleMealModeration(item, 'excluded_from_learning')}>
+                                    {item.excluded_from_learning ? 'Cho dùng để học' : 'Loại khỏi dữ liệu học'}
+                                  </button>
+                                </> : <>
+                                  <button
+                                    type="button"
+                                    className="admin-icon-action"
+                                    onClick={() => openEditFeedback(item)}
+                                  >
+                                    <Pencil size={13} /> Sửa
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="admin-icon-action danger"
+                                    onClick={() => void handleDeleteFeedback(item.kind, item.feedback_id)}
+                                  >
+                                    <Trash2 size={13} /> Xóa
+                                  </button>
+                                </>}
                               </div>
                             </td>
                           </tr>
@@ -2020,8 +2121,11 @@ export function AdminPage() {
                 </div>
               </div>
 
-              {requests.length === 0 ? (
-                <div className="admin-empty-box">Chưa có yêu cầu đề xuất nào khớp bộ lọc.</div>
+              {requestsError && <div className="admin-empty-box" role="alert">{requestsError}</div>}
+              {requestsLoading && requests.length === 0 ? (
+                <div className="admin-empty-box" role="status">Đang tải nhật ký yêu cầu…</div>
+              ) : requests.length === 0 ? (
+                !requestsError && <div className="admin-empty-box">Chưa có yêu cầu đề xuất nào khớp bộ lọc.</div>
               ) : (
                 <div className="admin-table-box">
                   <table className="admin-data-table">
@@ -2074,11 +2178,15 @@ export function AdminPage() {
                           {expandedReq === r.request_id && (
                             <tr>
                               <td colSpan={7}>
-                                <pre className="json-snapshot-pre">
-                                  {typeof r.input_snapshot === 'string'
-                                    ? r.input_snapshot
-                                    : JSON.stringify(r.input_snapshot, null, 2)}
-                                </pre>
+                                {r.domain === 'nutrition' ? (
+                                  <NutritionRequestSnapshot requestId={r.request_id} />
+                                ) : (
+                                  <pre className="json-snapshot-pre">
+                                    {typeof r.input_snapshot === 'string'
+                                      ? r.input_snapshot
+                                      : JSON.stringify(r.input_snapshot, null, 2)}
+                                  </pre>
+                                )}
                               </td>
                             </tr>
                           )}
@@ -2275,7 +2383,7 @@ export function AdminPage() {
               <div className="admin-subtabs" role="tablist">
                 {([
                   ['workout', 'Workout AI V3 & 3 Tiêu chí'],
-                  ['nutrition', 'AI Dinh dưỡng V7'],
+                  ['nutrition', 'AI Dinh dưỡng R10'],
                   ['modules', '4 Mô-đun bổ trợ'],
                 ] as const).map(([key, label]) => (
                   <button
@@ -2290,50 +2398,7 @@ export function AdminPage() {
                 ))}
               </div>
 
-              {aiSubtab === 'nutrition' && (
-                <section className="admin-flat-card">
-                  {overview?.services.nutrition_ai ? (
-                    <>
-                      <div className="panel-head">
-                        <div>
-                          <h2>
-                            {String(overview.services.nutrition_ai.detail?.processor_version || 'Nutrition AI')} ·{' '}
-                            {String(overview.services.nutrition_ai.detail?.model_version || '—')}
-                          </h2>
-                          <p className="muted-line">Trạng thái dịch vụ đề xuất dinh dưỡng được đóng gói độc lập.</p>
-                        </div>
-                        <span
-                          className={`status-pill ${
-                            SERVICE_STATUS_LABEL[overview.services.nutrition_ai.status]?.cls || 'stopped'
-                          }`}
-                        >
-                          {SERVICE_STATUS_LABEL[overview.services.nutrition_ai.status]?.label || 'Mất kết nối'}
-                        </span>
-                      </div>
-                      <div className="mk-ai-grid">
-                        <div className="mk-ai-stat">
-                          <small>Địa chỉ dịch vụ</small>
-                          <strong>{overview.services.nutrition_ai.url || 'Chưa cấu hình'}</strong>
-                        </div>
-                        <div className="mk-ai-stat">
-                          <small>Kho bữa ăn</small>
-                          <strong>{String(overview.services.nutrition_ai.detail?.catalog_size ?? '—')} bữa</strong>
-                        </div>
-                        <div className="mk-ai-stat">
-                          <small>Học thích nghi hai tốc độ</small>
-                          <strong>{overview.services.nutrition_ai.detail?.adaptive ? 'Bật' : 'Tắt (mặc định)'}</strong>
-                        </div>
-                        <div className="mk-ai-stat">
-                          <small>Tổng lượt yêu cầu dinh dưỡng</small>
-                          <strong>{overview.counts.requests.nutrition} lượt</strong>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="admin-empty-box">Đang tải thông tin dịch vụ AI Dinh dưỡng…</div>
-                  )}
-                </section>
-              )}
+              {aiSubtab === 'nutrition' && <AdminNutritionAi />}
 
               {aiSubtab === 'workout' && (
                 <div className="stack-col">

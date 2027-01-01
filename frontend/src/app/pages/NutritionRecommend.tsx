@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeftRight, Check, ChevronDown, Leaf, X } from 'lucide-react';
+import { ArrowDown, ArrowLeftRight, ArrowRight, CalendarDays, Check, ChevronDown, CircleAlert, Leaf, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
 import './nutrition-recommend.css';
 import { nutritionMealTitle } from '../../api/nutritionTitles';
+import { useMealImages } from '../../api/mealMedia';
 import { Link, useOutletContext } from 'react-router';
 import { api, session, type Bundle, type Summary } from '../../api/health';
 import { ageAt, latest, today } from '../../api/profile';
@@ -19,7 +20,18 @@ type Validation = {
 type Result = {
   request_id: string; error_message?: string; validation_snapshot: Validation; plan: Summary | null;
 };
-const initialFlags: Flags = { healthy_adult_confirmed:false, pregnant_or_breastfeeding:false, eating_disorder_or_unexplained_weight_change:false };
+function nutritionHealthReasons(flags: Flags | null, age: number): string[] {
+  const reasons: string[] = [];
+  if (age < 19) reasons.push('Hồ sơ chưa đủ 19 tuổi vào ngày áp dụng.');
+  if (!flags) {
+    reasons.push('Hồ sơ chưa lưu phần xác nhận sức khỏe.');
+    return reasons;
+  }
+  if (!flags.healthy_adult_confirmed) reasons.push('Chưa xác nhận là người trưởng thành khỏe mạnh.');
+  if (flags.pregnant_or_breastfeeding) reasons.push('Hồ sơ ghi đang mang thai hoặc cho con bú.');
+  if (flags.eating_disorder_or_unexplained_weight_change) reasons.push('Hồ sơ ghi có rối loạn ăn uống hoặc thay đổi cân nặng bất thường.');
+  return reasons;
+}
 const goalLabels: Record<string,string> = {maintain:'Duy trì',lose_weight:'Giảm cân',gain_muscle:'Tăng cơ'};
 const format = (value: number) => value.toLocaleString('vi-VN',{maximumFractionDigits:1});
 
@@ -35,19 +47,21 @@ function displayTitle(meal: Meal) {
     [...meal.food,...meal.drink].map(food=>({id:food.food_id,grams:food.grams})));
 }
 
-const mealPhotos: Record<string, string> = {
-  'bữa sáng': 'meal-muesli-yogurt-apple.jpg',
-  'bữa phụ sáng': 'meal-yogurt-banana.jpg',
-  'bữa trưa': 'meal-grilled-chicken.jpg',
-  'bữa phụ chiều': 'meal-avocado-toast.jpg',
-  'bữa tối': 'meal-teriyaki-salmon.jpg',
+const defaultMealPhotos: Record<string, string> = {
+  'bữa sáng': '/images/meal-oatmeal-mango.jpg',
+  'bữa phụ sáng': '/images/meal-yogurt-banana.jpg',
+  'bữa trưa': '/images/meal-tofu-noodles.jpg',
+  'bữa phụ chiều': '/images/meal-avocado-toast.jpg',
+  'bữa tối': '/images/meal-wildrice-mushroom-broccoli.jpg',
 };
 
-function MealPhoto({label}:{label:string}) {
-  const photo=mealPhotos[label.trim().toLocaleLowerCase('vi')];
-  if(!photo)return null;
+function MealPhoto({photo, fallback}:{photo?:string; fallback?:string}) {
+  const sources = [...new Set([photo, fallback].filter(Boolean))];
+  const [sourceIndex,setSourceIndex]=useState(0);
+  const source=sources[sourceIndex];
+  if(!source)return null;
   return <div className="nr-photo">
-    <img src={'/images/'+photo} alt="" loading="lazy" decoding="async"/>
+    <img key={source} src={source} alt="" loading="lazy" decoding="async" onError={()=>setSourceIndex(sourceIndex+1)}/>
     <small>Ảnh minh họa</small>
   </div>;
 }
@@ -70,12 +84,15 @@ function MealContent({meal}:{meal:Meal}) {
 export function NutritionRecommend() {
   const {login}=useOutletContext<{login:()=>void}>();
   const token=session()?.token;
+  const {images:mealPhotos}=useMealImages();
   const [bundle,setBundle]=useState<Bundle>();
-  const [flags,setFlags]=useState(initialFlags);
+  const [flags,setFlags]=useState<Flags|null>(null);
   const [prefs,setPrefs]=useState<Prefs>({liked_items:[],excluded_items:[]});
   const [catalog,setCatalog]=useState<{code:string;name:string}[]>([]);
   const [strength,setStrength]=useState<boolean | null>(null);
-  const [goal,setGoal]=useState('maintain');
+  const [goal,setGoal]=useState('');
+  const [mode,setMode]=useState<'profile'|'trial'>('profile');
+  const [rememberTrial,setRememberTrial]=useState(false);
   const [date,setDate]=useState(today());
   const [consent,setConsent]=useState(false);
   const [search,setSearch]=useState('');
@@ -106,11 +123,11 @@ export function NutritionRecommend() {
       .then(([b,f,p,c])=>{
         if(!live)return;
         setBundle(b);setFlags(f?{healthy_adult_confirmed:f.healthy_adult_confirmed,pregnant_or_breastfeeding:f.pregnant_or_breastfeeding,
-          eating_disorder_or_unexplained_weight_change:f.eating_disorder_or_unexplained_weight_change}:initialFlags);
+          eating_disorder_or_unexplained_weight_change:f.eating_disorder_or_unexplained_weight_change}:null);
         setPrefs({liked_items:p.liked_items,excluded_items:p.excluded_items});setCatalog(c);setConsent(!!b.profile?.training_consent);
         const g=b.goals.find(x=>x.domain==='nutrition'&&x.status==='active')?.goal_type;
         setStrength(b.profile?.resistance_training ?? null);
-        setGoal(g==='lose'?'lose_weight':g&&goalLabels[g]?g:'maintain');
+        setGoal(g==='lose'?'lose_weight':g&&goalLabels[g]?g:'');
       }).catch(e=>{if(live)setError(e.message)});
     return ()=>{live=false};
   },[token]);
@@ -121,31 +138,34 @@ export function NutritionRecommend() {
     updated[kind].push(food);setPrefs(updated);
   }
   function checkSession(){if(session()?.token!==token)throw Error('Phiên làm việc đã thay đổi.');}
+  const activeGoal=bundle?.goals.find(g=>g.domain==='nutrition'&&g.status==='active');
+  const storedGoal=activeGoal?.goal_type==='lose'?'lose_weight':activeGoal?.goal_type;
+  const trial=mode==='trial';
+  const effectiveGoal=trial?goal:storedGoal;
+  const effectiveStrength=trial?strength:bundle?.profile?.resistance_training;
+  const age=bundle?.profile&&date?ageAt(bundle.profile.date_of_birth,date):0;
+  const healthReasons=nutritionHealthReasons(flags,age);
+  const setupIssue=!goalLabels[effectiveGoal??'']
+    ? trial?'Chọn mục tiêu cho lượt này.':'Đặt mục tiêu dinh dưỡng trong Hồ sơ.'
+    : effectiveStrength==null?'Chọn Có hoặc Không cho Tập kháng lực.':'';
+  const canGenerate=!!date&&!setupIssue&&!healthReasons.length;
+
   async function generate(){
     if(pending||!bundle?.profile)return;
-    if(strength===null){setError('Vui lòng chọn Có hoặc Không ở mục Tập kháng lực.');return;}
+    if(!flags||!canGenerate)return;
     setPending(true);setError('');setNotice('');setResponse(undefined);setSwapMeal(undefined);setSaved(false);
     try{
-      const profile=bundle.profile;
-      if(profile.resistance_training!==strength){
-        const saved=await api<Bundle['profile']>('/profile','PUT',{
-          date_of_birth:profile.date_of_birth,
-          sex_for_equation:profile.sex_for_equation,
-          activity_level:profile.activity_level,
-          expected_row_version:profile.row_version,
-          resistance_training:strength,
-        });
-        checkSession();setBundle(b=>b&&({...b,profile:saved}));
-      }
-      const active=bundle.goals.find(g=>g.domain==='nutrition'&&g.status==='active');
-      if(active?.goal_type!==goal){
-        const next=await api<Bundle['goals'][number]>('/goals','POST',{domain:'nutrition',goal_type:goal});
-        checkSession();setBundle(b=>b&&({...b,goals:[next,...b.goals.filter(g=>g.domain!=='nutrition')]}));
-      }
-      await api('/nutrition/profile','PUT',flags);checkSession();
       await api('/nutrition/preferences','PUT',prefs);checkSession();
-      await api('/profile/training-consent','PUT',{training_consent:consent});checkSession();
-      const result=await api<Result>('/recommendations/nutrition','POST',{...flags,target_date:date,client_request_key:crypto.randomUUID(),use_learned:consent});
+      if(!trial&&!!bundle.profile.training_consent!==consent){
+        await api('/profile/training-consent','PUT',{training_consent:consent});checkSession();
+        setBundle(b=>b?.profile?{...b,profile:{...b.profile,training_consent:consent}}:b);
+      }
+      const result=await api<Result>('/recommendations/nutrition','POST',{
+        ...flags,target_date:date,client_request_key:crypto.randomUUID(),
+        use_learned:trial?!!bundle.profile.training_consent:consent,
+        ...(trial?{temporary_goal:effectiveGoal,temporary_resistance_training:effectiveStrength,
+          remember_trial_feedback:rememberTrial&&!!bundle.profile.training_consent}:{}),
+      });
       checkSession();shouldScroll.current=true;setResponse(result);
       if(!result.plan)setError(result.error_message||'Chưa tìm được thực đơn phù hợp.');
     }catch(e){setError((e as Error).message)}finally{setPending(false)}
@@ -162,7 +182,7 @@ export function NutritionRecommend() {
     checkSession();
   }
   async function keepMeal(){
-    if(!response||!option||pending||saved||!consent||!option.feedback)return;
+    if(!response||!option||pending||saved||!option.feedback)return;
     setPending(true);setError('');
     try{
       await saveChoice(response,option,'A');
@@ -185,7 +205,7 @@ export function NutritionRecommend() {
       setResponse({...response,...next});
       setSwapMeal(undefined);
       setNotice('Đã đổi bữa trong thực đơn.');
-      if(consent&&option.feedback){
+      if(option.feedback){
         try{
           await saveChoice(response,option,'B',reasonFoods);
           setNotice('Đã đổi bữa và ghi nhớ lựa chọn.');
@@ -235,20 +255,46 @@ export function NutritionRecommend() {
       {error&&!response?.plan&&<p className="nr-error" role="alert">{error}</p>}
       {bundle?.profile&&<form className="nr-panel nr-form" onSubmit={e=>{e.preventDefault();void generate();}}>
         <fieldset disabled={pending}>
-          <div className="nr-section-head"><h2>Thiết lập thực đơn</h2>
-            <span>{ageAt(bundle.profile.date_of_birth,date)} tuổi · {measurement?.height||'—'} cm · {measurement?.weight||'—'} kg</span>
+          <div className="nr-section-head nr-setup-head"><h2>Thiết lập thực đơn</h2>
+            <span className="nr-profile-summary"><UserRound size={16} aria-hidden="true"/> {age||'—'} tuổi · {measurement?.height||'—'} cm · {measurement?.weight||'—'} kg</span>
           </div>
-          <div className="nr-fields nr-three">
-            <label>Ngày áp dụng<input type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
-            <label>Mục tiêu<select value={goal} onChange={e=>setGoal(e.target.value)}>{Object.entries(goalLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Tập kháng lực<select value={strength===null?'':strength?'yes':'no'} onChange={e=>setStrength(e.target.value===''?null:e.target.value==='yes')}>
-              <option value="">Chọn Có hoặc Không</option><option value="yes">Có</option><option value="no">Không</option>
-            </select></label>
+          <div className="nr-mode-picker" role="group" aria-label="Thông tin dùng để đề xuất">
+            <label><input type="radio" name="nutrition-mode" checked={!trial}
+              onChange={()=>{setMode('profile');setConsent(!!bundle.profile?.training_consent);}}/>
+              <UserRound size={18} aria-hidden="true"/><span>Dùng hồ sơ đã lưu</span>
+            </label>
+            <label><input type="radio" name="nutrition-mode" checked={trial}
+              onChange={()=>{setMode('trial');setGoal(storedGoal??'');setStrength(bundle.profile?.resistance_training??null);setRememberTrial(false);setConsent(!!bundle.profile?.training_consent);}}/>
+              <Settings2 size={18} aria-hidden="true"/><span>Tùy chỉnh cho lượt này</span>
+            </label>
           </div>
-          <div className="nr-checks">
-            <label><input type="checkbox" checked={flags.healthy_adult_confirmed} onChange={e=>setFlags({...flags,healthy_adult_confirmed:e.target.checked})}/> Tôi xác nhận mình là người trưởng thành khỏe mạnh</label>
-            <label><input type="checkbox" checked={flags.pregnant_or_breastfeeding} onChange={e=>setFlags({...flags,pregnant_or_breastfeeding:e.target.checked})}/> Đang mang thai hoặc cho bú</label>
-            <label><input type="checkbox" checked={flags.eating_disorder_or_unexplained_weight_change} onChange={e=>setFlags({...flags,eating_disorder_or_unexplained_weight_change:e.target.checked})}/> Có rối loạn ăn uống hoặc thay đổi cân nặng bất thường</label>
+          <div className="nr-fields nr-three nr-setup-fields">
+            <label><span><CalendarDays size={16} aria-hidden="true"/> Ngày áp dụng</span>
+              <input type="date" value={date} onChange={e=>setDate(e.target.value)} required/>
+            </label>
+            {trial
+              ? <label>Mục tiêu<select value={goal} onChange={e=>setGoal(e.target.value)}>
+                <option value="">Chọn mục tiêu</option>
+                {Object.entries(goalLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+              </select></label>
+              : <div className="nr-readout"><span>Mục tiêu đang dùng</span><strong>{goalLabels[storedGoal??'']||'Chưa chọn'}</strong>
+                <Link to="/ho-so#muc-tieu">{goalLabels[storedGoal??'']?'Đổi mục tiêu':'Đặt mục tiêu'} <ArrowRight size={14} aria-hidden="true"/></Link>
+              </div>}
+            {trial
+              ? <label>Tập kháng lực<select value={strength===null?'':strength?'yes':'no'} onChange={e=>setStrength(e.target.value===''?null:e.target.value==='yes')}>
+                <option value="">Chọn Có hoặc Không</option><option value="yes">Có</option><option value="no">Không</option>
+              </select></label>
+              : <div className="nr-readout"><span>Tập kháng lực</span><strong>{effectiveStrength==null?'Chưa xác nhận':effectiveStrength?'Có':'Không'}</strong>
+                {effectiveStrength==null&&<Link to="/ho-so#xac-nhan">Cập nhật hồ sơ <ArrowRight size={14} aria-hidden="true"/></Link>}
+              </div>}
+          </div>
+          <div className={`nr-health ${healthReasons.length?'nr-health-blocked':''}`}>
+            {healthReasons.length?<CircleAlert size={20} aria-hidden="true"/>:<ShieldCheck size={20} aria-hidden="true"/>}
+            <div>
+              <strong>{healthReasons.length?'Chưa thể tạo thực đơn tự động':'Đã xác nhận sức khỏe'}</strong>
+              {healthReasons.length>0&&<ul>{healthReasons.map(reason=><li key={reason}>{reason}</li>)}</ul>}
+            </div>
+            <Link to="/ho-so#xac-nhan">Xem hồ sơ <ArrowRight size={15} aria-hidden="true"/></Link>
           </div>
           <details className="nr-preferences">
             <summary>Sở thích ăn uống <span>{prefs.liked_items.length} yêu thích · {prefs.excluded_items.length} muốn tránh <ChevronDown size={16}/></span></summary>
@@ -267,8 +313,13 @@ export function NutritionRecommend() {
               </div>)}
             </div>
           </details>
-          <label className="nr-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Dùng phản hồi của tôi để cá nhân hóa thực đơn sau</label>
-          <button className="nr-button nr-primary" type="submit">{pending&&!response?'Đang tạo thực đơn…':'Tạo thực đơn'} <ArrowDown size={17}/></button>
+          {trial ? bundle.profile.training_consent&&<label className="nr-consent">
+            <input type="checkbox" checked={rememberTrial} onChange={e=>setRememberTrial(e.target.checked)}/> Ghi nhớ phản hồi của lượt này
+          </label> : <label className="nr-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> Dùng phản hồi của tôi để cá nhân hóa thực đơn sau</label>}
+          <div className="nr-generate">
+            <button className="nr-button nr-primary" type="submit" disabled={!canGenerate}>{pending&&!response?'Đang tạo thực đơn…':'Tạo thực đơn'} <ArrowDown size={17}/></button>
+            {setupIssue&&<span>{setupIssue}</span>}
+          </div>
         </fieldset>
       </form>}
       {response?.plan&&totals&&<section ref={resultRef} tabIndex={-1} className="nr-result" aria-labelledby="nr-result-heading">
@@ -287,8 +338,11 @@ export function NutritionRecommend() {
         <div className="nr-meals">{meals.map(meal=>{
           const canSwap=response.validation_snapshot.meal_swaps?.some(x=>x.a===meal.meal_id);
           const preview=meal.meal_id===swapMeal&&option;
+          const visibleMeal=preview ? preview.meal : meal;
+          const photo=mealPhotos?.[visibleMeal.meal_id];
+          const fallback=defaultMealPhotos[visibleMeal.label.trim().toLocaleLowerCase('vi')];
           return <article className="nr-panel nr-meal" key={meal.meal_id}>
-            <MealPhoto label={meal.label}/>
+            <MealPhoto key={JSON.stringify([visibleMeal.meal_id,photo,fallback])} photo={photo} fallback={fallback}/>
             <div className="nr-meal-head"><h4>{meal.label}</h4>
               {canSwap&&!saved&&<button className="nr-button nr-secondary nr-small" disabled={pending} onClick={()=>{setSwapMeal(preview?undefined:meal.meal_id);setSwapIndex(0);setReasonFoods([]);}}>
                 {preview?'Hủy xem':<><ArrowLeftRight size={15}/> Đổi bữa</>}
@@ -299,7 +353,7 @@ export function NutritionRecommend() {
                 {options.map((swap,i)=><option value={i} key={swap.b}>{displayTitle(swap.meal)}</option>)}
               </select></label>
               <MealContent meal={option.meal}/>
-              {consent&&option.feedback&&option.reason_food_ids&&
+              {option.feedback&&option.reason_food_ids&&
                 (option.reason_food_ids.A.length>0||option.reason_food_ids.B.length>0)&&
                 <details className="nr-reasons">
                   <summary>Lý do đổi bữa (không bắt buộc){reasonFoods.length > 0 && ` · Đã chọn ${reasonFoods.length}`}</summary>
@@ -321,7 +375,7 @@ export function NutritionRecommend() {
                 </details>}
               <div className="nr-swap-actions">
                 <button className="nr-button nr-primary" disabled={pending} onClick={confirmSwap}>{pending?'Đang xử lý…':'Xác nhận đổi bữa'}</button>
-                {consent&&option.feedback&&<button className="nr-button nr-secondary" disabled={pending} onClick={keepMeal}>Giữ bữa hiện tại</button>}
+                {option.feedback&&<button className="nr-button nr-secondary" disabled={pending} onClick={keepMeal}>Giữ bữa hiện tại</button>}
               </div>
             </div>:<MealContent meal={meal}/>}
           </article>;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { plannedItem, mealConflicts } from './mealLog';
+import { MealReviewForm } from './MealReviewForm';
 import { Link, useLocation, useOutletContext } from 'react-router';
 import {
   AlertTriangle,
@@ -1254,6 +1255,16 @@ function FoodLogContent() {
                           </small>
                         );
                       })
+                    )}
+                    {log.result === 'logged' && log.review_meal_id && (
+                      <MealReviewForm key={log.review_meal_id} mealId={log.review_meal_id} locked={locked}
+                        initial={{
+                          rating: log.review_rating ?? null,
+                          portion_rating: log.review_portion ?? null,
+                          reject_reason: log.review_reason ?? null,
+                          comment: log.review_comment ?? null,
+                        }}
+                      />
                     )}
                   </div>
                   <button

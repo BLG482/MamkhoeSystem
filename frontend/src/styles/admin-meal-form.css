@@ -1,0 +1,80 @@
+.exercise-catalog .meal-create-dialog {
+  width: min(900px, 94vw);
+  max-height: 90dvh;
+}
+
+.meal-create-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.42fr);
+  gap: 24px;
+  padding: 22px;
+}
+
+.meal-create-editor { min-width: 0; padding: 0; margin: 0; border: 0; }
+.meal-create-fields { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(130px, 1fr); gap: 12px; }
+.meal-create-fields label { display: grid; gap: 6px; font-weight: 600; }
+.meal-create-body .admin-control { width: 100%; min-width: 0; }
+.meal-create-ingredients { margin-top: 22px; }
+.meal-create-body h4 { margin: 0; font-size: 15px; }
+.meal-create-ingredients > p { margin: 4px 0 12px; color: #52695d; }
+.meal-create-search { position: relative; display: block; }
+.meal-create-search svg { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); color: #536d60; }
+.meal-create-search input { padding-left: 38px; }
+.meal-create-matches, .meal-create-portions { list-style: none; padding: 0; margin: 8px 0 0; }
+.meal-create-matches {
+  border: 1px solid #dbe7df;
+  border-radius: 10px;
+  max-height: 215px;
+  overflow-y: auto;
+}
+.meal-create-matches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+}
+.meal-create-matches button:not(:disabled):hover { background: #edf6ef; }
+.meal-create-empty { padding: 10px 12px; color: #52695d; }
+.meal-create-portions > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 95px auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e5eee8;
+  padding: 8px 0;
+}
+.meal-create-grams { display: flex; align-items: center; gap: 5px; }
+.meal-create-grams input { text-align: right; }
+.meal-create-summary {
+  align-self: start;
+  border: 1px solid #dce9df;
+  background: #f5faf6;
+  border-radius: 12px;
+  padding: 16px;
+}
+.meal-create-summary dl { margin: 8px 0 12px; }
+.meal-create-summary dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 7px 0;
+  border-bottom: 1px solid #e2ebe4;
+}
+.meal-create-summary dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.meal-create-summary dd small { display: inline; }
+.meal-create-foot { gap: 12px; align-items: center; }
+.meal-create-foot > div:first-child { flex: 1 1 280px; }
+.meal-create-foot .admin-filterbar-right { flex-wrap: wrap; }
+
+@media (max-width: 660px) {
+  .meal-create-body, .meal-create-fields { grid-template-columns: minmax(0, 1fr); }
+  .meal-create-body { padding: 15px; gap: 16px; }
+  .meal-create-foot { flex-wrap: wrap; }
+}

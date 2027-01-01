@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     WORKOUT_DECAY_RATE: float = 0.5
     NUTRITION_AI_URL: str = ""
     NUTRITION_AI_TIMEOUT_SECONDS: float = 90.0
+    NUTRITION_CATALOG_TOKEN: str = ""
     WORKOUT_AI_URL: str = ""
     WORKOUT_USER_SECRET: str = ""
     CLOUDINARY_CLOUD_NAME: str = ""

@@ -417,6 +417,64 @@ def recent_nutrition_days(cur: DictCursor, account_id: int, start) -> list[list[
     return list(days.values())
 
 
+def ensure_meal_feedback_moderation(cur: DictCursor) -> None:
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS meal_feedback_moderation (
+            feedback_id BIGINT UNSIGNED PRIMARY KEY,
+            comment_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+            excluded_from_learning BOOLEAN NOT NULL DEFAULT FALSE,
+            FOREIGN KEY (feedback_id) REFERENCES meal_feedback(feedback_id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """)
+
+
+def moderate_meal_feedback(cur: DictCursor, feedback_id: int, flag: str, value: bool) -> bool:
+    if flag not in ("comment_hidden", "excluded_from_learning"):
+        raise ValueError("Unknown meal moderation flag")
+    cur.execute("SELECT feedback_id FROM meal_feedback WHERE feedback_id = %s FOR UPDATE", (feedback_id,))
+    if cur.fetchone() is None:
+        return False
+    cur.execute(f"""
+        INSERT INTO meal_feedback_moderation (feedback_id, {flag}) VALUES (%s, %s)
+        ON DUPLICATE KEY UPDATE {flag} = %s
+    """, (feedback_id, value, value))
+    return True
+
+
+def rated_meal_scores(cur: DictCursor, account_id: int, start) -> dict[int, float]:
+    """Read explicit taste ratings from meals logged as eaten by this account."""
+    cur.execute("""
+        SELECT pm.source_meal_ref, mf.rating, mf.reject_reason
+        FROM meal_feedback mf
+        JOIN planned_meals pm ON pm.planned_meal_id = mf.planned_meal_id
+        JOIN plans p ON p.plan_id = pm.plan_id AND p.account_id = mf.account_id
+        WHERE mf.account_id = %s AND p.domain = 'nutrition' AND p.applied_at IS NOT NULL
+          AND p.period_start <= %s AND mf.rating IS NOT NULL
+          AND mf.reject_reason IN ('taste_like', 'taste_dislike')
+          AND NOT EXISTS (
+              SELECT 1 FROM meal_feedback_moderation moderation
+              WHERE moderation.feedback_id = mf.feedback_id AND moderation.excluded_from_learning
+          )
+          AND EXISTS (
+              SELECT 1 FROM food_logs l
+              WHERE l.account_id = mf.account_id AND l.eaten_date = p.period_start
+                AND l.deleted_at IS NULL AND l.result = 'logged'
+                AND (l.planned_meal_id = pm.planned_meal_id
+                     OR (l.planned_meal_id IS NULL AND l.planned_meal_key = pm.meal_key))
+          )
+        ORDER BY mf.updated_at DESC, mf.feedback_id DESC
+        LIMIT 100
+    """, (account_id, start))
+    scores = {}
+    for row in cur.fetchall():
+        ref = str(row["source_meal_ref"])
+        if ref.isdecimal():
+            direction = 1 if row["reject_reason"] == "taste_like" else -1
+            intensity = max(0, direction * (row["rating"] - 3))
+            scores.setdefault(int(ref), direction * (.12 + .04 * intensity))
+    return scores
+
+
 def lock_plan_for_application(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
     # Serialize competing previews even when no plan exists for this date yet.
     cur.execute("SELECT account_id FROM accounts WHERE account_id = %s FOR UPDATE", (account_id,))
@@ -512,7 +570,7 @@ def list_requests_admin(
         SELECT r.request_id, r.account_id, a.email AS account_email,
                r.domain, r.request_type, r.execution_status, r.result_code,
                r.processor_version, r.model_version, r.error_message,
-               r.input_snapshot, r.created_at, r.finished_at
+               r.created_at, r.finished_at
         FROM recommendation_requests r
         JOIN accounts a ON a.account_id = r.account_id
         WHERE {' AND '.join(clauses)}
@@ -520,7 +578,40 @@ def list_requests_admin(
         LIMIT 100
     """
     cur.execute(sql, tuple(params))
-    return list(cur.fetchall())
+    rows = list(cur.fetchall())
+    workout_rows = {row["request_id"]: row for row in rows if row["domain"] == "workout"}
+    if workout_rows:
+        placeholders = ", ".join(["%s"] * len(workout_rows))
+        cur.execute(f"""
+            SELECT request_id, input_snapshot FROM recommendation_requests
+            WHERE domain = 'workout' AND request_id IN ({placeholders})
+        """, tuple(workout_rows))
+        for snapshot in cur.fetchall():
+            workout_rows[snapshot["request_id"]]["input_snapshot"] = snapshot["input_snapshot"]
+    return rows
+
+
+def nutrition_request_counts(cur: DictCursor, processor_version: str) -> dict:
+    cur.execute("""
+        SELECT r.execution_status, (a.email LIKE %s) AS test_account, COUNT(*) AS total
+        FROM recommendation_requests r
+        JOIN accounts a ON a.account_id = r.account_id
+        WHERE r.domain = 'nutrition' AND r.processor_version = %s
+        GROUP BY r.execution_status, test_account
+    """, ("%@example.invalid", processor_version))
+    counts = {"accounts": {}, "test_accounts": {}}
+    for row in cur.fetchall():
+        group = "test_accounts" if row["test_account"] else "accounts"
+        counts[group][row["execution_status"]] = int(row["total"])
+    return counts
+
+
+def nutrition_request_snapshot_admin(cur: DictCursor, request_id: str) -> Optional[dict]:
+    cur.execute("""
+        SELECT input_snapshot FROM recommendation_requests
+        WHERE request_id = %s AND domain = 'nutrition'
+    """, (request_id,))
+    return cur.fetchone()
 
 
 def list_plans_admin(
@@ -585,6 +676,19 @@ def get_plan_detail_admin(cur: DictCursor, plan_id: int) -> Optional[dict]:
         detail["account_email"] = owner["account_email"]
         detail["account_name"] = owner["account_name"]
     return detail
+
+
+def nutrition_plan_has_food_logs(cur: DictCursor, plan: dict) -> bool:
+    cur.execute("""
+        SELECT l.food_log_id
+        FROM planned_meals pm
+        JOIN food_logs l ON l.account_id = %s
+          AND (l.planned_meal_id = pm.planned_meal_id
+               OR (l.planned_meal_id IS NULL AND l.planned_meal_key = pm.meal_key))
+        WHERE pm.plan_id = %s
+        LIMIT 1 FOR UPDATE
+    """, (plan["account_id"], plan["plan_id"]))
+    return cur.fetchone() is not None
 
 
 def update_plan_admin(
@@ -656,6 +760,7 @@ def list_feedbacks_admin(
     cur: DictCursor,
     kind: Optional[str] = None,
     search: Optional[str] = None,
+    rating: Optional[int] = None,
 ) -> list[dict]:
     rows: list[dict] = []
     like = f"%{search.strip()}%" if search and search.strip() else None
@@ -712,8 +817,13 @@ def list_feedbacks_admin(
                    a.email AS account_email, a.display_name AS account_name,
                    p.plan_id, 'nutrition' AS domain,
                    pm.meal_name AS item_name,
-                   mf.rating, mf.comment, mf.portion_rating AS outcome, mf.created_at
+                   mf.rating, IF(moderation.comment_hidden, NULL, mf.comment) AS comment,
+                   mf.portion_rating AS outcome, mf.reject_reason, mf.created_at,
+                   IFNULL(moderation.comment_hidden, FALSE) AS comment_hidden,
+                   IFNULL(moderation.excluded_from_learning, FALSE) AS excluded_from_learning,
+                   (a.email LIKE '%%@example.invalid') AS test_account
             FROM meal_feedback mf
+            LEFT JOIN meal_feedback_moderation moderation ON moderation.feedback_id = mf.feedback_id
             JOIN accounts a ON a.account_id = mf.account_id
             JOIN planned_meals pm ON pm.planned_meal_id = mf.planned_meal_id
             JOIN plans p ON p.plan_id = pm.plan_id
@@ -721,11 +831,17 @@ def list_feedbacks_admin(
         """
         params = []
         if like:
-            sql += " AND (a.email LIKE %s OR a.display_name LIKE %s OR pm.meal_name LIKE %s OR COALESCE(mf.comment, '') LIKE %s)"
+            sql += " AND (a.email LIKE %s OR a.display_name LIKE %s OR pm.meal_name LIKE %s OR COALESCE(IF(moderation.comment_hidden, NULL, mf.comment), '') LIKE %s)"
             params.extend([like, like, like, like])
+        if rating is not None:
+            sql += " AND mf.rating = %s"
+            params.append(rating)
         sql += " ORDER BY mf.created_at DESC LIMIT 60"
         cur.execute(sql, tuple(params))
-        rows.extend(cur.fetchall())
+        for row in cur.fetchall():
+            for flag in ("comment_hidden", "excluded_from_learning", "test_account"):
+                row[flag] = bool(row[flag])
+            rows.append(row)
 
     rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
     return rows[:120]

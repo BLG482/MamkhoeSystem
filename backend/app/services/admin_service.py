@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from app.core.config import get_settings
 from app.core.database import db_connection, db_transaction
 from app.core.security import hash_password, normalize_email
-from app.intelligence.feedback_nlp import classify_feedback
+from app.intelligence.feedback_nlp import classify_feedback, classify_meal_review
 from app.repositories import account_repo, health_repo, plan_repo, profile_repo
 from app.schemas.admin import (
     AdminAccountCreateRequest,
@@ -322,8 +322,26 @@ def get_plan_detail_admin(plan_id: int) -> dict:
         return detail
 
 
+def _protect_logged_nutrition_plan(cur, plan_id, message, *, dates=None):
+    plan = plan_repo.get_plan_by_id_admin(cur, plan_id)
+    if not plan or plan["domain"] != "nutrition":
+        return
+    health_repo.lock_owner(cur, plan["account_id"])
+    cur.execute("SELECT * FROM plans WHERE plan_id = %s FOR UPDATE", (plan_id,))
+    plan = cur.fetchone()
+    if plan is None:
+        return
+    changing_dates = dates is None or any(value is not None and value != plan[key] for key, value in dates.items())
+    if changing_dates and plan_repo.nutrition_plan_has_food_logs(cur, plan):
+        raise HTTPException(409, message)
+
+
 def update_plan_admin(plan_id: int, req: AdminPlanUpdateRequest) -> dict:
     with db_transaction() as cur:
+        _protect_logged_nutrition_plan(
+            cur, plan_id, "Không thể đổi ngày thực đơn đã có nhật ký ăn uống.",
+            dates={"period_start": req.period_start, "period_end": req.period_end},
+        )
         updated = plan_repo.update_plan_admin(
             cur,
             plan_id=plan_id,
@@ -360,6 +378,9 @@ def stop_plan_admin(plan_id: int) -> dict:
 
 def delete_plan_admin(plan_id: int) -> dict:
     with db_transaction() as cur:
+        _protect_logged_nutrition_plan(
+            cur, plan_id, "Thực đơn đã có nhật ký ăn uống. Hãy dùng Dừng để giữ lịch sử.",
+        )
         if not plan_repo.delete_plan_admin(cur, plan_id):
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch.")
     return {"deleted": True, "plan_id": plan_id}
@@ -370,15 +391,19 @@ def list_feedbacks(
     kind: str | None = None,
     sentiment: str | None = None,
     search: str | None = None,
+    rating: int | None = None,
 ) -> dict:
     with db_connection() as cur:
-        raw_items = plan_repo.list_feedbacks_admin(cur, kind=kind, search=search)
+        raw_items = plan_repo.list_feedbacks_admin(cur, kind=kind, search=search, rating=rating)
 
     enriched = []
     sent_counts = {"positive": 0, "neutral": 0, "negative": 0}
     rated = []
     for row in raw_items:
-        analysis = classify_feedback(row.get("comment"), row.get("rating"))
+        analysis = (
+            classify_meal_review(row) if row["kind"] == "meal"
+            else classify_feedback(row.get("comment"), row.get("rating"))
+        )
         sent = analysis["sentiment"]
         sent_counts[sent] = sent_counts.get(sent, 0) + 1
         if row.get("rating") is not None:
@@ -415,7 +440,16 @@ def create_feedback_admin(req: AdminFeedbackCreateRequest) -> dict:
         )
 
 
+def moderate_meal_feedback(feedback_id: int, flag: str, value: bool) -> dict:
+    with db_transaction() as cur:
+        if not plan_repo.moderate_meal_feedback(cur, feedback_id, flag, value):
+            raise HTTPException(404, "Không tìm thấy đánh giá bữa ăn.")
+    return {"updated": True}
+
+
 def update_feedback(kind: str, feedback_id: int, req: AdminFeedbackUpdateRequest) -> dict:
+    if kind == "meal":
+        raise HTTPException(409, "Đánh giá bữa ăn gốc do người dùng quản lý.")
     if kind not in ("plan", "exercise", "meal"):
         raise HTTPException(status_code=400, detail="Loại phản hồi không hợp lệ.")
     with db_transaction() as cur:
@@ -433,6 +467,8 @@ def update_feedback(kind: str, feedback_id: int, req: AdminFeedbackUpdateRequest
 
 
 def delete_feedback(kind: str, feedback_id: int) -> dict:
+    if kind == "meal":
+        raise HTTPException(409, "Hãy dùng kiểm duyệt để giữ lại đánh giá bữa ăn gốc.")
     if kind not in ("plan", "exercise", "meal"):
         raise HTTPException(status_code=400, detail="Loại phản hồi không hợp lệ.")
     with db_transaction() as cur:
@@ -450,6 +486,22 @@ def list_recommendation_requests(
 ) -> list[dict]:
     with db_connection() as cur:
         return plan_repo.list_requests_admin(cur, domain, execution_status, search)
+
+
+def get_nutrition_ai_status() -> dict:
+    service = _probe_ai_service(get_settings().nutrition_ai_base_url, "AI Dinh dưỡng")
+    processor_version = service.get("detail", {}).get("processor_version") or "offline514-r10"
+    with db_connection() as cur:
+        requests = plan_repo.nutrition_request_counts(cur, processor_version)
+    return {"service": service, "requests": requests, "stats_processor_version": processor_version}
+
+
+def nutrition_request_snapshot(request_id: str) -> dict:
+    with db_connection() as cur:
+        row = plan_repo.nutrition_request_snapshot_admin(cur, request_id)
+    if row is None:
+        raise HTTPException(404, "Không tìm thấy yêu cầu đề xuất dinh dưỡng.")
+    return row
 
 
 def delete_recommendation_request(request_id: str) -> dict:

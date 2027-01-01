@@ -1,12 +1,26 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import admin, auth, exercise_media, health, intelligence, logs, plans, profile
+from app.routers import admin, auth, exercise_media, health, intelligence, logs, nutrition_media, plans, profile
+
+from app.core.database import db_connection
+from app.repositories.plan_repo import ensure_meal_feedback_moderation
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app):
+    with db_connection() as cur:
+        ensure_meal_feedback_moderation(cur)
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Mầm Khỏe API — Hệ thống đề xuất bài tập & dinh dưỡng",
     version="1.1.0",
     description=(
@@ -30,6 +44,7 @@ app.include_router(plans.router)
 app.include_router(logs.router)
 app.include_router(admin.router)
 app.include_router(exercise_media.router)
+app.include_router(nutrition_media.router)
 app.include_router(intelligence.router)
 
 

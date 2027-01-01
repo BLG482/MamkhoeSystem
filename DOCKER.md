@@ -4,7 +4,7 @@ Docker Compose khởi động mặc định đầy đủ **5 dịch vụ** (gồ
 
 | Dịch vụ | Vai trò | Cổng trên máy host |
 | --- | --- | --- |
-| `db` | MySQL 8.0 (`utf8mb4`), tự động chạy các tệp khởi tạo từ `01_schema.sql` đến `07_exercise_media_sources.sql` khi tạo volume mới | `3307` (tránh trùng MySQL 3306 có sẵn) |
+| `db` | MySQL 8.0 (`utf8mb4`), tự động chạy các tệp khởi tạo từ `01_schema.sql` đến `08_nutrition_meal_media.sql` khi tạo volume mới | `3307` (tránh trùng MySQL 3306 có sẵn) |
 | `backend` | FastAPI + Tier 1–2 Intelligence Engine (tự huấn luyện lại artifact `scikit-learn` ngay trong container Linux) | `8000` |
 | `nutrition-ai` | Đề xuất thực đơn `offline514-r10` với trọng số `expanded56.txt` và kho 514 bữa | Chỉ mở cổng 8002 trong mạng Docker |
 | `workout-ai` | Đề xuất lịch tập tuần, đổi bài (Swap) & Retrain LightGBM V3 (`v3.0-feedback`, 32 đặc trưng), tự giải nén từ `backend/workout_service/model_bundle.zip` vào volume `workout_data` | Chỉ mở cổng 8001 trong mạng Docker |
@@ -26,6 +26,7 @@ Get-Content -LiteralPath @(
     'backend/sql/05_exercises.sql',
     'backend/sql/06_exercise_media.sql',
     'backend/sql/07_exercise_media_sources.sql',
+    'backend/sql/08_nutrition_meal_media.sql',
     'backend/sql/05_workout_log_active_unique.sql'
 ) | docker compose exec -T db sh -c 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql --default-character-set=utf8mb4 -u "$MYSQL_USER" "$MYSQL_DATABASE"'
 ```
@@ -43,6 +44,9 @@ docker compose exec backend python -c "import httpx; print('nutrition:', httpx.g
 Kỳ vọng:
 - `nutrition-ai` có `catalog_size` bằng `514` và `processor_version` là `offline514-r10`. Phản hồi 514 lưu theo tài khoản trong SQLite trên volume `nutrition_history`. Thực đơn vẫn được lưu và áp dụng qua MySQL.
 - Đặt `NUTRITION_UNAVAILABLE_MEALS` thành danh sách JSON mã bữa để tạm ngừng đề xuất các bữa đó. Ví dụ `[2134000000]`. Đặt `NUTRITION_514=false` để chạy lại V7, gồm cả các bài kiểm đánh giá mù trước đây. Hai phiên bản có nhật ký phản hồi riêng trong cùng volume.
+- Quản trị viên có thể tạm ngừng hoặc cho phép đề xuất lại trong **AI & phản hồi → Danh mục bữa ăn**. Trạng thái lưu trong volume `nutrition_history`. Các mã chặn từ cấu hình vẫn chịu điều khiển của `NUTRITION_UNAVAILABLE_MEALS`. Khi triển khai ngoài máy cá nhân, đặt `NUTRITION_CATALOG_TOKEN` riêng trong `.env` gốc để Compose cấp cùng một giá trị cho backend và Nutrition AI.
+- **Thêm bữa ăn** dùng các mã nguyên liệu có số liệu dinh dưỡng đã đối chiếu theo 100 g trong kho PROTEIN NAP. Admin nhập gram theo trạng thái của nguyên liệu đã chọn. Bữa lưu vào cùng volume và được đưa vào kho lựa chọn của R10, với bộ kiểm thực đơn hiện hành.
+- Trong **Danh mục bữa ăn**, mục **Ảnh 0/1** nhận một ảnh minh họa cho từng mã bữa. Tải ảnh dùng chung cấu hình Cloudinary với ảnh bài tập trong `backend/.env`. Bảng liên kết ảnh nằm trong MySQL. Trên trang đề xuất, ảnh theo mã bữa đang xem.
 - `workout-ai` có `model_version: "v3.0-feedback"`, `feature_count: 32`, `catalog_size: 277` (các bản model `v3_live_*` sau khi Admin bấm **Retrain từ MySQL** và `active_model.json` được lưu bền vững trong volume `workout_data`).
 
 Sau khi các container ở trạng thái `healthy`:

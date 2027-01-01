@@ -1,5 +1,6 @@
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, StrictBool
 
 from app.core.deps import require_admin
 from app.schemas.admin import (
@@ -7,6 +8,7 @@ from app.schemas.admin import (
     AdminAccountUpdateRequest,
     AdminFeedbackCreateRequest,
     AdminFeedbackUpdateRequest,
+    AdminMealFeedbackModerationRequest,
     AdminGoalCreateRequest,
     AdminGoalUpdateRequest,
     AdminMeasurementCreateRequest,
@@ -18,7 +20,8 @@ from app.schemas.admin import (
     WorkoutRollbackRequest,
 )
 from app.schemas.exercises import ExerciseInput, ExerciseUpdate
-from app.services import admin_service, exercise_service
+from app.schemas.nutrition_catalog import NewCatalogMeal
+from app.services import admin_service, exercise_service, recommendation_service
 
 router = APIRouter(prefix="/api/admin", tags=["5. Admin"])
 
@@ -31,6 +34,35 @@ def get_admin_overview(_admin: dict = Depends(require_admin)):
 @router.get("/exercises")
 def list_exercises(search: str = "", _admin: dict = Depends(require_admin)):
     return exercise_service.list_exercises(search)
+
+
+@router.get("/nutrition/meals")
+def list_nutrition_meals(_admin: dict = Depends(require_admin)):
+    return recommendation_service.nutrition_meal_catalog()
+
+
+@router.get("/nutrition/meals/ingredients")
+def nutrition_meal_ingredients(_admin: dict = Depends(require_admin)):
+    return recommendation_service.nutrition_meal_ingredients()
+
+
+@router.post("/nutrition/meals", status_code=201)
+def add_nutrition_meal(body: NewCatalogMeal, admin: dict = Depends(require_admin)):
+    return recommendation_service.add_nutrition_meal(body, admin["account_id"])
+
+
+@router.get("/nutrition/meals/{meal_id}")
+def get_nutrition_meal(meal_id: int, _admin: dict = Depends(require_admin)):
+    return recommendation_service.nutrition_meal_catalog(meal_id)
+
+
+class MealAvailabilityUpdate(BaseModel):
+    active: StrictBool
+
+
+@router.put("/nutrition/meals/{meal_id}/availability")
+def update_nutrition_meal_availability(meal_id: int, body: MealAvailabilityUpdate, _admin: dict = Depends(require_admin)):
+    return recommendation_service.update_nutrition_meal_availability(meal_id, body.active)
 
 
 @router.post("/exercises", status_code=201)
@@ -185,14 +217,20 @@ def list_feedbacks(
     kind: Optional[str] = None,
     sentiment: Optional[str] = None,
     search: Optional[str] = None,
+    rating: Optional[int] = Query(default=None, ge=1, le=5),
     _admin: dict = Depends(require_admin),
 ):
-    return admin_service.list_feedbacks(kind=kind, sentiment=sentiment, search=search)
+    return admin_service.list_feedbacks(kind=kind, sentiment=sentiment, search=search, rating=rating)
 
 
 @router.post("/feedbacks", status_code=201)
 def create_feedback(req: AdminFeedbackCreateRequest, _admin: dict = Depends(require_admin)):
     return admin_service.create_feedback_admin(req)
+
+
+@router.put("/feedbacks/meal/{feedback_id}/moderation")
+def moderate_meal_feedback(feedback_id: int, req: AdminMealFeedbackModerationRequest, _admin: dict = Depends(require_admin)):
+    return admin_service.moderate_meal_feedback(feedback_id, req.flag, req.value)
 
 
 @router.put("/feedbacks/{kind}/{feedback_id}")
@@ -219,6 +257,16 @@ def list_recommendation_requests(
     _admin: dict = Depends(require_admin),
 ):
     return admin_service.list_recommendation_requests(domain, execution_status, search)
+
+
+@router.get("/ai/nutrition/status")
+def get_nutrition_ai_status(_admin: dict = Depends(require_admin)):
+    return admin_service.get_nutrition_ai_status()
+
+
+@router.get("/requests/nutrition/{request_id}/snapshot")
+def nutrition_request_snapshot(request_id: str, _admin: dict = Depends(require_admin)):
+    return admin_service.nutrition_request_snapshot(request_id)
 
 
 @router.delete("/requests/{request_id}")

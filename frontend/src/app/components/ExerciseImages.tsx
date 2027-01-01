@@ -66,9 +66,10 @@ type Props = {
   credits: Credits;
   onChange: (id: string, slot: Slot, url: string | null) => void;
   close: () => void;
+  meal?: boolean;
 };
 
-export function ExerciseMediaEditor({ id, name, images, credits, onChange, close }: Props) {
+export function ExerciseMediaEditor({ id, name, images, credits, onChange, close, meal = false }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState<Slot>();
   const [message, setMessage] = useState('');
@@ -97,13 +98,15 @@ export function ExerciseMediaEditor({ id, name, images, credits, onChange, close
     setMessage('');
     try {
       const result = await api<{ url: string | null; warning: string | null }>(
-        '/admin/exercises/' + encodeURIComponent(id) + '/media/' + slot,
+        meal ? '/admin/nutrition/meals/' + encodeURIComponent(id) + '/media'
+             : '/admin/exercises/' + encodeURIComponent(id) + '/media/' + slot,
         file ? 'PUT' : 'DELETE', file, false, 60000, { 'X-Current-Media': images?.[slot] || '' },
       );
       onChange(id, slot, result.url);
       setPending(undefined);
       setConfirmDelete(undefined);
-      setMessage(result.warning || (file ? 'Đã lưu ảnh ' : 'Đã xóa ảnh ') + positions[slot].toLowerCase() + '.');
+      setMessage(result.warning || (file ? 'Đã lưu ảnh' : 'Đã xóa ảnh') +
+        (meal ? '.' : ' ' + positions[slot].toLowerCase() + '.'));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -119,16 +122,17 @@ export function ExerciseMediaEditor({ id, name, images, credits, onChange, close
         <button disabled={!!busy} className="admin-icon-action" aria-label="Đóng" onClick={close}><X size={17}/></button>
       </div>
       <div className="admin-modal-body">
-        <div className="pose-editor">
-          {slots.map(slot => {
+        <div className={meal ? 'pose-editor meal-photo-editor' : 'pose-editor'}>
+          {(meal ? slots.slice(0, 1) : slots).map(slot => {
             const change = pending?.slot === slot ? pending : undefined;
             const src = change?.url || images?.[slot];
             const disabled = !!busy || !!pending || !!confirmDelete;
+            const label = meal ? 'Ảnh bữa ăn' : positions[slot];
             return (
               <section key={slot}>
-                <strong>{positions[slot]}</strong>
+                <strong>{label}</strong>
                 <div className="pose-preview">
-                  {src ? <img src={src} alt={name + ' · ' + positions[slot]} /> : <ImagePlus size={32} />}
+                  {src ? <img src={src} alt={name + ' · ' + label} /> : <ImagePlus size={32} />}
                 </div>
                 <ImageCredit url={src} credits={credits}/>
                 <div className="admin-filterbar-right">
@@ -141,7 +145,7 @@ export function ExerciseMediaEditor({ id, name, images, credits, onChange, close
                   </> : <>
                     <label className="pose-file admin-btn-outline" aria-disabled={disabled}>
                       <ImagePlus size={15}/>{src ? 'Thay ảnh' : 'Chọn ảnh'}
-                      <input type="file" disabled={disabled} aria-label={'Chọn ảnh ' + positions[slot].toLowerCase()}
+                      <input type="file" disabled={disabled} aria-label={meal ? 'Chọn ảnh bữa ăn' : 'Chọn ảnh ' + label.toLowerCase()}
                         accept="image/jpeg,image/png,image/webp"
                         onChange={event => { preview(slot, event.target.files?.[0]); event.target.value = ''; }}/>
                     </label>
@@ -156,7 +160,8 @@ export function ExerciseMediaEditor({ id, name, images, credits, onChange, close
           })}
         </div>
         <small>JPG, PNG hoặc WebP · Tối đa 5 MB mỗi ảnh. Chỉ tải lên ảnh bạn có quyền sử dụng.</small>
-        {confirmDelete && <strong>Ảnh {positions[confirmDelete].toLowerCase()} sẽ bị xóa khỏi lịch tập và Cloudinary.</strong>}
+        {confirmDelete && <strong>{meal ? 'Ảnh sẽ bị xóa khỏi thực đơn và Cloudinary.'
+          : 'Ảnh ' + positions[confirmDelete].toLowerCase() + ' sẽ bị xóa khỏi lịch tập và Cloudinary.'}</strong>}
         {pending && <small>Đang xem trước. Ảnh chỉ được gửi lên Cloudinary sau khi bạn xác nhận lưu.</small>}
         {message && <div role="status">{message}</div>}
         {error && <div className="status-alert-card error" role="alert">{error}</div>}

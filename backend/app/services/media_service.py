@@ -48,13 +48,13 @@ def _prepare_image(raw: bytes) -> bytes:
         raise HTTPException(422, "Ảnh không hợp lệ. Hãy chọn tệp JPG, PNG hoặc WebP.") from exc
 
 
-def _upload(raw, slot, credentials):
+def _upload(raw, slot, credentials, *, collection="exercises"):
     from cloudinary import uploader
 
     data = _prepare_image(raw)
-    new_id = f"mamkhoe/exercises/{uuid4().hex}_{slot}"
+    new_id = f"mamkhoe/{collection}/{uuid4().hex}_{slot}"
     try:
-        result = uploader.upload(("exercise.webp", data), public_id=new_id, resource_type="image",
+        result = uploader.upload(("image.webp", data), public_id=new_id, resource_type="image",
                                  overwrite=False, **credentials)
         if result.get("public_id") != new_id or not result.get("secure_url", "").startswith("https://"):
             raise ValueError("Invalid Cloudinary response")

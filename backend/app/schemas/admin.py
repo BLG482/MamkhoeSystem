@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from typing import Literal, Optional
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 
 
 class LockAccountRequest(BaseModel):
@@ -105,6 +105,11 @@ class AdminFeedbackCreateRequest(BaseModel):
     plan_id: int
     rating: int = Field(..., ge=1, le=5)
     comment: Optional[str] = Field(default=None, max_length=1000)
+
+
+class AdminMealFeedbackModerationRequest(BaseModel):
+    flag: Literal["comment_hidden", "excluded_from_learning"]
+    value: StrictBool
 
 
 class AdminFeedbackUpdateRequest(BaseModel):

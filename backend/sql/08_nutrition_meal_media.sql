@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS nutrition_meal_media (
+  meal_id BIGINT NOT NULL PRIMARY KEY,
+  media_url VARCHAR(1024) NULL,
+  public_id VARCHAR(255) NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

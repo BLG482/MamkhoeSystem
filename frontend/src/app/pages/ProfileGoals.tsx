@@ -36,6 +36,12 @@ const ACTIVITY_LABELS: { value: ActivityLevel; label: string; desc: string }[] =
   { value: 'very_active', label: 'Rất năng động', desc: 'Lao động thể lực hoặc tập cường độ cao' },
 ];
 
+const NUTRITION_GOALS = [
+  ['maintain', 'Duy trì cân nặng'],
+  ['lose_weight', 'Giảm cân'],
+  ['gain_muscle', 'Tăng cơ'],
+] as const;
+
 const GOAL_LABEL_MAP: Record<string, string> = {
   maintain: 'Duy trì cân nặng',
   maintenance: 'Duy trì cân nặng',
@@ -53,8 +59,16 @@ const GOAL_LABEL_MAP: Record<string, string> = {
   flexibility: 'Tăng độ linh hoạt',
 };
 
+type NutritionFlags = {
+  healthy_adult_confirmed: boolean;
+  pregnant_or_breastfeeding: boolean;
+  eating_disorder_or_unexplained_weight_change: boolean;
+};
+
 function ProfileGoalsContent() {
   const [profile, setProfile] = useState<UserProfile>(() => readProfile());
+  const [pregnant, setPregnant] = useState(false);
+  const [eatingConcern, setEatingConcern] = useState(false);
   const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
   const [saveNotice, setSaveNotice] = useState('');
   const [logMeasurementToo, setLogMeasurementToo] = useState(true);
@@ -71,6 +85,7 @@ function ProfileGoalsContent() {
   const [loadingError, setLoadingError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savingGoal, setSavingGoal] = useState(false);
+  const [nutritionGoalDraft, setNutritionGoalDraft] = useState<string | null>(null);
   const [goalFeedback, setGoalFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null
   );
@@ -92,19 +107,24 @@ function ProfileGoalsContent() {
 
     if (token) {
       setLoadingError('');
-      api<Bundle>('/profile')
-        .then((data) => {
+      Promise.all([api<Bundle>('/profile'), api<NutritionFlags | null>('/nutrition/profile', 'GET', undefined, true)])
+        .then(([data, health]) => {
           if (!live) return;
           const last = latest(data);
           const saved = data.profile;
           setBundle(data);
           setBirth(saved?.date_of_birth || '');
           setConfirmed(last.confirmed);
+          setPregnant(health?.pregnant_or_breastfeeding ?? false);
+          setEatingConcern(health?.eating_disorder_or_unexplained_weight_change ?? false);
           setProfile((old) => ({
             ...old,
             age: saved ? ageAt(saved.date_of_birth, today()) : 0,
             sexForEquation: (saved?.sex_for_equation || '') as UserProfile['sexForEquation'],
             activityLevel: (saved?.activity_level || '') as ActivityLevel,
+            resistanceTraining: saved?.resistance_training ?? false,
+            adultHealthyConfirmed: health?.healthy_adult_confirmed ?? false,
+            specialConditionExcluded: !!health && !health.pregnant_or_breastfeeding && !health.eating_disorder_or_unexplained_weight_change,
             heightCm: last.height,
             weightKg: last.weight,
           }));
@@ -190,13 +210,15 @@ function ProfileGoalsContent() {
           !current ||
           current.date_of_birth !== birth ||
           current.sex_for_equation !== profile.sexForEquation ||
-          current.activity_level !== profile.activityLevel;
+          current.activity_level !== profile.activityLevel ||
+          (!fromWorkout && current.resistance_training !== profile.resistanceTraining);
         if (changed) {
           const saved = await api<Bundle['profile']>('/profile', 'PUT', {
             date_of_birth: birth,
             sex_for_equation: profile.sexForEquation,
             activity_level: profile.activityLevel,
             expected_row_version: current?.row_version,
+            ...(!fromWorkout && { resistance_training: profile.resistanceTraining }),
           });
           setBundle((old) => old && { ...old, profile: saved });
         }
@@ -216,6 +238,14 @@ function ProfileGoalsContent() {
           setBundle((old) => old && { ...old, measurements: result.measurements });
         }
         if (session()?.token !== token) return;
+        if (!fromWorkout) {
+          await api('/nutrition/profile', 'PUT', {
+            healthy_adult_confirmed: profile.adultHealthyConfirmed,
+            pregnant_or_breastfeeding: pregnant,
+            eating_disorder_or_unexplained_weight_change: eatingConcern,
+          });
+          if (session()?.token !== token) return;
+        }
         if (fromWorkout) {
           navigate('/de-xuat/tap-luyen?new=1', { replace: true });
           return;
@@ -245,6 +275,31 @@ function ProfileGoalsContent() {
       setSaving(false);
     }
   };
+
+  async function saveNutritionGoal(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!token || !nutritionGoalDraft || savingGoal) return;
+    setSavingGoal(true);
+    setGoalFeedback(null);
+    try {
+      const saved = await api<Bundle['goals'][number]>('/goals', 'POST', {
+        domain: 'nutrition',
+        goal_type: nutritionGoalDraft,
+      });
+      if (session()?.token !== token) return;
+      setBundle(current => current && ({
+        ...current,
+        goals: [saved, ...current.goals.map(goal => goal === activeRemoteNutritionGoal
+          ? { ...goal, status: 'stopped' as const } : goal)],
+      }));
+      setNutritionGoalDraft(null);
+      setGoalFeedback({ kind: 'ok', text: 'Đã lưu mục tiêu. Chế độ Dùng hồ sơ đã lưu sẽ dùng mục tiêu này.' });
+    } catch (error) {
+      setGoalFeedback({ kind: 'error', text: (error as Error).message });
+    } finally {
+      setSavingGoal(false);
+    }
+  }
 
   const handleUpdateGoalStatus = async (
     goal: Bundle['goals'][number],
@@ -449,7 +504,16 @@ function ProfileGoalsContent() {
                   />
                   <span>Tôi là người trưởng thành khỏe mạnh (từ 19 tuổi trở lên)</span>
                 </label>
-                <label className="checkbox-row">
+                {token ? <>
+                  <label className="checkbox-row">
+                    <input type="checkbox" checked={pregnant} onChange={e => setPregnant(e.target.checked)}/>
+                    <span>Đang mang thai hoặc cho con bú</span>
+                  </label>
+                  <label className="checkbox-row">
+                    <input type="checkbox" checked={eatingConcern} onChange={e => setEatingConcern(e.target.checked)}/>
+                    <span>Có rối loạn ăn uống hoặc thay đổi cân nặng bất thường</span>
+                  </label>
+                </> : <label className="checkbox-row">
                   <input
                     type="checkbox"
                     checked={profile.specialConditionExcluded}
@@ -460,7 +524,7 @@ function ProfileGoalsContent() {
                   <span>
                     Không mang thai/cho con bú, không rối loạn ăn uống hay sụt/tăng cân bất thường
                   </span>
-                </label>
+                </label>}
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
@@ -474,7 +538,7 @@ function ProfileGoalsContent() {
 
             {!fromWorkout &&
               (!profile.adultHealthyConfirmed ||
-                !profile.specialConditionExcluded ||
+                (token ? pregnant || eatingConcern : !profile.specialConditionExcluded) ||
                 (profile.age > 0 && profile.age < 19)) && (
                 <div className="caution-banner">
                   <AlertTriangle size={18} />
@@ -515,9 +579,14 @@ function ProfileGoalsContent() {
                     <span className="goal-domain-title">
                       <Utensils size={15} /> Dinh dưỡng
                     </span>
-                    <Link to="/de-xuat/dinh-duong" className="goal-domain-link">
-                      {activeRemoteNutritionGoal ? 'Đổi ở Đề xuất thực đơn' : 'Đề xuất thực đơn'}
-                    </Link>
+                    {token && bundle?.profile && nutritionGoalDraft === null && <button type="button"
+                      className="btn-pill btn-forest-soft btn-sm" disabled={savingGoal}
+                      onClick={() => {
+                        setGoalFeedback(null);
+                        setNutritionGoalDraft('');
+                      }}>
+                      {activeRemoteNutritionGoal ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
+                    </button>}
                   </div>
                   {activeRemoteNutritionGoal ? (
                     <div className="active-goal-box">
@@ -563,11 +632,25 @@ function ProfileGoalsContent() {
                   ) : (
                     <div className="goal-domain-empty">
                       <p className="muted-line">Chưa có mục tiêu dinh dưỡng đang chạy.</p>
-                      <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/dinh-duong">
-                        Đề xuất thực đơn
-                      </Link>
+                      {token && !bundle?.profile && <small>Lưu thông tin hồ sơ trước khi đặt mục tiêu.</small>}
                     </div>
                   )}
+                  {nutritionGoalDraft !== null && <form className="goal-nutrition-form" onSubmit={saveNutritionGoal}>
+                    <label htmlFor="nutrition-goal-type">Mục tiêu dinh dưỡng</label>
+                    <select id="nutrition-goal-type" value={nutritionGoalDraft} required disabled={savingGoal}
+                      onChange={event => setNutritionGoalDraft(event.target.value)}>
+                      <option value="">Chọn mục tiêu</option>
+                      {NUTRITION_GOALS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                    <div className="goal-mini-actions">
+                      <button type="button" className="btn-pill btn-outline btn-sm" disabled={savingGoal}
+                        onClick={() => setNutritionGoalDraft(null)}>Hủy</button>
+                      <button type="submit" className="btn-pill btn-forest btn-sm" disabled={savingGoal || !nutritionGoalDraft ||
+                        nutritionGoalDraft === (activeRemoteNutritionGoal?.goal_type === 'lose' ? 'lose_weight' : activeRemoteNutritionGoal?.goal_type)}>
+                        {savingGoal ? 'Đang lưu…' : 'Lưu mục tiêu'}
+                      </button>
+                    </div>
+                  </form>}
                 </div>
 
                 <div className="goal-domain-item">
@@ -638,7 +721,7 @@ function ProfileGoalsContent() {
               )}
 
               <p className="goal-hint">
-                Mục tiêu mới được thiết lập trực tiếp ở trang Đề xuất; bạn có thể đặt hoặc đổi cân nặng đích trong{' '}
+                Có thể đặt hoặc đổi cân nặng đích trong{' '}
                 <Link to="/tien-do" className="goal-inline-link">
                   Tiến độ
                 </Link>

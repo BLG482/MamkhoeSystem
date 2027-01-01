@@ -1,21 +1,23 @@
 """HTTP nutrition engine, separate from Workout AI's dependency versions."""
 from contextlib import asynccontextmanager, closing
 from hashlib import sha256
+from hmac import compare_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4, UUID
 import json
 import sqlite3
 import sys
 from zipfile import ZipFile
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import Field, StrictBool, StrictInt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.processors.base import ProcessorOutput
 from app.schemas.health import Input
+from app.schemas.nutrition_catalog import NewCatalogMeal
 from .swap_ready import SwapReady
 from . import v7
 from .evaluation import prepare, grade
@@ -27,6 +29,7 @@ HISTORY_DAYS = 7
 class Settings(BaseSettings):
     nutrition_514: bool = True
     nutrition_unavailable_meals: list[StrictInt] = Field(default_factory=list)
+    nutrition_catalog_token: str = ""
     nutrition_swap_ready: bool = True
     nutrition_v7: bool = True
     nutrition_v7_adaptive: bool = False
@@ -38,15 +41,19 @@ class Context(Input):
     request_id: UUID
     training_consent: StrictBool = False
     use_learned: StrictBool = False
+    record_feedback: StrictBool = True
     blind_evaluation: StrictBool = False
     preference_shift: StrictBool = False
+
+class NutritionContext(Context):
+    rated_meals: dict[int, Annotated[float, Field(ge=-.2, le=.2)]] = Field(default_factory=dict, max_length=100)
 
 class Recommend(Input):
     profile: dict
     recent_days: list[list[int]] = Field(default_factory=list, max_length=HISTORY_DAYS)
     liked_items: list[str] = Field(default_factory=list,max_length=500)
     excluded_items: list[str] = Field(default_factory=list,max_length=500)
-    context: Context | None = None
+    context: NutritionContext | None = None
 
 class Feedback(Context):
     a: int
@@ -54,6 +61,14 @@ class Feedback(Context):
     choice: Literal["A","B","TIE","NEITHER","SKIP"]
     reason_food_id: StrictInt | None = None
     reason_food_ids: list[StrictInt] | None = Field(default=None, max_length=100)
+
+class MealAvailability(Input):
+    active: StrictBool
+
+
+class AdminMealPublication(NewCatalogMeal):
+    admin_id: StrictInt = Field(gt=0)
+
 
 def summarize(plan):
     if not plan or not plan.get("meal_plan"):
@@ -164,6 +179,8 @@ class Engine:
         body = body.model_copy(update={"recent_days": body.recent_days[:3]})
         args=body.model_dump(exclude={"context","recent_days"})
         ctx=body.context
+        if ctx and not ctx.record_feedback:
+            raise HTTPException(422, "Cần R10 để dùng lượt tùy chỉnh mà không lưu phản hồi.")
         if ctx and ctx.preference_shift and not ctx.blind_evaluation:
             raise HTTPException(422,"Cần bật đánh giá để ghi mốc thay đổi.")
         if ctx and ctx.blind_evaluation and (not ctx.training_consent or ctx.use_learned):
@@ -248,6 +265,7 @@ class Engine:
 async def lifespan(app):
     with TemporaryDirectory(prefix="mamkhoe-nutrition-") as temp:
         settings = Settings()
+        app.state.catalog_token = settings.nutrition_catalog_token
         if settings.nutrition_514:
             from .engine514 import Engine514
             app.state.engine = Engine514(Path(temp),settings.nutrition_history_path,settings.nutrition_unavailable_meals)
@@ -270,6 +288,64 @@ def catalog(request: Request):
     model=request.app.state.engine.model
     return [{"code":code,"name":value[0]} for code,value in model.preference_entries.items()
             if code.startswith(("food:","dish:"))]
+
+@app.get("/meal-catalog")
+def meal_catalog(request: Request):
+    engine = _catalog_engine(request)
+    with engine.lock:
+        return engine.catalog_meals()
+
+
+@app.get("/meal-catalog/ingredients")
+def meal_catalog_ingredients(request: Request):
+    _catalog_engine(request)
+    from .offline514.core.admin_meals import ingredient_catalog
+    return ingredient_catalog()
+
+
+@app.post("/meal-catalog", status_code=201)
+def add_catalog_meal(body: AdminMealPublication, request: Request,
+                     x_nutrition_catalog_token: str = Header("")):
+    _require_catalog_token(request, x_nutrition_catalog_token)
+    engine = _catalog_engine(request)
+    with engine.lock:
+        return engine.add_catalog_meal(body, body.admin_id)
+
+
+@app.get("/meal-catalog/availability")
+def meal_catalog_availability(request: Request):
+    engine = _catalog_engine(request)
+    return engine.catalog_availability()
+
+
+@app.get("/meal-catalog/{meal_id}")
+def meal_catalog_detail(meal_id: int, request: Request):
+    engine = _catalog_engine(request)
+    with engine.lock:
+        return engine.catalog_meals(meal_id)
+
+
+@app.put("/meal-catalog/{meal_id}/availability")
+def update_meal_availability(meal_id: int, body: MealAvailability, request: Request,
+                             x_nutrition_catalog_token: str = Header("")):
+    _require_catalog_token(request, x_nutrition_catalog_token)
+    engine = _catalog_engine(request)
+    with engine.lock:
+        return engine.set_meal_active(meal_id, body.active)
+
+
+def _require_catalog_token(request, supplied):
+    token = request.app.state.catalog_token
+    if not token or not compare_digest(token.encode(), supplied.encode()):
+        raise HTTPException(403, "Không có quyền cập nhật danh mục dinh dưỡng.")
+
+
+def _catalog_engine(request: Request):
+    engine = request.app.state.engine
+    if not hasattr(engine, "catalog_meals"):
+        raise HTTPException(503, "Chưa bật kho dinh dưỡng 514 bữa.")
+    return engine
+
 
 @app.post("/recommend",response_model=ProcessorOutput)
 def recommend(body: Recommend,request: Request):

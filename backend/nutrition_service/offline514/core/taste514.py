@@ -54,7 +54,7 @@ def preference_score(states, learner, mid):
             total += .25 * value * states[slot].weights.get(key, 0.)
     return total
 
-def choose_personal_swap(options, states, learner):
+def choose_personal_swap(options, states, learner, rated_meals=None):
     """Respect the latest explicit choice on a previously compared pair."""
     def allowed():
         for a, b, row in options:
@@ -65,7 +65,11 @@ def choose_personal_swap(options, states, learner):
                     continue
             yield a, b, row
 
-    return best_swap(allowed(), lambda mid: preference_score(states, learner, mid), MIN_SWAP_MARGIN)
+    ratings = rated_meals or {}
+    return best_swap(
+        allowed(), lambda mid: preference_score(states, learner, mid) + ratings.get(mid, 0.),
+        MIN_SWAP_MARGIN,
+    )
 
 
 def rebalance_from_feedback(planner, out, ids, past, near, states, learner):
@@ -223,19 +227,25 @@ def swaps(p,out,ids,neighbors=(),*,history=()):
         if any(any(x>y for x,y in zip(risk(row,h),cap)) for h,cap in zip(neighbors,caps)):continue
         yield a,b,row
 
+def catalog_key(store):
+    return sha256(json.dumps([store.items, store.metadata], sort_keys=True).encode()).hexdigest()
+
+
 class Taste:
     """Local trusted caller supplies the authenticated account. Never store profile data."""
-    def __init__(self,p,path,account,*,consent,source):
+    def __init__(self,p,path,account,*,consent,source,base_catalog_key=None):
         if consent is not True:raise PermissionError('Consent required')
         if not isinstance(account,str) or not account.strip() or source not in ('simulation','live'):
             raise ValueError('Invalid identity or source')
         self.path=Path(path).resolve()
         self.account=account
         self.use_learned=True
+        self.record_feedback=True
+        self.rated_meals={}
         self.items=p.s.adapter.store.items
         self.meta=p.s.adapter.store.metadata
-        if len(self.items)!=514:raise ValueError('Requires full 514 catalog')
-        key=sha256(json.dumps([self.items,self.meta],sort_keys=True).encode()).hexdigest()
+        if len(self.items)<514:raise ValueError('Requires full 514 base catalog')
+        key=base_catalog_key or catalog_key(p.s.adapter.store)
         self.key=(source,account,key)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS taste514(
@@ -309,12 +319,12 @@ class Taste:
             past=history+[r['ids'] for r in days[:j]]
             near=past[-2:]+[r['ids'] for r in days[j+1:]]
             winner=None
-            if states and self.use_learned:
+            if (states or self.rated_meals) and self.use_learned:
                 before=p.main_quality.score(d['ids'])
                 options=(option for option in swaps(p,out,d['ids'],near,history=past)
                          if all(a<=b for a,b in zip(p.main_quality.score(option[2]),before)))
-                winner=choose_personal_swap(options,states,learner)
-                if winner is None:
+                winner=choose_personal_swap(options,states,learner,self.rated_meals)
+                if winner is None and states:
                     winner=rebalance_from_feedback(p,out,d['ids'],past,near,states,learner)
             if winner is None:winner=d['ids']
             d['learned_swap']=winner!=d['ids']
@@ -327,6 +337,9 @@ class Taste:
                 pairs = [(a,b) for a,b,_ in swaps(p,out,d['ids'],near,history=past)]
                 counts = {slot:state.step for slot,state in states.items()}
                 for a,b in feedback_order(pairs,p.rot.slot,learner.features,counts):
+                    if not self.record_feedback:
+                        offers.append(dict(a=a,b=b))
+                        continue
                     token=uuid4().hex
                     db.execute('INSERT INTO taste514 VALUES(?,?,?,?,?,?,NULL,NULL)',(*self.key,token,a,b))
                     offers.append(dict(token=token,a=a,b=b,slot=p.rot.slot[a],

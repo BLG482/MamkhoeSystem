@@ -96,11 +96,40 @@ class Planner:
         reuse_completion_tables()
         self.extra=extend(self.s,energy)
         self.prefer_new_core=bool(energy)
+        self.refresh_catalog_indexes()
+
+    def refresh_catalog_indexes(self):
         from ..rotate_main_487 import MainRotation
         from .main_quality import MainMealQuality
         self.sets={i:r for i,r in self.extra.items() if r['components']}
         self.rot=MainRotation(self.s,self.sets)
         self.main_quality=MainMealQuality(self.s,self.rot)
+
+    def with_admin_meal(self, record):
+        item = record['item']
+        mid = item['meal_id']
+        if mid in self.s.inv:
+            raise ValueError('Duplicate meal ID')
+        view = copy(self)
+        view.extra = {**self.extra, mid: record}
+        view.s = selector = copy(self.s)
+        selector.adapter = adapter = copy(self.s.adapter)
+        selector.inv = adapter.inventory = {**self.s.inv, mid: item}
+        selector.model = adapter.model = model = copy(self.s.model)
+        model.items = [*model.items, item]
+        model.byid = {**model.byid, mid: item}
+        model.expected_meal_count = len(model.items)
+        model.groups = {**model.groups, mid: set(record['groups'])}
+        presentation = dict(title=record['title'], source_meal_ids=[], featured_id=None)
+        model.presentation = {**model.presentation, str(mid): presentation}
+        model.lunch_review = copy(model.lunch_review)
+        model.lunch_review.trial = copy(model.lunch_review.trial)
+        trial = model.lunch_review.trial
+        trial.presentation = {**trial.presentation, str(mid): presentation}
+        adapter.store = v7.AnonymousStore(adapter.store)
+        adapter.store.items = {**adapter.store.items, mid: item}
+        view.refresh_catalog_indexes()
+        return view
 
     def available_view(self,blocked):
         """Keep metadata for past meals but filter every live search inventory."""
@@ -128,12 +157,16 @@ class Planner:
         view.rot.s=view.s
         return view
 
+    def blocked_meals(self, unavailable):
+        blocked = set(unavailable)
+        blocked.update(i for i, item in self.sets.items() if blocked.intersection(item['components']))
+        return blocked
+
     def plan(self,request,days=1,*,variety=True,spread_likes=True,unavailable=(),personal=None):
-        blocked=set(unavailable)
+        blocked=self.blocked_meals(unavailable)
         if not blocked<=self.s.model.byid.keys():
             raise ValueError('Unknown unavailable meal ID')
         if blocked:
-            blocked.update(i for i,x in self.sets.items() if blocked.intersection(x['components']))
             view=self.available_view(blocked)
             result=view.plan(request,days,variety=variety,spread_likes=spread_likes,personal=personal)
             if any(blocked.intersection(d['ids']) for d in result['days']):

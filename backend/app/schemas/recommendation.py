@@ -13,6 +13,9 @@ class NutritionRecommendRequest(Nutrition):
     use_learned: StrictBool = False
     blind_evaluation: StrictBool = False
     preference_shift: StrictBool = False
+    temporary_goal: Literal['maintain', 'lose_weight', 'gain_muscle'] | None = None
+    temporary_resistance_training: StrictBool | None = None
+    remember_trial_feedback: StrictBool = False
 
 
 class WorkoutRecommendRequest(Input):

@@ -249,6 +249,13 @@ export type RemoteFoodLogItem = {
   nutrition_source?: 'plan_snapshot' | 'catalog' | 'user_custom';
 };
 
+export type MealReview = {
+  rating: number | null;
+  portion_rating: 'small' | 'enough' | 'large' | null;
+  reject_reason: string | null;
+  comment: string | null;
+};
+
 export type RemoteFoodLog = {
   food_log_id: number;
   account_id: number;
@@ -259,6 +266,11 @@ export type RemoteFoodLog = {
   result: 'logged' | 'skipped';
   note?: string | null;
   items: RemoteFoodLogItem[];
+  review_meal_id?: number | null;
+  review_rating?: MealReview['rating'];
+  review_portion?: MealReview['portion_rating'];
+  review_reason?: MealReview['reject_reason'];
+  review_comment?: MealReview['comment'];
 };
 
 export type RemoteFoodSummary = {
@@ -479,13 +491,17 @@ export type AdminFeedbackRow = {
   rating: number | null;
   comment: string | null;
   outcome: string | null;
+  reject_reason?: string | null;
+  comment_hidden?: boolean;
+  excluded_from_learning?: boolean;
+  test_account?: boolean;
   created_at: string;
   analysis?: {
     sentiment: 'positive' | 'neutral' | 'negative';
     sentiment_label: string;
-    topic: string;
+    topic?: string;
     topic_label: string;
-    confidence: number;
+    confidence: number | null;
   };
 };
 
@@ -554,7 +570,7 @@ export type AdminRequestRow = {
   processor_version: string;
   model_version: string;
   error_message: string | null;
-  input_snapshot: unknown;
+  input_snapshot?: unknown;
   created_at: string;
 };
 
@@ -911,7 +927,7 @@ export const stopAdminPlan = (planId: number) =>
 export const deleteAdminPlan = (planId: number) =>
   api<{ deleted: boolean; plan_id: number }>(`/admin/plans/${planId}`, 'DELETE');
 
-export const getAdminFeedbacks = (params: { kind?: string; sentiment?: string; search?: string } = {}) =>
+export const getAdminFeedbacks = (params: { kind?: string; sentiment?: string; search?: string; rating?: string } = {}) =>
   api<AdminFeedbackResponse>('/admin/feedbacks' + toQuery(params));
 export const createAdminFeedback = (body: {
   account_id: number;
@@ -924,10 +940,23 @@ export const updateAdminFeedback = (
   feedbackId: number,
   body: { rating?: number; comment?: string | null; outcome?: string | null },
 ) => api<{ updated: boolean }>(`/admin/feedbacks/${kind}/${feedbackId}`, 'PUT', body);
+export const moderateAdminMealFeedback = (
+  feedbackId: number, flag: 'comment_hidden' | 'excluded_from_learning', value: boolean,
+) => api<{ updated: boolean }>(`/admin/feedbacks/meal/${feedbackId}/moderation`, 'PUT', { flag, value });
 export const deleteAdminFeedback = (kind: 'plan' | 'exercise' | 'meal', feedbackId: number) =>
   api<{ deleted: boolean }>(`/admin/feedbacks/${kind}/${feedbackId}`, 'DELETE');
 
 export const getAdminRequests = (params: { domain?: string; execution_status?: string; search?: string } = {}) =>
   api<AdminRequestRow[]>('/admin/requests' + toQuery(params));
+export const getAdminNutritionAiStatus = () => api<{
+  service: {
+    status: 'online' | 'offline' | 'not_configured';
+    detail?: { processor_version?: string; model_version?: string; catalog_size?: number };
+  };
+  requests: { accounts: Record<string, number>; test_accounts: Record<string, number> };
+  stats_processor_version: string;
+}>('/admin/ai/nutrition/status');
+export const getAdminNutritionRequestSnapshot = (requestId: string) =>
+  api<{ input_snapshot: unknown }>('/admin/requests/nutrition/' + encodeURIComponent(requestId) + '/snapshot');
 export const deleteAdminRequest = (requestId: string) =>
   api<{ deleted: boolean; request_id: string }>(`/admin/requests/${requestId}`, 'DELETE');

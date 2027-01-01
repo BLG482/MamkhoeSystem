@@ -53,6 +53,15 @@ def _request(uid, req, domain):
     end = start if food else start + timedelta(days=6)
     key = str(req.client_request_key or uuid.uuid4())
     body = req.model_dump(mode="json", exclude={"client_request_key"})
+    trial = food and req.temporary_goal is not None
+    if food and not trial:
+        body.pop("temporary_goal")
+        body.pop("temporary_resistance_training")
+        body.pop("remember_trial_feedback")
+        if req.temporary_resistance_training is not None or req.remember_trial_feedback:
+            raise HTTPException(422, "Chọn mục tiêu cho lượt tùy chỉnh.")
+    if trial and req.blind_evaluation:
+        raise HTTPException(422, "Lượt tùy chỉnh không dùng chế độ đánh giá mù.")
     if food and not req.blind_evaluation:
         body.pop("blind_evaluation",None)  # Preserve pre-evaluation retry keys.
     if food and not req.preference_shift:
@@ -73,6 +82,10 @@ def _request(uid, req, domain):
         goal = profile_repo.get_active_goal(cur, uid, domain)
         saved = health_repo.profile(cur, uid, Nutrition if food else Workout)
         if food:
+            if trial:
+                goal = {"goal_type": req.temporary_goal, "scope": "request"}
+                if req.temporary_resistance_training is not None:
+                    profile = {**profile, "resistance_training": req.temporary_resistance_training}
             payload = adapter.nutrition(profile, values, goal, saved, health_repo.preferences(cur, uid), req)
             recent = plan_repo.recent_nutrition_days(cur, uid, start)
             if recent:
@@ -83,6 +96,12 @@ def _request(uid, req, domain):
                 payload["context"] = {"account_id": str(uid), "request_id": request_id, "training_consent": True,
                                       "use_learned": req.use_learned, "blind_evaluation": req.blind_evaluation,
                                       "preference_shift":req.preference_shift}
+                if req.use_learned:
+                    rated_meals = plan_repo.rated_meal_scores(cur, uid, start)
+                    if rated_meals:
+                        payload["context"]["rated_meals"] = rated_meals
+                if trial and not req.remember_trial_feedback:
+                    payload["context"]["record_feedback"] = False
         else:
             settings = get_settings()
             payload = adapter.workout(
@@ -116,7 +135,7 @@ def _request(uid, req, domain):
             dict(a=x["a"],b=x["b"],feedback=x["feedback"],reason_food_ids=x.get("reason_food_ids"),meal=next(
                 m for m in x["view"]["meals"] if m["meal_id"]==x["b"])) for x in swaps
         ]
-    common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal["goal_id"],
+    common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal.get("goal_id"),
                   period_start=start, period_end=end)
     response = dict(request_id=request_id, execution_status=output.execution_status,
                     result_code=output.result_code, error_message=output.error_message,
@@ -175,14 +194,19 @@ def swap_nutrition(account_id, plan_id, req):
             raise HTTPException(404, "Không tìm thấy thực đơn.")
         if plan["status"] != "preview" or plan["row_version"] != req.expected_row_version:
             raise HTTPException(409, "Thực đơn đã thay đổi. Hãy tạo bản xem trước mới.")
-        cur.execute("SELECT input_snapshot FROM recommendation_requests WHERE request_id=%s AND account_id=%s",
+        cur.execute("SELECT input_snapshot, processor_version FROM recommendation_requests WHERE request_id=%s AND account_id=%s",
                     (plan["request_id"], account_id))
-        snapshot = json.loads(cur.fetchone()["input_snapshot"])
+        request = cur.fetchone()
+        snapshot = json.loads(request["input_snapshot"])
         swap = next((x for x in snapshot.get("meal_swaps", ()) if (x["a"], x["b"]) == (req.a, req.b)), None)
         original = json.loads(plan["validation_snapshot"])
         allowed = original["validation"].get("meal_swaps", ())
         if not swap or not any((x["a"],x["b"]) == (req.a,req.b) for x in allowed):
             raise HTTPException(409, "Bữa thay thế này không thuộc thực đơn đang xem.")
+        if (request.get("processor_version") or "").startswith("offline514-"):
+            unavailable = _nutrition_catalog("/meal-catalog/availability")
+            if any(str(meal["source_meal_ref"]) in unavailable for meal in swap["meals"]):
+                raise HTTPException(409, "Bữa trong phương án này đã tạm ngừng đề xuất. Hãy tạo thực đơn mới.")
         mark = [req.a, req.b]
         cur.execute("SELECT plan_id, validation_snapshot FROM plans WHERE previous_plan_id=%s AND account_id=%s",
                     (plan_id, account_id))
@@ -228,18 +252,50 @@ def nutrition_choice(account_id, req):
         raise HTTPException(503,"Chưa nhận được kết quả ghi phản hồi từ AI.") from exc
 
 
-def nutrition_catalog():
+def _nutrition_catalog(path, *, method="GET", payload=None):
     settings = get_settings()
     if not settings.NUTRITION_AI_URL:
         raise HTTPException(503, "Chưa cấu hình AI dinh dưỡng.")
-    url = settings.NUTRITION_AI_URL.rstrip("/").rsplit("/", 1)[0] + "/catalog"
+    url = settings.nutrition_ai_base_url + path
     try:
         with httpx.Client(timeout=settings.NUTRITION_AI_TIMEOUT_SECONDS) as client:
-            response = client.get(url)
-            response.raise_for_status()
+            if method == "GET":
+                response = client.get(url)
+            else:
+                response = client.request(method, url, json=payload,
+                                          headers={"X-Nutrition-Catalog-Token": settings.NUTRITION_CATALOG_TOKEN})
+        if response.status_code in (409, 422):
+            raise HTTPException(response.status_code, response.json()["detail"])
+        if response.status_code == 403 and method != "GET":
+            raise HTTPException(503, "Kiểm tra cấu hình kết nối quản lý kho dinh dưỡng.")
+        if response.status_code == 404 and path.startswith("/meal-catalog/"):
+            raise HTTPException(404, "Không tìm thấy bữa ăn trong danh mục.")
+        response.raise_for_status()
         return response.json()
     except httpx.HTTPError as exc:
         raise HTTPException(503,"Chưa lấy được danh mục dinh dưỡng.") from exc
+
+
+def nutrition_catalog():
+    return _nutrition_catalog("/catalog")
+
+
+def nutrition_meal_catalog(meal_id=None):
+    path = "/meal-catalog" if meal_id is None else f"/meal-catalog/{meal_id}"
+    return _nutrition_catalog(path)
+
+
+def update_nutrition_meal_availability(meal_id, active):
+    return _nutrition_catalog(f"/meal-catalog/{meal_id}/availability", method="PUT", payload={"active": active})
+
+
+def nutrition_meal_ingredients():
+    return _nutrition_catalog("/meal-catalog/ingredients")
+
+
+def add_nutrition_meal(body, admin_id):
+    return _nutrition_catalog("/meal-catalog", method="POST",
+                              payload={**body.model_dump(mode="json"), "admin_id": admin_id})
 
 
 def list_plans(account_id: int, domain: str | None = None) -> list[dict]:
