@@ -8,7 +8,6 @@ import {
 import { generateNutritionRecommendation } from './nutritionEngine';
 import { rankWorkoutPrograms } from './programs';
 import type {
-  AdaptiveSummary,
   EquipmentGroup,
   ExperienceLevel,
   FeedbackInsight,
@@ -21,20 +20,12 @@ import type {
   PlannedMeal,
   PlannedMealItem,
   PlannedSession,
-  SmartWarning,
   UserProfile,
   WhatIfResult,
   WorkoutGoalType,
   WorkoutPlanData,
   WorkoutProgramCandidate,
 } from '../types';
-
-export type SmartInsightsResponse = {
-  persona: PersonaInsight;
-  warnings: SmartWarning[];
-  adaptive: AdaptiveSummary;
-  source: 'backend' | 'local';
-};
 
 export type IntelligenceStatusResponse = {
   status: string;
@@ -366,123 +357,10 @@ export async function requestSmartWorkout(params: {
   }
 }
 
-export type RealInsightsInput = {
-  age: number;
-  sexForEquation: 'female' | 'male';
-  heightCm: number;
-  weightKg: number;
-  activityLevel: 'inactive' | 'low_active' | 'active' | 'very_active';
-  targetProteinMin?: number | null;
-  sodiumMaxMg?: number;
-  measurements: Record<string, unknown>[];
-  foodLogs: Record<string, unknown>[];
-  workoutLogs: Record<string, unknown>[];
-};
-
 export function normalizeNutritionGoalType(raw?: string | null): NutritionGoalType {
   if (raw === 'lose' || raw === 'lose_weight') return 'lose';
   if (raw === 'gain' || raw === 'gain_muscle') return 'gain';
   return 'maintain';
-}
-
-function clamp(val: number, min: number, max: number): number {
-  if (!Number.isFinite(val)) return min;
-  return Math.min(max, Math.max(min, val));
-}
-
-export async function fetchSmartInsights(
-  goalType: NutritionGoalType | string = 'lose',
-  realData?: RealInsightsInput
-): Promise<SmartInsightsResponse> {
-  const normalizedGoal = normalizeNutritionGoalType(goalType);
-  const profile = realData ? null : readProfile();
-  const bodyPayload = realData
-    ? {
-        age: Math.round(clamp(realData.age, 10, 100)),
-        sex_for_equation: realData.sexForEquation,
-        height_cm: clamp(realData.heightCm, 100, 230),
-        weight_kg: clamp(realData.weightKg, 25, 250),
-        activity_level: realData.activityLevel,
-        goal_type: normalizedGoal,
-        target_protein_min: realData.targetProteinMin ?? null,
-        sodium_max_mg: realData.sodiumMaxMg ?? 2000,
-        measurements: realData.measurements,
-        food_logs: realData.foodLogs,
-        workout_logs: realData.workoutLogs,
-        feedback_history: [],
-      }
-    : {
-        age: Math.round(clamp(profile!.age, 10, 100)),
-        sex_for_equation: profile!.sexForEquation,
-        height_cm: clamp(profile!.heightCm, 100, 230),
-        weight_kg: clamp(profile!.weightKg, 25, 250),
-        activity_level: profile!.activityLevel,
-        goal_type: normalizedGoal,
-        ...buildClosedLoopPayload(),
-      };
-  const fallbackWeight = realData ? realData.weightKg : profile!.weightKg;
-  const fallbackHeight = realData ? realData.heightCm : profile!.heightCm;
-  try {
-    const res = await fetch('/api/intelligence/insights', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyPayload),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return {
-      persona: mapPersona(data.persona)!,
-      warnings: (Array.isArray(data.warnings) ? data.warnings : []).map((w: Record<string, any>) => ({
-        id: String(w.id || ''),
-        severity: (w.severity || 'info') as SmartWarning['severity'],
-        category: (w.category || 'habit') as SmartWarning['category'],
-        title: String(w.title || ''),
-        message: String(w.message || ''),
-        actionLabel: String(w.action_label || 'Xem chi tiết'),
-        actionRoute: String(w.action_route || '/tien-do'),
-      })),
-      adaptive: {
-        adaptiveKcalDelta: Number(data.adaptive?.adaptive_kcal_delta ?? 0),
-        adaptiveReason: data.adaptive?.adaptive_reason ?? null,
-        weightTrendKgPerWeek: Number(data.adaptive?.weight_trend_kg_per_week ?? 0),
-        nutritionAdherencePct: data.adaptive?.nutrition_adherence_pct ?? null,
-        workoutAdherencePct: data.adaptive?.workout_adherence_pct ?? null,
-        adaptationFlags: Array.isArray(data.adaptive?.adaptation_flags) ? data.adaptive.adaptation_flags : [],
-      },
-      source: 'backend',
-    };
-  } catch {
-    return {
-      persona: {
-        personaKey: 'balanced_health',
-        label: 'Cân bằng sức khỏe',
-        summary: 'Ưu tiên ăn uống điều độ, đủ rau xanh chất xơ và vận động đều sức mỗi tuần.',
-        strategy: 'Duy trì nhịp ghi chép bữa ăn và buổi tập để hệ thống hiểu thói quen của bạn sát hơn.',
-        peerAdherencePct: 82,
-        bmi: Math.round((fallbackWeight / Math.pow(fallbackHeight / 100, 2)) * 10) / 10,
-      },
-      warnings: [
-        {
-          id: 'local-tip',
-          severity: 'info',
-          category: 'habit',
-          title: 'Tiếp tục duy trì thói quen ghi nhận',
-          message: 'Hãy cập nhật bữa ăn và buổi tập thường xuyên để nhận lưu ý sát hơn với cơ thể bạn.',
-          actionLabel: 'Ghi nhật ký ăn uống',
-          actionRoute: '/nhat-ky/an-uong',
-        },
-      ],
-      adaptive: {
-        adaptiveKcalDelta: 0,
-        adaptiveReason: null,
-        weightTrendKgPerWeek: 0,
-        nutritionAdherencePct: null,
-        workoutAdherencePct: null,
-        adaptationFlags: [],
-      },
-      source: 'local',
-    };
-  }
 }
 
 export const WHAT_IF_MIN_KG = 30;

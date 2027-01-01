@@ -258,7 +258,7 @@ def get_plan_detail(account_id: int, plan_id: int) -> dict:
 def apply_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
     # Applying a preview plan creates an active snapshot and NEVER auto-creates food/workout logs.
     with db_transaction() as cur:
-        plan = plan_repo.get_plan_by_id(cur, account_id, plan_id)
+        plan = plan_repo.lock_plan_for_application(cur, account_id, plan_id)
         if not plan:
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch.")
         if req.expected_row_version is not None and plan["row_version"] != req.expected_row_version:
@@ -269,7 +269,7 @@ def apply_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
         if plan["status"] != "preview":
             raise HTTPException(status_code=400, detail="Chỉ có thể áp dụng bản xem trước (status='preview').")
 
-        plan_repo.replace_current_plans_in_domain(cur, account_id, plan["domain"])
+        plan_repo.replace_current_plans_for_application(cur, plan)
         plan_repo.mark_plan_applied(cur, plan_id)
         updated = plan_repo.get_plan_detail(cur, account_id, plan_id)
     return updated

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, session, type Summary } from '../api/health';
+import { today } from '../api/profile';
 import { nutritionMealTitle } from '../api/nutritionTitles';
 import type { NutritionPlanData, PlannedMeal, PlannedMealItem } from '../types';
 
@@ -175,49 +176,60 @@ function toNutritionData(plan: RemoteNutritionDetail): NutritionPlanData {
   };
 }
 
-export function useNutrition() {
-  const [loading, setLoading] = useState(() => Boolean(session()));
-  const [current, setCurrent] = useState<NutritionPlanData>();
-  const [planId, setPlanId] = useState<number>();
-  const [periodStart, setPeriodStart] = useState<string>();
-  const [error, setError] = useState('');
+function selectMenu(rows: Summary[], day: string, exact: boolean) {
+  const menus = rows.filter((p) => p.status === 'applied' && p.period_start);
+  const match = menus.find((p) => p.period_start === day);
+  if (match || exact) return match;
+  // The home and diary cards can also link to a clearly dated alternative.
+  menus.sort((a, b) => a.period_start.localeCompare(b.period_start));
+  return menus.find((p) => p.period_start > day) ?? menus[menus.length - 1];
+}
+
+export function useNutrition(day = today(), { exact = false } = {}) {
+  const token = session()?.token;
+  const [result, setResult] = useState<{
+    day: string;
+    token: string;
+    exact: boolean;
+    current?: NutritionPlanData;
+    planId?: number;
+    error?: string;
+  }>();
 
   useEffect(() => {
     let live = true;
-    const auth = session();
-    if (!auth) {
-      setLoading(false);
-      setCurrent(undefined);
-      setPlanId(undefined);
-      setPeriodStart(undefined);
-      return;
-    }
+    if (!token) return;
+    const key = { day, token, exact };
+    setResult(undefined);
     api<Summary[]>('/plans?domain=nutrition')
       .then(async (rows) => {
-        const applied = rows.find((r) => r.status === 'applied');
+        if (!live || session()?.token !== token) return;
+        const applied = selectMenu(rows, day, exact);
         if (!applied) {
-          if (live) {
-            setCurrent(undefined);
-            setPlanId(undefined);
-            setPeriodStart(undefined);
-          }
+          setResult(key);
           return;
         }
         const detail = await api<RemoteNutritionDetail>('/plans/' + applied.plan_id);
-        if (live) {
-          setPlanId(detail.plan_id);
-          setPeriodStart(detail.period_start);
-          setCurrent(toNutritionData(detail));
+        if (!live || session()?.token !== token) return;
+        if (detail.status !== 'applied' || detail.period_start !== applied.period_start) {
+          throw new Error('Thực đơn đã thay đổi. Vui lòng tải lại trang.');
         }
+        setResult({ ...key, planId: detail.plan_id, current: toNutritionData(detail) });
       })
       .catch((err) => {
-        if (live) setError((err as Error).message);
-      })
-      .finally(() => { if (live) setLoading(false); });
+        if (live) setResult({ ...key, error: (err as Error).message });
+      });
     return () => {
       live = false;
     };
-  }, []);
+  }, [day, token, exact]);
 
-  return { current, planId, periodStart, error, loading };
+  const selected = result?.day === day && result.token === token && result.exact === exact ? result : undefined;
+  return {
+    current: selected?.current,
+    planId: selected?.planId,
+    periodStart: selected?.current?.date,
+    error: selected?.error ?? '',
+    loading: Boolean(token && !selected),
+  };
 }

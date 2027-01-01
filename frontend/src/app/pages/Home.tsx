@@ -4,22 +4,19 @@ import { useNutrition } from '../useNutrition';
 import {
   api,
   getFoodLogs,
-  getWorkoutLogs,
   session,
   type Bundle,
   type RemoteFoodLog,
   type RemoteFoodLogsResponse,
-  type RemoteWorkoutLog,
 } from '../../api/health';
 import { ageAt, latest, today as getLocalToday } from '../../api/profile';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { AlertTriangle, CheckCircle2, ChevronDown, Compass, Dumbbell, Layers, Sparkles } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Dumbbell, Layers } from 'lucide-react';
 import {
-  fetchSmartInsights,
   normalizeNutritionGoalType,
-  type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
+import { WeeklyInsights, useWeeklyReport } from '../components/WeeklyInsights';
 import { computeWeeklyReadiness } from '../../data/weeklyReadiness';
 import { sampleReportNutritionPlan } from '../../data/nutritionEngine';
 import { boostcampPrograms } from '../../data/programs';
@@ -78,36 +75,33 @@ function formatViDate(isoDate: string): string {
 export function Home() {
   const isSignedIn = Boolean(session()?.token);
   const { current: remoteWorkout, error: workoutError, loading: loadingWorkout } = useWorkout();
-  const { current: remoteNutrition, periodStart: nutritionPeriodStart, error: foodError, loading: loadingMeals } = useNutrition();
-  const [bundle, setBundle] = useState<Bundle | null>(null);
   const today = getLocalToday();
+  const { current: menu, error: foodError, loading: loadingMeals } = useNutrition(today);
+  const activeNutritionData = isSignedIn ? menu : undefined;
+  const appliedNutritionDate = activeNutritionData?.date ?? '';
+  const isAppliedNutritionToday = appliedNutritionDate === today;
+  const remoteNutrition = isAppliedNutritionToday ? activeNutritionData : undefined;
+  const [bundle, setBundle] = useState<Bundle | null>(null);
   const [daily, setDaily] = useState<{ date: string; data: RemoteFoodLogsResponse | null }>();
   const [revision, refresh] = useState(0);
-  const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
   const [otherDay, setMealDay] = useState<{
     date: string;
     logs: RemoteFoodLog[] | null;
   } | null>(null);
-  const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
-  const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
+  const weekly = useWeeklyReport(bundle, today);
   const [showAllMeals, setShowAllMeals] = useState(false);
 
   useEffect(() => {
     let live = true;
     if (!isSignedIn) {
       setBundle(null);
-      setFoodLogs([]);
-      setWorkoutLogs([]);
-      setInsights(null);
       return;
     }
-    Promise.all([api<Bundle>('/profile'), getFoodLogs(), getWorkoutLogs()])
-      .then(([profileBundle, foodRes, workRes]) => {
+    api<Bundle>('/profile')
+      .then((profileBundle) => {
         if (!live) return;
         setBundle(profileBundle);
-        setFoodLogs(foodRes.logs);
-        setWorkoutLogs(workRes);
       })
       .catch(() => {});
     return () => {
@@ -129,32 +123,17 @@ export function Home() {
   const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
   const activeGoal = bundle?.goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
   const activeGoalType = normalizeNutritionGoalType(activeGoal?.goal_type);
-  const readiness = useMemo(
-    () =>
-      isSignedIn && bundle
-        ? computeWeeklyReadiness({
-            foodLogs,
-            workoutLogs,
-            measurements: bundle.measurements,
-            nutritionPlan: remoteNutrition,
-            workoutTargetPerWeek: remoteWorkout?.daysPerWeek || 3,
-            goalType: activeGoalType,
-            weightKg: latestMeas.weight ? Number(latestMeas.weight) : null,
-            todayStr: today,
-          })
-        : null,
-    [
-      isSignedIn,
-      bundle,
-      foodLogs,
-      workoutLogs,
-      remoteNutrition,
-      remoteWorkout?.daysPerWeek,
-      activeGoalType,
-      latestMeas.weight,
-      today,
-    ]
-  );
+  const readiness = useMemo(() => {
+    if (!bundle || !weekly.report) return null;
+    return computeWeeklyReadiness({
+      report: weekly.report,
+      measurements: bundle.measurements,
+      nutritionPlan: remoteNutrition,
+      goalType: activeGoalType,
+      weightKg: latestMeas.weight || null,
+      todayStr: today,
+    });
+  }, [bundle, weekly.report, remoteNutrition, activeGoalType, latestMeas.weight, today]);
   const remoteProfile = bundle?.profile
     ? {
         age: ageAt(bundle.profile.date_of_birth, today),
@@ -163,60 +142,7 @@ export function Home() {
       }
     : null;
 
-  useEffect(() => {
-    if (!isSignedIn || !bundle?.profile) {
-      setInsights(null);
-      return;
-    }
-    let active = true;
-    const activeGoal = bundle.goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
-    const goalType = normalizeNutritionGoalType(activeGoal?.goal_type);
-    const weightKg = latestMeas.weight ? Number(latestMeas.weight) : 60;
-    const heightCm = latestMeas.height ? Number(latestMeas.height) : 165;
-    const sexForEquation = bundle.profile.sex_for_equation === 'male' ? 'male' : 'female';
-    const activityLevel = (
-      ['inactive', 'low_active', 'active', 'very_active'].includes(bundle.profile.activity_level)
-        ? bundle.profile.activity_level
-        : 'low_active'
-    ) as 'inactive' | 'low_active' | 'active' | 'very_active';
-
-    fetchSmartInsights(goalType, {
-      age: ageAt(bundle.profile.date_of_birth, today),
-      sexForEquation,
-      heightCm,
-      weightKg,
-      activityLevel,
-      targetProteinMin: remoteNutrition?.targets.proteinMin ?? null,
-      sodiumMaxMg: remoteNutrition?.targets.sodiumMaxMg ?? 2000,
-      measurements: bundle.measurements as unknown as Record<string, unknown>[],
-      foodLogs: foodLogs as unknown as Record<string, unknown>[],
-      workoutLogs: workoutLogs as unknown as Record<string, unknown>[],
-    }).then((res) => {
-      if (active) setInsights(res);
-    });
-    return () => {
-      active = false;
-    };
-  }, [
-    isSignedIn,
-    bundle,
-    today,
-    latestMeas.height,
-    latestMeas.weight,
-    remoteNutrition?.targets.proteinMin,
-    remoteNutrition?.targets.sodiumMaxMg,
-    foodLogs.length,
-    workoutLogs.length,
-  ]);
-
-  const activeNutritionData = isSignedIn ? remoteNutrition : undefined;
   const displayPlan = activeNutritionData || sampleReportNutritionPlan;
-  const appliedNutritionDate = activeNutritionData
-    ? String(activeNutritionData.date || nutritionPeriodStart || '').slice(0, 10)
-    : '';
-  const isAppliedNutritionToday = Boolean(
-    activeNutritionData && appliedNutritionDate && appliedNutritionDate === today
-  );
   // The overview only includes the latest 100 logs. Badges need the entire plan day.
   useEffect(() => {
     setMealDay(null);
@@ -261,12 +187,12 @@ export function Home() {
       : { label: 'Đã ăn', tone: 'logged' };
   };
 
-  const activeWarnings = (insights?.warnings || []).slice(0, 2);
 
   return (
     <div className="home-page">
       {isSignedIn ? (
-        <Today key={today} date={today} plan={isAppliedNutritionToday ? remoteNutrition : undefined}
+        <Today key={today} date={today} plan={remoteNutrition}
+          earlyWorkouts={weekly.report?.early_workouts_today}
           workout={remoteWorkout} workoutError={workoutError} foodError={foodError}
           loadingWorkout={loadingWorkout} loadingMeals={loadingMeals}
           day={daily?.date === today ? daily.data : undefined}
@@ -598,71 +524,7 @@ export function Home() {
         </section>
       )}
 
-      {isSignedIn && insights && (
-        <section className="container home-section insights-home-section">
-          <div className="section-head-row">
-            <div>
-              <h2>Gợi ý theo thói quen của bạn</h2>
-              <p className="section-lead">
-                Nhận định nhanh dựa trên hồ sơ, cân nặng và nhịp sinh hoạt 7 ngày gần đây của bạn.
-              </p>
-            </div>
-            <Link to="/tien-do" className="section-more-link">
-              Xem tiến độ và mô phỏng
-            </Link>
-          </div>
-
-          <div className="insights-band-grid">
-            <article className="persona-card">
-              <div className="persona-card-top">
-                <span className="persona-badge">
-                  <Compass size={14} /> Nhóm thói quen phù hợp
-                </span>
-                <span className="persona-bmi">BMI {insights.persona.bmi}</span>
-              </div>
-              <h3>{insights.persona.label}</h3>
-              <p>{insights.persona.summary}</p>
-              <div className="persona-strategy-box">
-                <Sparkles size={15} />
-                <span>{insights.persona.strategy}</span>
-              </div>
-              {insights.source === 'backend' && <div className="persona-stats-row">
-                <div>
-                  <span>Duy trì ăn uống</span>
-                  <b>{insights.adaptive.nutritionAdherencePct == null ? 'Chưa có dữ liệu' : insights.adaptive.nutritionAdherencePct + '%'}</b>
-                </div>
-                <div>
-                  <span>Duy trì tập luyện</span>
-                  <b>{insights.adaptive.workoutAdherencePct == null ? 'Chưa có dữ liệu' : insights.adaptive.workoutAdherencePct + '%'}</b>
-                </div>
-                <div>
-                  <span>Nhóm tương đồng</span>
-                  <b>{insights.persona.peerAdherencePct}% đều đặn</b>
-                </div>
-              </div>}
-            </article>
-
-            <div className="warning-stack">
-              {activeWarnings.map((w) => (
-                <article key={w.id} className={`smart-warning-card sev-${w.severity}`}>
-                  <div className="smart-warning-head">
-                    {w.severity === 'info' ? (
-                      <CheckCircle2 size={17} />
-                    ) : (
-                      <AlertTriangle size={17} />
-                    )}
-                    <h3>{w.title}</h3>
-                  </div>
-                  <p>{w.message}</p>
-                  <Link to={w.actionRoute} className="smart-warning-link">
-                    {w.actionLabel} →
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {isSignedIn && bundle && <WeeklyInsights state={weekly} home />}
 
       {!isSignedIn && <>
       <section className="container faq-block">

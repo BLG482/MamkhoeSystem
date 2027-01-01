@@ -45,7 +45,7 @@ export type PendingQuickActionWithSnapshot = PendingQuickAction & {
   openedStatusVersion: number;
 };
 
-export function useWorkoutLogController() {
+export function useWorkoutLogController(initialDate?: string) {
   const authUser = session()?.user;
   const accountKey = String(authUser?.id ?? authUser?.email ?? '');
   const {
@@ -64,7 +64,7 @@ export function useWorkoutLogController() {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => initialDate ?? today());
   const [activeSessionKey, setActiveSessionKey] = useState<string>('');
   const [exerciseLogs, setExerciseLogs] = useState<WorkoutExerciseLog[]>([]);
   const [sessionStatus, setSessionStatus] = useState<WorkoutStatus>('completed');

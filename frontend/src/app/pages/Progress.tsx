@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
   Dumbbell,
   Plus,
   SlidersHorizontal,
@@ -18,31 +17,29 @@ import {
   createRemoteGoal,
   createRemoteMeasurement,
   deleteRemoteMeasurement,
-  getFoodLogs,
-  getWorkoutLogs,
   session,
   type Bundle,
-  type RemoteFoodLog,
-  type RemoteWorkoutLog,
 } from '../../api/health';
-import { ageAt, dailyWeights, latest, measurementDay, today as todayStr } from '../../api/profile';
+import { dailyWeights, measurementDay, today as todayStr } from '../../api/profile';
 import { useNutrition } from '../useNutrition';
 import { useDesktop } from '../useDesktop';
 import { useWorkout } from '../useWorkout';
 import {
-  fetchSmartInsights,
   normalizeNutritionGoalType,
   runWhatIfSimulation,
   WHAT_IF_MAX_KG,
   WHAT_IF_MIN_KG,
-  type SmartInsightsResponse,
 } from '../../data/intelligenceApi';
+import { WeeklyInsights, useWeeklyReport } from '../components/WeeklyInsights';
 import { computeWeeklyReadiness } from '../../data/weeklyReadiness';
 import { WeeklyScoreCard } from '../components/WeeklyScoreCard';
+import { BehaviorPanel } from '../components/BehaviorPanel';
+import { OutlookPanel } from '../components/OutlookPanel';
 import type { WhatIfResult } from '../../types';
 
 function ProgressContent() {
-  const { current: remoteNutrition } = useNutrition();
+  const today = todayStr();
+  const { current: remoteNutrition } = useNutrition(today, { exact: true });
   const { current: remoteWorkout } = useWorkout();
 
   const [bundle, setBundle] = useState<Bundle | null>(null);
@@ -55,8 +52,6 @@ function ProgressContent() {
     form?.querySelector('input')?.focus({ preventScroll: true });
     form?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [location.key, location.hash]);
-  const [foodLogs, setFoodLogs] = useState<RemoteFoodLog[]>([]);
-  const [workoutLogs, setWorkoutLogs] = useState<RemoteWorkoutLog[]>([]);
   const [loadError, setLoadError] = useState('');
 
   const [newWeight, setNewWeight] = useState('');
@@ -65,7 +60,7 @@ function ProgressContent() {
   const [notice, setNotice] = useState('');
 
   // Tier 2 Insights & What-If DSS Simulator state
-  const [insights, setInsights] = useState<SmartInsightsResponse | null>(null);
+  const weekly = useWeeklyReport(bundle, today);
   const [calorieDelta, setCalorieDelta] = useState(0);
   const [workoutsPerWeek, setWorkoutsPerWeek] = useState(3);
   const [horizonWeeks, setHorizonWeeks] = useState(8);
@@ -81,16 +76,10 @@ function ProgressContent() {
   useEffect(() => {
     let live = true;
     setLoadError('');
-    Promise.all([
-      api<Bundle>('/profile'),
-      getFoodLogs(),
-      getWorkoutLogs(),
-    ])
-      .then(([profileBundle, foodRes, workRes]) => {
+    api<Bundle>('/profile')
+      .then((profileBundle) => {
         if (!live) return;
         setBundle(profileBundle);
-        setFoodLogs(foodRes.logs);
-        setWorkoutLogs(workRes);
       })
       .catch((err) => {
         if (live) setLoadError(err instanceof Error ? err.message : 'Không tải được dữ liệu tiến độ.');
@@ -103,7 +92,6 @@ function ProgressContent() {
   const measurements = bundle?.measurements || [];
   const goals = bundle?.goals || [];
 
-  const today = todayStr();
   const weightEntries = useMemo(() => dailyWeights(measurements, today).slice(-7), [measurements, today]);
 
   const activeNutriGoal = goals.find((g) => g.domain === 'nutrition' && g.status === 'active');
@@ -119,81 +107,24 @@ function ProgressContent() {
     );
   }, [activeNutriGoal?.goal_id, activeNutriGoal?.target_weight_kg]);
 
-  const latestMeas = bundle ? latest(bundle) : { height: 0, weight: 0, confirmed: false };
-  const latestWeight =
-    weightEntries.at(-1)?.weightKg ?? (latestMeas.weight ? Number(latestMeas.weight) : undefined);
-  const currentHeight = latestMeas.height ? Number(latestMeas.height) : 165;
-  const currentAge = bundle?.profile?.date_of_birth
-    ? ageAt(bundle.profile.date_of_birth, todayStr())
-    : 26;
-  const currentSex = (bundle?.profile?.sex_for_equation === 'male' ? 'male' : 'female') as
-    | 'female'
-    | 'male';
-  const currentActivity = (
-    ['inactive', 'low_active', 'active', 'very_active'].includes(
-      bundle?.profile?.activity_level || ''
-    )
-      ? bundle!.profile!.activity_level
-      : 'low_active'
-  ) as 'inactive' | 'low_active' | 'active' | 'very_active';
+  const latestWeight = weightEntries.at(-1)?.weightKg;
 
   const deltaWeight =
     weightEntries.length > 1
       ? +(weightEntries.at(-1)!.weightKg - weightEntries.at(-2)!.weightKg).toFixed(1)
       : 0;
 
-  const readiness = useMemo(
-    () =>
-      bundle
-        ? computeWeeklyReadiness({
-            foodLogs,
-            workoutLogs,
-            measurements: bundle.measurements,
-            nutritionPlan: remoteNutrition,
-            workoutTargetPerWeek: remoteWorkout?.daysPerWeek || 3,
-            goalType,
-            weightKg: latestWeight ?? null,
-            todayStr: today,
-          })
-        : null,
-    [today, bundle, foodLogs, workoutLogs, remoteNutrition, remoteWorkout?.daysPerWeek, goalType, latestWeight]
-  );
-
-  useEffect(() => {
-    if (!bundle) return;
-    let active = true;
-    fetchSmartInsights(goalType, {
-      age: currentAge,
-      sexForEquation: currentSex,
-      heightCm: currentHeight,
-      weightKg: latestWeight ?? 60,
-      activityLevel: currentActivity,
-      targetProteinMin: remoteNutrition?.targets.proteinMin ?? null,
-      sodiumMaxMg: remoteNutrition?.targets.sodiumMaxMg ?? 2000,
-      measurements: measurements as unknown as Record<string, unknown>[],
-      foodLogs: foodLogs as unknown as Record<string, unknown>[],
-      workoutLogs: workoutLogs as unknown as Record<string, unknown>[],
-    }).then((res) => {
-      if (active) setInsights(res);
+  const readiness = useMemo(() => {
+    if (!bundle || !weekly.report) return null;
+    return computeWeeklyReadiness({
+      report: weekly.report,
+      measurements: bundle.measurements,
+      nutritionPlan: remoteNutrition,
+      goalType,
+      weightKg: latestWeight ?? null,
+      todayStr: today,
     });
-    return () => {
-      active = false;
-    };
-  }, [
-    bundle,
-    today,
-    goalType,
-    currentAge,
-    currentSex,
-    currentHeight,
-    latestWeight,
-    currentActivity,
-    remoteNutrition?.targets.proteinMin,
-    remoteNutrition?.targets.sodiumMaxMg,
-    measurements.length,
-    foodLogs.length,
-    workoutLogs.length,
-  ]);
+  }, [bundle, weekly.report, remoteNutrition, goalType, latestWeight, today]);
 
   const whatIfOutOfRangeReason = useMemo(() => {
     if (latestWeight !== undefined && (latestWeight < WHAT_IF_MIN_KG || latestWeight > WHAT_IF_MAX_KG)) {
@@ -381,20 +312,10 @@ function ProgressContent() {
     }
   };
 
-  const todayMealsLogged = foodLogs.filter(
-    (l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged' &&
-      remoteNutrition?.meals.some((meal) => meal.mealKey.slice(0, 36) === l.planned_meal_key)
-  ).length;
-  const todayMealsSkipped = foodLogs.filter(
-    (l) => String(l.eaten_date).slice(0, 10) === today && l.result === 'skipped'
-  ).length;
-  const completedKeys = new Set(workoutLogs
-    .filter((log) => remoteWorkout && log.result === 'completed' &&
-      log.workout_date >= remoteWorkout.periodStart && log.workout_date <= remoteWorkout.periodEnd &&
-      log.workout_date <= today)
-    .map((log) => log.planned_session_key));
-  const completedWorkouts = remoteWorkout?.sessions.filter((s) => completedKeys.has(s.sessionKey.slice(0, 36))).length ?? 0;
-  const plannedSessionsCount = remoteWorkout?.sessions.length || 0;
+  const todayLogs = weekly.report?.food_logs.filter(l => l.eaten_date === today) ?? [];
+  const todayMeals = weekly.report?.today_meals;
+  const todayMealsSkipped = todayLogs.filter(l => l.result === 'skipped').length;
+  const training = weekly.report?.workout;
 
   const prediction = (
       <section id="du-doan" className="panel-card whatif-card" hidden={desktop && !forecastOpen}>
@@ -816,10 +737,10 @@ function ProgressContent() {
             </span>
           </div>
           <div className="summary-value">
-            {remoteNutrition ? <>{todayMealsLogged} <small>/ {remoteNutrition.meals.length} bữa kế hoạch</small></>
-              : <>{foodLogs.filter((l) => l.eaten_date.slice(0, 10) === today && l.result === 'logged').length} <small>bữa đã ghi</small></>}
+            {!todayMeals ? '—' : todayMeals.due ? <>{todayMeals.done} <small>/ {todayMeals.due} bữa kế hoạch</small></>
+              : <>{todayLogs.filter(l => l.result === 'logged').length} <small>bữa đã ghi</small></>}
           </div>
-          <span className="summary-foot">Đã bỏ qua hôm nay: {todayMealsSkipped} bữa</span>
+          <span className="summary-foot">{todayMeals ? `Đã bỏ qua hôm nay: ${todayMeals.due ? todayMeals.skipped : todayMealsSkipped} bữa` : 'Chưa có thống kê'}</span>
         </article>
 
         <article className="summary-card">
@@ -830,9 +751,10 @@ function ProgressContent() {
             </span>
           </div>
           <div className="summary-value">
-            {remoteWorkout ? <>{completedWorkouts} <small>/ {plannedSessionsCount} buổi kế hoạch</small></> : <small>Chưa có lịch tập</small>}
+            {!training ? '—' : training.due ? <>{training.done} <small>/ {training.due} buổi đã đến ngày</small></>
+              : <small>{remoteWorkout ? 'Chưa đến lịch' : 'Chưa có lịch tập'}</small>}
           </div>
-          <span className="summary-foot">{remoteWorkout ? 'Số buổi đã hoàn thành trong lịch đang áp dụng' : 'Áp dụng lịch tập để theo dõi tiến độ'}</span>
+          <span className="summary-foot">Trong 7 ngày qua, tính cả hôm nay</span>
         </article>
 
         <article className="summary-card">
@@ -851,6 +773,12 @@ function ProgressContent() {
         </article>
       </div>
 
+      {bundle && (
+        <div className="progress-analysis">
+          <BehaviorPanel bundle={bundle} today={today} />
+          <OutlookPanel bundle={bundle} today={today} />
+        </div>
+      )}
       {desktop && (
         <>
           {tracking}
@@ -864,32 +792,7 @@ function ProgressContent() {
       )}
       {readiness && <WeeklyScoreCard data={readiness} />}
 
-      {insights && (
-        <section className="panel-card warnings-panel">
-          <div className="panel-head">
-            <div>
-              <h2>Lưu ý sức khỏe và thói quen 7 ngày</h2>
-              <p className="muted-line">
-                Nhóm thói quen hiện tại: <b>{insights.persona.label}</b> — {insights.persona.summary}
-              </p>
-            </div>
-          </div>
-          <div className="warning-grid-horizontal">
-            {insights.warnings.map((w) => (
-              <article key={w.id} className={`smart-warning-card sev-${w.severity}`}>
-                <div className="smart-warning-head">
-                  {w.severity === 'info' ? <CheckCircle2 size={17} /> : <AlertTriangle size={17} />}
-                  <h3>{w.title}</h3>
-                </div>
-                <p>{w.message}</p>
-                <Link to={w.actionRoute} className="smart-warning-link">
-                  {w.actionLabel} →
-                </Link>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      {bundle && <WeeklyInsights state={weekly} />}
 
       {!desktop && prediction}
 

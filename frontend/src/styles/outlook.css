@@ -1,0 +1,65 @@
+@media (min-width: 961px) {
+  .progress-analysis:not(:has(.habit-open[aria-expanded=true])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+#outlook-body { padding: 20px; }
+.outlook-cards { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.outlook-cards > div { border-radius: 16px; padding: 20px; }
+.outlook-cards > div > span, .outlook-counts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.outlook-cards .outlook-rhythm { background: var(--forest-deep); color: var(--white); }
+.outlook-cards .outlook-weight { background: var(--sage-mist); color: var(--forest); }
+.outlook-cards h3:not(:first-child) { margin: 10px 0 6px; font-size: clamp(20px, 2vw, 26px); }
+.outlook-rhythm h3, .outlook-rhythm p { color: inherit; }
+.outlook-rhythm > span, .outlook-counts b { color: var(--citrus); }
+.outlook-counts { margin-top: 16px; gap: 4px 22px; }
+.outlook-counts b { margin-left: 4px; font-variant-numeric: tabular-nums; font-size: 17px; }
+.outlook-actions { margin-top: 20px; }
+.outlook-actions > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  padding: 12px 0 4px;
+  gap: 6px 12px;
+}
+.outlook-actions > div + div { border-top: 1px solid var(--rule); }
+.outlook-actions > div > b {
+  display: grid;
+  place-items: center;
+  color: var(--forest);
+  background: var(--sage-mist);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  align-self: start;
+}
+.outlook-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--forest);
+  min-height: 40px;
+}
+.outlook-actions a:hover { text-decoration: underline; }
+@media (max-width: 850px) {
+  #outlook-body { padding: 14px; }
+  .outlook-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .outlook-cards > div { padding: 16px; }
+  .outlook-actions > div { grid-template-columns: auto 1fr; }
+  .outlook-actions a { grid-column: 2; }
+}
+@media (max-width: 410px) {
+  .habit-open[aria-controls=outlook-body] span { display: none; }
+  .habit-open[aria-controls=outlook-body] svg:last-child { margin-left: auto; }
+}

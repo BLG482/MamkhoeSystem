@@ -5,6 +5,9 @@ from fastapi import APIRouter, Depends
 from app.core.deps import get_current_user
 from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
 from app.services import logging_service
+from app.services.weekly_progress import weekly_progress
+from app.services.behavior_service import behavior_report
+from app.services.outlook_service import outlook_report
 
 router = APIRouter(prefix="/api", tags=["4. Food Logs, Workout Logs & Progress"])
 
@@ -54,3 +57,18 @@ def withdraw_workout_log(workout_log_id: int, current_user: dict = Depends(get_c
 @router.get("/progress")
 def get_progress(current_user: dict = Depends(get_current_user)):
     return logging_service.get_progress_summary(current_user["account_id"])
+
+
+@router.get("/progress/weekly")
+def get_weekly_progress(current_user: dict = Depends(get_current_user)):
+    return weekly_progress(current_user["account_id"])
+
+
+@router.get("/progress/behavior")
+def get_behavior_report(current_user: dict = Depends(get_current_user)):
+    return behavior_report(current_user["account_id"])
+
+
+@router.get("/progress/outlook")
+def get_outlook(current_user: dict = Depends(get_current_user)):
+    return outlook_report(current_user["account_id"])
