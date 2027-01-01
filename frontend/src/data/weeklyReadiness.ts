@@ -1,6 +1,32 @@
 import type { Bundle, RemoteFoodLog, RemoteWorkoutLog } from '../api/health';
 import { dailyWeights, today as getLocalToday } from '../api/profile';
-import type { NutritionPlanData } from '../types';
+import type { NutritionPlanData, SmartWarning } from '../types';
+
+export type Completion = {
+  done: number; due: number; skipped: number; unlogged: number; partial: number; in_progress: number;
+};
+type FoodEntry = Pick<RemoteFoodLog, 'eaten_date' | 'result' | 'planned_meal_key'> & {
+  items: { energy_kcal: number | null; protein_g: number | null }[];
+};
+export type WeeklyReport = {
+  start: string;
+  today: string;
+  nutrition: Completion;
+  today_meals: Completion;
+  workout: Completion;
+  early_workouts_today?: Record<string, string>;
+  streak: number;
+  food_logs: FoodEntry[];
+  workout_logs: Pick<RemoteWorkoutLog, 'workout_date' | 'result' | 'planned_session_key'>[];
+  feedback: {
+    count: number; rated: number; average: number | null; topics: [string, number][];
+    sentiment?: { positive: number; neutral: number; negative: number };
+  };
+  persona: { label: string; summary: string; bmi: number } | null;
+  notice: string | null;
+  prompt: { label: string; href: string } | null;
+  warnings: (Pick<SmartWarning, 'id' | 'severity' | 'message' | 'title'> & { action_label: string; action_route: string })[];
+};
 
 export type ReadinessBreakdownItem = {
   key: 'meal' | 'protein' | 'workout' | 'trend';
@@ -67,20 +93,18 @@ function diffDays(aStr: string, bStr: string): number {
 }
 
 export function computeWeeklyReadiness(input: {
-  foodLogs: RemoteFoodLog[];
-  workoutLogs: RemoteWorkoutLog[];
+  report: WeeklyReport;
   measurements: Bundle['measurements'];
   nutritionPlan?: NutritionPlanData;
-  workoutTargetPerWeek: number;
   goalType: 'lose' | 'maintain' | 'gain';
   weightKg?: number | null;
   todayStr?: string;
 }): WeeklyReadinessResult {
   const todayStr = input.todayStr || getLocalToday();
-  const { foodLogs, workoutLogs, measurements, nutritionPlan, goalType, weightKg } = input;
-  const workoutTarget = Math.max(1, input.workoutTargetPerWeek || 3);
+  const { report, measurements, nutritionPlan, goalType, weightKg } = input;
+  const { food_logs: foodLogs, workout_logs: workoutLogs, nutrition, workout, streak: streakDays } = report;
 
-  const foodByDay = new Map<string, RemoteFoodLog[]>();
+  const foodByDay = new Map<string, FoodEntry[]>();
   const loggedFoodDates = new Set<string>();
   for (const log of foodLogs) {
     const d = String(log.eaten_date).slice(0, 10);
@@ -118,15 +142,7 @@ export function computeWeeklyReadiness(input: {
 
   const last7Set = new Set(last7Days.map((d) => d.date));
 
-  // Consecutive streak ending today, or yesterday if today not logged yet
-  const isDayActive = (d: string) => loggedFoodDates.has(d) || activeWorkoutDates.has(d);
-  const loggedToday = isDayActive(todayStr);
-  let streakDays = 0;
-  let cursor = loggedToday ? todayStr : shiftDate(todayStr, -1);
-  while (isDayActive(cursor) && streakDays < 365) {
-    streakDays += 1;
-    cursor = shiftDate(cursor, -1);
-  }
+  const loggedToday = loggedFoodDates.has(todayStr) || activeWorkoutDates.has(todayStr);
 
   // 1. Meal regularity & adherence (0..30)
   const foodActiveDays7 = last7Days.filter((d) => d.hasFood).length;
@@ -159,15 +175,9 @@ export function computeWeeklyReadiness(input: {
     }
   }
 
-  const mealTotal7 = loggedMeals7 + skippedMeals7;
-  const mealAdherenceRatio = mealTotal7 > 0 ? loggedMeals7 / mealTotal7 : 0;
-  const mealScore =
-    foodActiveDays7 === 0
-      ? 0
-      : Math.min(
-          30,
-          Math.round((foodActiveDays7 / 7) * 20 + mealAdherenceRatio * 10)
-        );
+  const mealScore = Math.round(nutrition.due
+    ? (foodActiveDays7 / 7) * 20 + (nutrition.done / nutrition.due) * 10
+    : (foodActiveDays7 / 7) * 30);
   const mealDetail =
     foodActiveDays7 === 0
       ? 'Chưa ghi bữa ăn trong 7 ngày qua'
@@ -175,24 +185,22 @@ export function computeWeeklyReadiness(input: {
 
   // 2. Protein target consistency (0..25)
   const targetProteinMin =
-    nutritionPlan?.targets.proteinMin ?? (weightKg && weightKg > 0 ? Math.round(weightKg * 1.4) : 90);
+    nutritionPlan?.targets.proteinMin ?? (weightKg && weightKg >= 25 && weightKg <= 250 ? Math.round(weightKg * 1.4) : null);
   const avgProtein7 = dailyProtein.length
     ? Math.round(dailyProtein.reduce((sum, g) => sum + g, 0) / dailyProtein.length * 10) / 10
     : null;
-  const proteinScore = avgProtein7 == null || targetProteinMin <= 0
+  const proteinScore = avgProtein7 == null || targetProteinMin == null || targetProteinMin <= 0
     ? null
     : Math.min(25, Math.round(avgProtein7 / targetProteinMin * 25));
-  const proteinDetail = avgProtein7 == null
+  const proteinDetail = targetProteinMin == null ? 'Chưa có số đo hoặc mục tiêu đạm' : avgProtein7 == null
     ? 'Chưa có ngày ghi đủ lượng đạm'
     : `TB ${avgProtein7} / ${targetProteinMin} g đạm trên ${dailyProtein.length} ngày đủ dữ liệu`;
 
   // Partial sessions keep the activity streak but do not meet a completed-session goal.
-  const weeklyWorkouts = workoutLogs.filter((w) => last7Set.has(w.workout_date.slice(0, 10)));
-  const workouts7 = weeklyWorkouts.filter((w) => w.result === 'completed').length;
-  const partial7 = weeklyWorkouts.filter((w) => w.result === 'partial').length;
-  const workoutScore = Math.min(25, Math.round((workouts7 / workoutTarget) * 25));
-  const workoutDetail = `Hoàn thành ${workouts7}/${workoutTarget} buổi` +
-    (partial7 ? ` · ${partial7} buổi tập một phần` : '');
+  const workoutScore = workout.due ? Math.round((workout.done / workout.due) * 25) : null;
+  const workoutDetail = workout.due
+    ? `Hoàn thành ${workout.done}/${workout.due} buổi đã đến ngày`
+    : 'Chưa có buổi tập theo lịch trong 7 ngày qua';
 
   const weightPoints = dailyWeights(measurements, todayStr)
     .map((m) => ({ date: m.measuredAt, weight: m.weightKg }));
@@ -240,14 +248,16 @@ export function computeWeeklyReadiness(input: {
     }
   }
 
-  const totalScore = proteinScore == null ? null : Math.min(100, mealScore + proteinScore + workoutScore + trendScore);
+  const totalScore = proteinScore == null || workoutScore == null ? null : Math.min(100, mealScore + proteinScore + workoutScore + trendScore);
   let gradeLabel = 'Cần kích hoạt lại';
   let tone: WeeklyReadinessResult['tone'] = 'reset';
   let summaryLine = 'Chỉ cần bắt đầu từ 1 bữa hoặc 1 buổi tập hôm nay để lấy lại đà.';
 
   if (totalScore == null) {
     gradeLabel = 'Chưa đủ dữ liệu';
-    summaryLine = 'Điểm tổng sẽ hiện khi có ít nhất một ngày ghi đủ lượng đạm của các món đã ăn.';
+    summaryLine = workoutScore == null
+      ? 'Chưa có buổi tập đến ngày để tính điểm tổng. Bạn vẫn xem được từng chỉ số.'
+      : 'Cần có mục tiêu đạm và ít nhất một ngày ghi đủ lượng đạm để tính điểm tổng.';
   } else if (totalScore >= 85) {
     gradeLabel = 'Xuất sắc';
     tone = 'excellent';
@@ -266,15 +276,15 @@ export function computeWeeklyReadiness(input: {
   const targetKcal = nutritionPlan?.totalKcal
     ? Math.round(nutritionPlan.totalKcal)
     : null;
-  const remProteinToday = Math.max(0, Math.round((targetProteinMin - todayProtein) * 10) / 10);
+  const remProteinToday = targetProteinMin == null ? 0 : Math.max(0, Math.round((targetProteinMin - todayProtein) * 10) / 10);
   const remKcalToday = targetKcal != null ? Math.round(targetKcal - todayKcal) : null;
-  const remainingWorkouts = Math.max(0, workoutTarget - workouts7);
+  const remainingWorkouts = workout.due - workout.done;
 
   let todayTopAction: TodayTopAction;
 
   if (!nutritionPlan) {
     todayTopAction = {
-      title: 'Tạo thực đơn đầu tiên theo hồ sơ của bạn',
+      title: 'Tạo thực đơn cho hôm nay',
       message: 'Khi có thực đơn đang áp dụng, hệ thống sẽ tự tính ngân sách calo, đạm và danh sách đi chợ mỗi ngày.',
       ctaLabel: 'Đề xuất thực đơn',
       ctaTo: '/de-xuat/dinh-duong',
@@ -312,8 +322,8 @@ export function computeWeeklyReadiness(input: {
     };
   } else if (remainingWorkouts > 0 && !activeWorkoutDates.has(todayStr)) {
     todayTopAction = {
-      title: `Hoàn thành 1 buổi tập (còn ${remainingWorkouts} buổi trong tuần)`,
-      message: 'Hệ thống đã sẵn sàng gợi ý mức tạ tăng tiến và đồng hồ nghỉ giữa hiệp cho buổi tập hôm nay.',
+      title: `Xem lại ${remainingWorkouts} buổi chưa hoàn thành`,
+      message: 'Đối chiếu nhật ký với các buổi đã đến ngày trong 7 ngày qua.',
       ctaLabel: 'Mở nhật ký tập luyện',
       ctaTo: '/nhat-ky/tap-luyen',
       tone: 'accent',
@@ -328,8 +338,8 @@ export function computeWeeklyReadiness(input: {
     };
   } else {
     todayTopAction = {
-      title: 'Phong độ hôm nay rất tuyệt — chuẩn bị sẵn cho ngày mai',
-      message: 'Bạn đã đạt nhịp ăn, đạm và tập luyện tốt. Mở danh sách đi chợ để gom nhanh nguyên liệu cho 3–7 ngày tới.',
+      title: 'Chuẩn bị cho ngày mai',
+      message: 'Mở danh sách đi chợ để gom nhanh nguyên liệu cho 3–7 ngày tới.',
       ctaLabel: 'Mở danh sách đi chợ',
       ctaTo: '/ke-hoach?tab=grocery',
       tone: 'ok',

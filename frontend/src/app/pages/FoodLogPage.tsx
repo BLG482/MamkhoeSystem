@@ -93,10 +93,10 @@ function summarizeAffectedFoodLogs(rows: RemoteFoodLog[]): {
 }
 
 function FoodLogContent() {
-  const { current: remoteNutrition, error: nutritionError, loading: loadingPlan } = useNutrition();
+  const [date, setDate] = useState(today);
+  const { current: remoteNutrition, error: nutritionError, loading: loadingPlan } = useNutrition(date);
   const [logs, setLogs] = useState<RemoteFoodLog[]>([]);
   const [summary, setSummary] = useState<RemoteFoodSummary>(EMPTY_SUMMARY);
-  const [date, setDate] = useState(today);
   const [customGramsByMeal, setCustomGramsByMeal] = useState<Record<string, number>>({});
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [loadedDate, setLoadedDate] = useState('');
@@ -161,6 +161,7 @@ function FoodLogContent() {
     if (!nextDate || busy || nextDate === currentDateRef.current) return;
     currentDateRef.current = nextDate;
     dateEpochRef.current += 1;
+    setCustomGramsByMeal({});
     setDate(nextDate);
   }, [busy]);
 
@@ -770,7 +771,11 @@ function FoodLogContent() {
             )}
           </div>
 
-          {!remoteNutrition ? (
+          {loadingPlan ? (
+            <p role="status">Đang tải thực đơn…</p>
+          ) : nutritionError ? (
+            <p>Chưa tải được thực đơn cho ngày này.</p>
+          ) : !remoteNutrition ? (
             <div className="meal-log-empty">
               <p>
                 Bạn chưa áp dụng thực đơn nào. Vẫn có thể ghi món ngoài kế hoạch hoặc{' '}

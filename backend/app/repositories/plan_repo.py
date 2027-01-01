@@ -417,14 +417,32 @@ def recent_nutrition_days(cur: DictCursor, account_id: int, start) -> list[list[
     return list(days.values())
 
 
-def replace_current_plans_in_domain(cur: DictCursor, account_id: int, domain: str) -> None:
+def lock_plan_for_application(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
+    # Serialize competing previews even when no plan exists for this date yet.
+    cur.execute("SELECT account_id FROM accounts WHERE account_id = %s FOR UPDATE", (account_id,))
+    if not cur.fetchone():
+        return None
+    cur.execute(
+        "SELECT * FROM plans WHERE account_id = %s AND plan_id = %s FOR UPDATE",
+        (account_id, plan_id),
+    )
+    return cur.fetchone()
+
+
+def replace_current_plans_for_application(cur: DictCursor, plan: dict, period_start=None) -> None:
+    # Nutrition plans cover one calendar day. Workout plans still replace the whole schedule.
+    params = [plan["account_id"], plan["domain"]]
+    day_filter = ""
+    if plan["domain"] == "nutrition":
+        day_filter = " AND period_start <=> %s AND plan_id <> %s"
+        params.extend([period_start if period_start is not None else plan["period_start"], plan["plan_id"]])
     cur.execute(
         """
         UPDATE plans
         SET status = 'replaced', is_current = FALSE, row_version = row_version + 1
         WHERE account_id = %s AND domain = %s AND is_current = TRUE
-        """,
-        (account_id, domain),
+        """ + day_filter,
+        tuple(params),
     )
 
 
@@ -580,7 +598,10 @@ def update_plan_admin(
     if not plan:
         return None
     if status == "applied":
-        replace_current_plans_in_domain(cur, plan["account_id"], plan["domain"])
+        plan = lock_plan_for_application(cur, plan["account_id"], plan_id)
+        if not plan:
+            return None
+        replace_current_plans_for_application(cur, plan, period_start)
         sets = [
             "status = 'applied'",
             "is_current = TRUE",

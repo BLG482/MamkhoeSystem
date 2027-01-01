@@ -13,6 +13,7 @@ type Props = {
   date: string;
   plan?: NutritionPlanData;
   workout?: { sessions: PlannedSession[] };
+  earlyWorkouts?: Record<string, string>;
   day?: RemoteFoodLogsResponse | null;
   workoutError: string;
   loadingWorkout: boolean;
@@ -22,7 +23,7 @@ type Props = {
   showMeal: (meal: PlannedMeal) => void;
 };
 
-export function Today({ date, plan, workout, day, refresh, showMeal, workoutError, foodError, loadingWorkout, loadingMeals }: Props) {
+export function Today({ date, plan, workout, earlyWorkouts, day, refresh, showMeal, workoutError, foodError, loadingWorkout, loadingMeals }: Props) {
   const [training, setTraining] = useState<RemoteWorkoutLog[] | null>();
   const [busy, setBusy] = useState(false);
   const [undo, setUndo] = useState<{ id: number; name: string }>();
@@ -154,12 +155,14 @@ export function Today({ date, plan, workout, day, refresh, showMeal, workoutErro
           : !training || loadingWorkout ? <p>Đang tải buổi tập…</p>
           : scheduled.length ? scheduled.map((s) => {
             const log = findExistingForSession(s, date, training);
+            const early = !log && earlyWorkouts?.[s.sessionKey];
             const label = log && { completed: 'Hoàn thành', in_progress: 'Đang tập', partial: 'Đã tập một phần', skipped: 'Đã bỏ qua' }[log.result];
             return <div key={s.sessionKey}>
               <h2>{s.name}</h2>
-              <p>{label && label + ' · '}{s.exercises.length} bài · {s.estimatedDurationMinutes} phút</p>
-              <Link className="btn-pill btn-forest" to={'/nhat-ky/tap-luyen?buoi=' + encodeURIComponent(s.sessionKey)}>
-                {!log ? 'Bắt đầu tập' : log.result === 'in_progress' ? 'Tiếp tục tập' : 'Xem buổi tập'}
+              <p>{early ? 'Đã tập sớm ngày ' + early.split('-').reverse().join('/') + ' · ' : label && label + ' · '}{s.exercises.length} bài · {s.estimatedDurationMinutes} phút</p>
+              <Link className="btn-pill btn-forest" to={'/nhat-ky/tap-luyen?buoi=' + encodeURIComponent(s.sessionKey)}
+                state={early ? { workoutDate: early } : undefined}>
+                {!log && !early ? 'Bắt đầu tập' : log?.result === 'in_progress' ? 'Tiếp tục tập' : 'Xem buổi tập'}
               </Link>
             </div>;
           }) : <>

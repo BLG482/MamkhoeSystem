@@ -58,7 +58,8 @@ function playBeep() {
 
 function WorkoutLogContent() {
   const desktop = useDesktop();
-  const c = useWorkoutLogController();
+  const location = useLocation();
+  const c = useWorkoutLogController(location.state?.workoutDate);
   const {
     remoteWorkout,
     workoutError,
@@ -136,7 +137,6 @@ function WorkoutLogContent() {
   };
 
   const editor = useRef<HTMLElement>(null);
-  const location = useLocation();
   const handled = useRef('');
   const [requested, setRequested] = useState('');
   const [focus, setFocus] = useState<{ key: string; index: number }>();
