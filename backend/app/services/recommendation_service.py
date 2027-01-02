@@ -12,6 +12,7 @@ from app.core.database import db_connection, db_transaction
 from app.intelligence.feedback_nlp import classify_feedback
 from app.processors import NutritionProcessor, WorkoutProcessor
 from app.repositories import health_repo, plan_repo, profile_repo
+from app.services import workout_program
 from app.schemas.health import Nutrition, Workout
 from app.schemas.recommendation import (
     NutritionRecommendRequest,
@@ -54,6 +55,12 @@ def _request(uid, req, domain):
     end = start if food else start + timedelta(days=6)
     key = str(req.client_request_key or uuid.uuid4())
     body = req.model_dump(mode="json", exclude={"client_request_key"})
+    program = None
+    if not food:
+        week_index = req.week_index
+        for field in ("program", "continue_from_plan_id"):
+            if body[field] is None:
+                del body[field]
     trial = food and req.temporary_goal is not None
     if food and not trial:
         body.pop("temporary_goal")
@@ -105,6 +112,8 @@ def _request(uid, req, domain):
                     payload["context"]["record_feedback"] = False
         else:
             settings = get_settings()
+            if req.program or req.continue_from_plan_id:
+                goal, saved, week_index, program = workout_program.prepare(cur, uid, req, goal, saved)
             payload = adapter.workout(
                 profile,
                 values,
@@ -113,7 +122,7 @@ def _request(uid, req, domain):
                 uid,
                 settings.WORKOUT_USER_SECRET,
                 request_id,
-                req.week_index,
+                week_index,
                 start,
                 fatigue=req.fatigue,
                 decay_rate=settings.WORKOUT_DECAY_RATE,
@@ -126,6 +135,8 @@ def _request(uid, req, domain):
 
     processor = nutrition_processor if food else workout_processor
     output = processor.recommend(payload)
+    if program and output.execution_status == "passed":
+        output.validation_snapshot["program"] = program
     if output.execution_status == "passed" and not output.payload.get("meals" if food else "sessions"):
         output.execution_status = "error"
         output.result_code = "EMPTY_PLAN"
@@ -138,6 +149,8 @@ def _request(uid, req, domain):
         ]
     common = dict(request_id=request_id, account_id=uid, domain=domain, goal_id=goal.get("goal_id"),
                   period_start=start, period_end=end)
+    if program:
+        common["base_plan_id"] = program["base_plan_id"]
     response = dict(request_id=request_id, execution_status=output.execution_status,
                     result_code=output.result_code, error_message=output.error_message,
                     target_snapshot=output.target_snapshot, validation_snapshot=output.validation_snapshot,
@@ -164,8 +177,9 @@ def _request(uid, req, domain):
             plan_id = plan_repo.insert_plan(cur, {
                 **common, "plan_key": str(uuid.uuid4()),
                 "revision": plan_repo.get_next_revision(cur, uid, domain),
-                "source_program_ref": output.payload.get("source_program_ref"),
-                "program_week_index": None if food else req.week_index,
+                "source_program_ref": program["ref"] if program else output.payload.get("source_program_ref"),
+                "previous_plan_id": program["base_plan_id"] if program and program["continuing"] else None,
+                "program_week_index": None if food else week_index,
                 "validation_snapshot": {"targets": output.target_snapshot, "validation": output.validation_snapshot}
                 if food else output.validation_snapshot,
             })
@@ -326,6 +340,8 @@ def apply_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
         if plan["status"] != "preview":
             raise HTTPException(status_code=400, detail="Chỉ có thể áp dụng bản xem trước (status='preview').")
 
+        if plan["domain"] == "workout":
+            workout_program.apply(cur, plan, req.confirm_goal_change)
         plan_repo.replace_current_plans_for_application(cur, plan)
         plan_repo.mark_plan_applied(cur, plan_id)
         updated = plan_repo.get_plan_detail(cur, account_id, plan_id)
@@ -334,8 +350,7 @@ def apply_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
 
 def stop_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
     with db_transaction() as cur:
-        health_repo.lock_owner(cur, account_id)
-        plan = plan_repo.get_plan_by_id(cur, account_id, plan_id)
+        plan = plan_repo.lock_plan_for_application(cur, account_id, plan_id)
         if not plan:
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch.")
         if req.expected_row_version is not None and plan["row_version"] != req.expected_row_version:
@@ -343,6 +358,10 @@ def stop_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Kế hoạch đã thay đổi ở phiên khác (xung đột row_version).",
             )
+        if req.complete_program:
+            if plan["domain"] != "workout":
+                raise HTTPException(400, "Chỉ áp dụng cho chương trình tập luyện.")
+            workout_program.finish(cur, plan)
         plan_repo.mark_plan_stopped(cur, plan_id)
         updated = plan_repo.get_plan_detail(cur, account_id, plan_id)
     return updated
@@ -489,6 +508,10 @@ def _load_swap_ai_payload(
         values, _ = adapter.measurements(profile, profile_repo.list_measurements(cur, account_id), period_start)
         goal = profile_repo.get_active_goal(cur, account_id, "workout")
         saved = health_repo.profile(cur, account_id, Workout)
+        program = workout_program.program_of(target)
+        if program and target["plan_status"] == "preview":
+            goal = {"goal_type": program["goal"]}
+            saved = program.get("settings", saved)
         built = adapter.workout(
             profile,
             values,

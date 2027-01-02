@@ -2,9 +2,9 @@ from datetime import date
 from typing import Optional, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt, model_validator
 
-from app.schemas.health import Input, Nutrition
+from app.schemas.health import Input, Nutrition, Workout
 
 
 class NutritionRecommendRequest(Nutrition):
@@ -18,15 +18,33 @@ class NutritionRecommendRequest(Nutrition):
     remember_trial_feedback: StrictBool = False
 
 
+class WorkoutProgramRequest(Input):
+    goal: Literal["muscle_gain", "fat_loss", "maintenance", "endurance", "flexibility"]
+    weeks: Literal[4, 8, 12] = 8
+    settings: Workout
+
+
 class WorkoutRecommendRequest(Input):
     client_request_key: UUID | None = None
     period_start: date = Field(le=date(9999, 12, 25))
     week_index: int = Field(default=1, ge=1, le=12, strict=True)
     fatigue: int = Field(default=3, ge=1, le=5, strict=True)
+    program: WorkoutProgramRequest | None = None
+    continue_from_plan_id: int | None = Field(default=None, gt=0, strict=True)
+
+    @model_validator(mode="after")
+    def program_mode(self):
+        if self.program and self.continue_from_plan_id:
+            raise ValueError("Chỉ chọn tạo chương trình hoặc tiếp tục tuần sau.")
+        if (self.program or self.continue_from_plan_id) and self.week_index != 1:
+            raise ValueError("Hệ thống tự tính tuần trong chương trình.")
+        return self
 
 
 class PlanActionRequest(BaseModel):
     expected_row_version: Optional[int] = None
+    confirm_goal_change: StrictBool = False
+    complete_program: StrictBool = False
 
 
 class RescheduleSessionRequest(Input):

@@ -141,6 +141,15 @@ export type ExerciseRating = {
 };
 
 export type WeekValidationSnapshot = {
+  program?: {
+    weeks: number;
+    goal: string;
+    continuing: boolean;
+    base_plan_id: number | null;
+    base_goal_id: number | null;
+    base_goal: string | null;
+    settings?: Workout;
+  };
   model_version?: string;
   uses_feedback_history?: boolean;
   adaptation_mode?: 'cold_start' | 'personalized_with_feedback';
@@ -152,6 +161,9 @@ export type WeekValidationSnapshot = {
 };
 
 export type Week = Summary & {
+  goal_id?: number | null;
+  program_week_index?: number | null;
+  workout_progress?: { total: number; completed: number; week_completed: number; goal_status: string };
   feedback?: { rating: number; comment: string | null } | null;
   validation_snapshot?: WeekValidationSnapshot | null;
   sessions: {

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 
 from app.core.database import db_connection, db_transaction
-from app.repositories import profile_repo
+from app.repositories import health_repo, plan_repo, profile_repo
 from app.schemas.profile import (
     GoalCreateRequest,
     GoalStatusUpdateRequest,
@@ -70,6 +70,11 @@ def delete_measurement(account_id: int, measurement_id: int) -> dict:
 
 def set_goal(account_id: int, req: GoalCreateRequest) -> dict:
     with db_transaction() as cur:
+        if req.domain == "workout":
+            health_repo.lock_owner(cur, account_id)
+            previous = profile_repo.get_active_goal(cur, account_id, "workout")
+            if previous:
+                plan_repo.stop_workout_for_goal(cur, account_id, previous["goal_id"])
         # Enforce max 1 active goal per domain while preserving historical goals
         profile_repo.stop_active_goals_in_domain(cur, account_id, req.domain)
         created = profile_repo.create_goal(
@@ -87,6 +92,7 @@ def set_goal(account_id: int, req: GoalCreateRequest) -> dict:
 
 def update_goal_status(account_id: int, goal_id: int, req: GoalStatusUpdateRequest) -> dict:
     with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
         updated, ok = profile_repo.update_goal_status(
             cur,
             account_id=account_id,
@@ -101,4 +107,6 @@ def update_goal_status(account_id: int, goal_id: int, req: GoalStatusUpdateReque
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Mục tiêu đã được cập nhật ở phiên khác (xung đột row_version).",
             )
+        if updated["domain"] == "workout":
+            plan_repo.stop_workout_for_goal(cur, account_id, goal_id)
     return updated

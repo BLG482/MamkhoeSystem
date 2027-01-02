@@ -4,6 +4,7 @@ import { ExerciseSwapDialog } from './ExerciseSwapDialog';
 import { dayLabel, RescheduleDialog } from './RescheduleDialog';
 import type { ExerciseRating } from '../../api/health';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { CalendarDays, CalendarClock, Dumbbell, Check, Star, ChevronDown, RefreshCw } from 'lucide-react';
 import {
   api,
@@ -30,6 +31,60 @@ const status = {
   stopped: 'Đã dừng',
   replaced: 'Đã thay thế',
 };
+export const workoutGoals: Record<string, string> = {
+  muscle_gain: 'Tăng cơ',
+  fat_loss: 'Giảm mỡ',
+  maintenance: 'Duy trì',
+  endurance: 'Tăng sức bền',
+  flexibility: 'Tăng độ linh hoạt',
+};
+
+export function programPosition(plan: Week) {
+  const week = plan.program_week_index || 1;
+  const weeks = plan.validation_snapshot?.program?.weeks ?? Math.max(8, week);
+  return { week, weeks, last: week >= weeks };
+}
+
+function ProgramSummary({ plan }: { plan: Week }) {
+  const program = plan.validation_snapshot?.program;
+  const { week, weeks, last } = programPosition(plan);
+  const progress = plan.workout_progress;
+  const applied = plan.status === 'applied';
+  const ended = plan.period_end < localDay();
+  if (!program && !applied) return null;
+  return (
+    <div className="mk-program">
+      <div className="mk-program-line">
+        <strong>{program ? workoutGoals[program.goal] : 'Chương trình tập luyện'}</strong>
+        <span>Tuần {week}/{weeks}</span>
+      </div>
+      <progress aria-label="Tuần trong chương trình" max={weeks} value={week} />
+      {progress && (
+        <p>Nhật ký ghi nhận {progress.week_completed}/{plan.sessions.length} buổi hoàn thành tuần này
+          {' · '}{progress.completed}/{progress.total} buổi từ đầu chương trình.</p>
+      )}
+      {plan.status === 'preview' && program && (
+        <p>{program.continuing
+          ? 'Tuần mới dùng lại mục tiêu và hồ sơ tập luyện của bạn.'
+          : 'Mục tiêu và thiết lập tập luyện chỉ được lưu khi bạn áp dụng lịch.'}</p>
+      )}
+      {applied && (
+        <div className="mk-program-line">
+          <p>{last
+            ? ended ? 'Đã hết tuần cuối. Hãy xem lại nhật ký và tổng kết chương trình.' : 'Tuần cuối của chương trình.'
+            : ended ? 'Tuần này đã kết thúc. Bạn có thể tiếp tục từ hôm nay.' : 'Có thể xem trước tuần tới mà vẫn giữ lịch này.'}</p>
+          {last ? (
+            <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/tap-luyen?new=1">Chương trình mới</Link>
+          ) : (
+            <Link className="btn-pill btn-forest btn-sm" to={'/de-xuat/tap-luyen?continue=' + plan.plan_id}>
+              Tiếp tục tuần sau
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 export const gear: Record<string, string> = {
   'Body Only': 'Không dụng cụ',
   Dumbbell: 'Tạ đơn',
@@ -170,6 +225,7 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const current = days[day].workout;
   const [editing, setEditing] = useState<Exercise>();
   const [swapping, setSwapping] = useState<Exercise>();
@@ -179,6 +235,8 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
   const [ratings, setRatings] = useState<Record<number, ExerciseRating>>({});
   const [notice, setNotice] = useState('');
   const applied = plan.status === 'applied';
+  const program = plan.validation_snapshot?.program;
+  const changesGoal = !!program && !!program.base_goal_id && program.goal !== program.base_goal;
   const canSwap = plan.status === 'preview' || plan.status === 'applied';
   const canMove = canSwap && !pending;
   function endDrag() {
@@ -192,9 +250,12 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
       const action = plan.status === 'preview' ? 'apply' : 'stop';
       const saved = await api<Week>('/plans/' + plan.plan_id + '/' + action, 'POST', {
         expected_row_version: plan.row_version,
+        confirm_goal_change: changesGoal,
+        complete_program: finishing,
       });
       onChange(saved);
       setConfirm(false);
+      setFinishing(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -209,8 +270,10 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
           {days[0].date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })} –{' '}
           {days[6].date.toLocaleDateString('vi-VN')}
         </h2>
-        <span>{status[plan.status]}</span>
+        <span>{plan.status === 'stopped' && plan.workout_progress?.goal_status === 'completed'
+          ? 'Đã hoàn thành' : status[plan.status]}</span>
       </header>
+      <ProgramSummary plan={plan} />
       {plan.validation_snapshot?.model_version && (
         <div className="mk-v3-banner">
           <strong>
@@ -399,7 +462,13 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
         />
       )}
       {error && <p role="alert">{error}</p>}
-      <details className="mk-more" open={(confirm && applied) || undefined}>
+      {applied && plan.goal_id && programPosition(plan).last && !confirm && (
+        <button type="button" className="btn-pill btn-teal btn-sm" onClick={() => {
+          setFinishing(true);
+          setConfirm(true);
+        }}>Hoàn tất chương trình</button>
+      )}
+      <details className="mk-more" open={(confirm && applied && !finishing) || undefined}>
         <summary>
           Tùy chọn lịch tuần <ChevronDown size={16} />
         </summary>
@@ -416,17 +485,20 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
         (confirm ? (
           <div>
             <p>
-              {plan.status === 'preview'
-                ? 'Áp dụng lịch này sẽ thay thế lịch tập đang dùng. Tiếp tục?'
-                : 'Bạn muốn dừng lịch này?'}
+              {finishing ? 'Đánh dấu mục tiêu đã hoàn thành và kết thúc lịch này? Nhật ký và đánh giá vẫn được giữ.'
+                : applied ? 'Bạn muốn dừng lịch này?'
+                : changesGoal ? `Kết thúc mục tiêu ${workoutGoals[program!.base_goal!] || 'hiện tại'} và bắt đầu ${workoutGoals[program!.goal]} từ tuần 1? Nhật ký và đánh giá cũ vẫn được giữ.`
+                : program && !program.base_plan_id ? 'Lưu hồ sơ tập luyện và áp dụng chương trình này?'
+                : 'Áp dụng lịch này sẽ thay thế ngay lịch tập đang dùng. Tiếp tục?'}
+              {!applied && plan.period_start > localDay() && ' Tuần mới chưa bắt đầu. Nếu vẫn đang tập tuần này, hãy để lịch mới ở Bản xem trước.'}
             </p>
             <button className="btn-pill btn-teal" disabled={pending} onClick={change}>
-              {pending ? 'Đang lưu…' : 'Xác nhận'}
+              {pending ? 'Đang lưu…' : changesGoal && !applied ? 'Xác nhận đổi mục tiêu' : 'Xác nhận'}
             </button>
             <button
               className="btn-pill btn-outline"
               disabled={pending}
-              onClick={() => setConfirm(false)}
+              onClick={() => { setConfirm(false); setFinishing(false); }}
             >
               Hủy
             </button>

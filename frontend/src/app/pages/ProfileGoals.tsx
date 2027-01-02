@@ -1,20 +1,25 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { useDesktop } from '../useDesktop';
 import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  CircleStop,
   Dumbbell,
+  History,
   Target,
+  Trophy,
   UserCheck,
   Utensils,
+  X,
 } from 'lucide-react';
 import {
   api,
   session,
   updateRemoteGoalStatus,
   type Bundle,
+  type Workout,
 } from '../../api/health';
 import { ageAt, latest, needsConfirmation, today } from '../../api/profile';
 import {
@@ -65,6 +70,68 @@ type NutritionFlags = {
   eating_disorder_or_unexplained_weight_change: boolean;
 };
 
+type GoalChange = {
+  goal: Bundle['goals'][number];
+  status: 'completed' | 'stopped';
+};
+
+function WorkoutGoalDialog({ change, busy, cancel, confirm }: {
+  change: GoalChange;
+  busy: boolean;
+  cancel: () => void;
+  confirm: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const stopping = change.status === 'stopped';
+  const Icon = stopping ? CircleStop : Trophy;
+  const goalName = GOAL_LABEL_MAP[change.goal.goal_type] || change.goal.goal_type;
+
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="goal-dialog"
+      data-action={change.status}
+      aria-labelledby="goal-dialog-title"
+      aria-describedby="goal-dialog-description goal-dialog-history"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) cancel();
+      }}
+      onClick={(event) => {
+        if (!busy && event.target === event.currentTarget) cancel();
+      }}
+    >
+      <div className="goal-dialog-body">
+        <button type="button" className="goal-dialog-close" aria-label="Đóng" onClick={cancel} disabled={busy}>
+          <X size={19} />
+        </button>
+        <div className="goal-dialog-icon"><Icon size={28} aria-hidden="true" /></div>
+        <h2 id="goal-dialog-title">{stopping ? 'Dừng mục tiêu tập luyện?' : 'Hoàn thành mục tiêu?'}</h2>
+        <p id="goal-dialog-description">
+          {stopping ? 'Nếu bạn dừng mục tiêu ' : 'Khi bạn đánh dấu hoàn thành mục tiêu '}
+          <strong>{goalName}</strong>, lịch tập đang áp dụng cũng sẽ kết thúc.
+        </p>
+        <p id="goal-dialog-history">
+          <History size={17} aria-hidden="true" />
+          Nhật ký tập luyện và đánh giá vẫn được giữ lại.
+        </p>
+        <div className="goal-dialog-actions">
+          <button type="button" className="btn-pill btn-outline" onClick={cancel} disabled={busy}>Hủy</button>
+          <button type="button" className="btn-pill goal-dialog-confirm" onClick={confirm} disabled={busy}>
+            {busy ? 'Đang lưu…' : stopping ? 'Dừng mục tiêu' : 'Hoàn thành'}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 function ProfileGoalsContent() {
   const [profile, setProfile] = useState<UserProfile>(() => readProfile());
   const [pregnant, setPregnant] = useState(false);
@@ -80,11 +147,13 @@ function ProfileGoalsContent() {
   const desktop = useDesktop();
 
   const [bundle, setBundle] = useState<Bundle>();
+  const [workout, setWorkout] = useState<Workout | null>(null);
   const [birth, setBirth] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [loadingError, setLoadingError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savingGoal, setSavingGoal] = useState(false);
+  const [goalChange, setGoalChange] = useState<GoalChange | null>(null);
   const [nutritionGoalDraft, setNutritionGoalDraft] = useState<string | null>(null);
   const [goalFeedback, setGoalFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null
@@ -107,9 +176,13 @@ function ProfileGoalsContent() {
 
     if (token) {
       setLoadingError('');
-      Promise.all([api<Bundle>('/profile'), api<NutritionFlags | null>('/nutrition/profile', 'GET', undefined, true)])
-        .then(([data, health]) => {
+      Promise.all([
+        api<Bundle>('/profile'),
+        api<NutritionFlags | null>('/nutrition/profile', 'GET', undefined, true),
+        api<Workout | null>('/workout/profile', 'GET', undefined, true),
+      ]).then(([data, health, training]) => {
           if (!live) return;
+          setWorkout(training);
           const last = latest(data);
           const saved = data.profile;
           setBundle(data);
@@ -139,6 +212,12 @@ function ProfileGoalsContent() {
       window.removeEventListener('mamkhoe:store', sync);
     };
   }, [token, attempt]);
+
+  useEffect(() => {
+    if (bundle && window.location.hash === '#workout-profile') {
+      document.getElementById('workout-profile')?.scrollIntoView({ block: 'center' });
+    }
+  }, [bundle]);
 
   if (token && !bundle) {
     return (
@@ -326,12 +405,21 @@ function ProfileGoalsContent() {
         text: err instanceof Error ? err.message : 'Không cập nhật được mục tiêu.',
       });
     } finally {
+      setGoalChange(null);
       setSavingGoal(false);
     }
   };
 
   return (
     <div className={fromWorkout ? 'container page-section' : 'container page-section profile-page'}>
+      {goalChange && (
+        <WorkoutGoalDialog
+          change={goalChange}
+          busy={savingGoal}
+          cancel={() => setGoalChange(null)}
+          confirm={() => void handleUpdateGoalStatus(goalChange.goal, goalChange.status)}
+        />
+      )}
       <section className="page-head-block">
         <div>
           <h1>{fromWorkout ? 'Hồ sơ tập luyện' : 'Hồ sơ thể trạng'}</h1>
@@ -653,13 +741,20 @@ function ProfileGoalsContent() {
                   </form>}
                 </div>
 
-                <div className="goal-domain-item">
+                <div className="goal-domain-item" id="workout-profile">
                   <div className="goal-domain-header">
                     <span className="goal-domain-title">
                       <Dumbbell size={15} /> Tập luyện
                     </span>
-                    <Link to="/de-xuat/tap-luyen" className="goal-domain-link">
-                      {activeRemoteWorkoutGoal ? 'Đổi ở Đề xuất lịch tập' : 'Thiết lập lịch tập'}
+                    <Link to="/de-xuat/tap-luyen?new=1" className="goal-domain-link">
+                      {activeRemoteWorkoutGoal ? 'Đổi mục tiêu' : 'Tạo chương trình'}
+                    </Link>
+                  </div>
+                  <div className="mk-program-line">
+                    <p>{workout ? `${workout.days_per_week} buổi/tuần · ${workout.minutes_per_session} phút/buổi`
+                      : 'Chưa thiết lập số buổi, thời lượng và dụng cụ.'}</p>
+                    <Link className="goal-domain-link" to="/de-xuat/tap-luyen?settings=1">
+                      {workout ? 'Sửa hồ sơ tập' : 'Thiết lập hồ sơ tập'}
                     </Link>
                   </div>
                   {activeRemoteWorkoutGoal ? (
@@ -683,7 +778,7 @@ function ProfileGoalsContent() {
                           disabled={savingGoal}
                           className="btn-pill btn-forest-soft btn-sm"
                           onClick={() =>
-                            void handleUpdateGoalStatus(activeRemoteWorkoutGoal, 'completed')
+                            setGoalChange({ goal: activeRemoteWorkoutGoal, status: 'completed' })
                           }
                         >
                           <CheckCircle2 size={14} /> Hoàn thành
@@ -693,7 +788,7 @@ function ProfileGoalsContent() {
                           disabled={savingGoal}
                           className="btn-pill btn-outline btn-sm"
                           onClick={() =>
-                            void handleUpdateGoalStatus(activeRemoteWorkoutGoal, 'stopped')
+                            setGoalChange({ goal: activeRemoteWorkoutGoal, status: 'stopped' })
                           }
                         >
                           Dừng
@@ -703,8 +798,8 @@ function ProfileGoalsContent() {
                   ) : (
                     <div className="goal-domain-empty">
                       <p className="muted-line">Chưa có mục tiêu tập luyện đang chạy.</p>
-                      <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/tap-luyen">
-                        Thiết lập lịch tập
+                      <Link className="btn-pill btn-forest-soft btn-sm" to="/de-xuat/tap-luyen?new=1">
+                        Bắt đầu tuần 1
                       </Link>
                     </div>
                   )}

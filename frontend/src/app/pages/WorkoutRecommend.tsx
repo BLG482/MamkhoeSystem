@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useOutletContext } from 'react-router';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { CalendarDays, Dumbbell, Sparkles } from 'lucide-react';
 import {
   api,
@@ -11,15 +11,7 @@ import {
   type Workout,
 } from '../../api/health';
 import { ageAt, latest, needsConfirmation } from '../../api/profile';
-import { gear, localDay, WeekView } from '../components/WorkoutWeek';
-
-const remoteGoals: Record<string, string> = {
-  muscle_gain: 'Tăng cơ',
-  fat_loss: 'Giảm mỡ',
-  maintenance: 'Duy trì',
-  endurance: 'Tăng sức bền',
-  flexibility: 'Tăng độ linh hoạt',
-};
+import { gear, localDay, programPosition, WeekView, workoutGoals as remoteGoals } from '../components/WorkoutWeek';
 const remoteLevels = { Beginner: 'Mới bắt đầu', Intermediate: 'Đã quen tập', Expert: 'Nâng cao' };
 const remoteInjuries = {
   knee: 'Đầu gối',
@@ -69,7 +61,11 @@ function activeRemoteGoal(bundle: Bundle) {
 }
 
 function RemoteWorkoutPlanner({ token }: { token: string }) {
-  const [savedSettings, setSavedSettings] = useState<Workout>();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const continueId = Number(params.get('continue'));
+  const newProgram = params.get('new') === '1';
+  const editSettings = params.get('settings') === '1';
   const [showWeek, setShowWeek] = useState(false);
   const [bundle, setBundle] = useState<Bundle>();
   const [settings, setSettings] = useState(initialWorkout);
@@ -94,14 +90,13 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
         setBundle(data);
         if (existing) {
           setPlan(existing);
-          setShowWeek(new URLSearchParams(window.location.search).get('new') !== '1');
+          setShowWeek(!newProgram && !editSettings && existing.plan_id !== continueId);
         }
         if (w) {
           const saved = Object.fromEntries(
             Object.keys(initialWorkout).map((k) => [k, w[k as keyof Workout]])
           ) as Workout;
           setSettings(saved);
-          setSavedSettings(saved);
         }
       })
       .catch((err) => {
@@ -110,7 +105,13 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
     return () => {
       live = false;
     };
-  }, [token, retry]);
+  }, [token, retry, newProgram, editSettings, continueId]);
+
+  const continuing = !editSettings && !newProgram && plan && plan.status === 'applied' && plan.plan_id === continueId
+    && !programPosition(plan).last ? plan : undefined;
+  const nextStart = new Date((continuing?.period_end || localDay()) + 'T12:00:00');
+  if (continuing) nextStart.setDate(nextStart.getDate() + 1);
+  const startDate = localDay(nextStart) < localDay() ? localDay() : localDay(nextStart);
 
   function choices(
     key: 'available_equipment' | 'injuries' | 'preferred_body_groups',
@@ -156,7 +157,7 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
     const form = new FormData(e.currentTarget);
     const value = (key: string) => String(form.get(key));
     const start = value('start');
-    if (ageAt(bundle.profile.date_of_birth, start) < 19) {
+    if (!editSettings && ageAt(bundle.profile.date_of_birth, start) < 19) {
       setError('Tính năng lịch tập dành cho người từ đủ 19 tuổi.');
       return;
     }
@@ -166,32 +167,26 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
       const checkSession = () => {
         if (session()?.token !== token) throw new Error('Phiên làm việc đã thay đổi.');
       };
-      if (activeRemoteGoal(bundle) !== value('goal')) {
-        const goal = await api<Bundle['goals'][number]>('/goals', 'POST', {
-          domain: 'workout',
-          goal_type: value('goal'),
-        });
-        checkSession();
-        setBundle(
-          (old) =>
-            old && { ...old, goals: [goal, ...old.goals.filter((g) => g.domain !== 'workout')] }
-        );
-      }
-      if (JSON.stringify(savedSettings) !== JSON.stringify(settings)) {
-        await api('/workout/profile', 'PUT', settings);
-        setSavedSettings(settings);
-      }
       checkSession();
+      if (editSettings) {
+        await api('/workout/profile', 'PUT', settings);
+        checkSession();
+        navigate(continueId ? '/de-xuat/tap-luyen?continue=' + continueId : '/ho-so#workout-profile');
+        return;
+      }
       const result = await api<{ plan: Week | null; error_message?: string }>(
         '/recommendations/workout',
         'POST',
         {
           client_request_key: crypto.randomUUID(),
           period_start: start,
-          week_index: Number(value('week')),
+          ...(continuing
+            ? { continue_from_plan_id: continuing.plan_id }
+            : { program: { goal: value('goal'), weeks: Number(value('weeks')), settings } }),
           fatigue: Number(value('fatigue') || 3),
         },
       );
+      checkSession();
       if (!result.plan) {
         throw new Error(result.error_message || 'Chưa thể ghép lịch với các lựa chọn này.');
       }
@@ -217,18 +212,12 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
   return (
     <div className="container page-section mk-workout-page">
       <header className="mk-top">
-        <h1>{showWeek ? 'Lịch tập của bạn' : 'Tạo lịch tập'}</h1>
+        <h1>{showWeek ? 'Lịch tập của bạn' : editSettings ? 'Hồ sơ tập luyện' : continuing ? 'Tiếp tục tuần sau' : 'Thiết lập chương trình'}</h1>
         {showWeek ? (
-          <button
-            type="button"
-            className="btn-pill btn-forest-soft btn-sm"
-            onClick={() => {
-              setShowWeek(false);
-              setError('');
-            }}
-          >
-            Tạo lịch mới
-          </button>
+          <Link className="btn-pill btn-forest-soft btn-sm" to={plan?.status === 'preview'
+            ? '/ke-hoach' : '/de-xuat/tap-luyen?new=1'}>
+            {plan?.status === 'preview' ? 'Lịch đã lưu' : 'Chương trình mới'}
+          </Link>
         ) : (
           <Link className="btn-pill btn-forest-soft btn-sm" to="/ke-hoach">
             <CalendarDays size={16} /> Lịch đã lưu
@@ -259,15 +248,31 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
           </section>
         ) : (
           <form className="panel-card mk-form" onSubmit={generate}>
+            {continuing ? (
+              <div className="mk-program">
+                <div className="mk-program-line">
+                  <strong>{remoteGoals[activeRemoteGoal(bundle)] || 'Tập luyện'}</strong>
+                  <span>Tuần {programPosition(continuing).week + 1}/{programPosition(continuing).weeks}</span>
+                </div>
+                <p>{settings.days_per_week} buổi/tuần · Tối đa {settings.minutes_per_session} phút/buổi</p>
+                <p>Giữ nguyên mục tiêu, dụng cụ và các giới hạn trong hồ sơ. Lịch mới sẽ dùng phản hồi bạn đã lưu.</p>
+                <Link to={'/de-xuat/tap-luyen?settings=1&continue=' + continueId}>Sửa thiết lập tập luyện</Link>
+              </div>
+            ) : (
             <div className="mk-profile-line">
               <span>
                 Hồ sơ hiện tại · {last?.height} cm · {last?.weight} kg
               </span>
               <Link to={profileLink}>Sửa hồ sơ</Link>
             </div>
+            )}
             <fieldset disabled={pending}>
-              <legend>Lịch tuần</legend>
+              <legend>{continuing ? 'Tuần tiếp theo' : 'Hồ sơ tập luyện'}</legend>
+              {!continuing && <p className="muted-line">{editSettings
+                ? 'Thay đổi này dùng cho lần tạo lịch kế tiếp. Lịch đang tập vẫn được giữ nguyên.'
+                : 'Chỉ cần thiết lập một lần. Áp dụng lịch này sẽ bắt đầu từ tuần 1.'}</p>}
               <div className="request-grid">
+                {!continuing && !editSettings && <>
                 <label>
                   Mục tiêu
                   <select name="goal" required defaultValue={activeRemoteGoal(bundle) || ''}>
@@ -276,9 +281,13 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
                   </select>
                 </label>
                 <label>
-                  Ngày bắt đầu
-                  <input name="start" type="date" required min={localDay()} defaultValue={localDay()} />
+                  Thời lượng chương trình
+                  <select name="weeks" defaultValue="8">
+                    {[4, 8, 12].map((n) => <option key={n} value={n}>{n} tuần</option>)}
+                  </select>
                 </label>
+                </>}
+                {!continuing && <>
                 <label>
                   Trình độ
                   <select
@@ -314,6 +323,12 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
                     }
                   />
                 </label>
+                </>}
+                {!editSettings && <>
+                <label>
+                  Ngày bắt đầu
+                  <input name="start" type="date" required min={startDate} defaultValue={startDate} />
+                </label>
                 <label>
                   Mức mệt hiện tại (1–5)
                   <select name="fatigue" defaultValue="3">
@@ -324,17 +339,9 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
                     <option value="5">5 — Rất mệt (ưu tiên nhẹ tải)</option>
                   </select>
                 </label>
+                </>}
               </div>
-              <details className="mk-option">
-                <summary>Tuần trong chương trình</summary>
-                <div className="request-grid">
-                  <label>
-                    Tuần thứ
-                    <input name="week" type="number" min="1" max="12" defaultValue="1" required />
-                  </label>
-                </div>
-              </details>
-              {(
+              {!continuing && (
                 [
                   [
                     'available_equipment',
@@ -369,14 +376,15 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
                   type="button"
                   className="mk-back"
                   disabled={pending}
-                  onClick={() => setShowWeek(true)}
+                  onClick={() => navigate('/de-xuat/tap-luyen')}
                 >
                   Xem lịch
                 </button>
               )}
               <button type="submit" disabled={pending} className="btn-pill btn-forest">
                 <Sparkles size={17} />
-                {pending ? 'Đang ghép lịch...' : 'Tạo lịch tập'}
+                {editSettings ? pending ? 'Đang lưu…' : 'Lưu hồ sơ tập luyện'
+                  : pending ? 'Đang ghép lịch…' : continuing ? 'Xem trước tuần tiếp theo' : 'Xem trước tuần 1'}
               </button>
             </div>
           </form>
@@ -390,9 +398,10 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
             plan={plan}
             onChange={(next) => {
               setPlan(next);
-              if (next.status === 'stopped') {
-                setShowWeek(false);
-                setPlan(undefined);
+              if (next.status !== plan.status) {
+                if (next.status === 'stopped') navigate('/ke-hoach?tab=history');
+                else if (continueId || newProgram) navigate('/de-xuat/tap-luyen', { replace: true });
+                else setRetry((value) => value + 1);
               }
             }}
           />
@@ -403,11 +412,12 @@ function RemoteWorkoutPlanner({ token }: { token: string }) {
 }
 
 export function WorkoutRecommend() {
+  const [params] = useSearchParams();
   const { login } = useOutletContext<{ login: () => void }>();
   const auth = session();
 
   if (auth?.token) {
-    return <RemoteWorkoutPlanner token={auth.token} />;
+    return <RemoteWorkoutPlanner key={params.toString()} token={auth.token} />;
   }
 
   return (

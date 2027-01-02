@@ -328,6 +328,50 @@ def replace_planned_exercise(
     )
 
 
+def current_workout(cur: DictCursor, account_id: int) -> Optional[dict]:
+    cur.execute(
+        """SELECT * FROM plans WHERE account_id=%s AND domain='workout'
+           AND status='applied' AND is_current=TRUE ORDER BY plan_id DESC LIMIT 1""",
+        (account_id,),
+    )
+    return cur.fetchone()
+
+
+def bind_workout_goal(cur: DictCursor, plan: dict, goal_id: int) -> None:
+    cur.execute("UPDATE plans SET goal_id=%s WHERE plan_id=%s AND account_id=%s",
+                (goal_id, plan["plan_id"], plan["account_id"]))
+    cur.execute("UPDATE recommendation_requests SET goal_id=%s WHERE request_id=%s AND account_id=%s",
+                (goal_id, plan["request_id"], plan["account_id"]))
+
+
+def stop_workout_for_goal(cur: DictCursor, account_id: int, goal_id: int) -> None:
+    cur.execute(
+        """UPDATE plans SET status='stopped', is_current=FALSE, stopped_at=NOW(), row_version=row_version+1
+           WHERE account_id=%s AND goal_id=%s AND domain='workout' AND status='applied'""",
+        (account_id, goal_id),
+    )
+
+
+def workout_progress(cur: DictCursor, plan: dict) -> dict:
+    # Count each scheduled session once, even for a make-up workout on another date.
+    cur.execute(
+        """SELECT (SELECT status FROM user_goals WHERE account_id=%s AND goal_id=%s) AS goal_status,
+                  COUNT(DISTINCT s.planned_session_id) AS total,
+                  COUNT(DISTINCT CASE WHEN l.result='completed' THEN s.planned_session_id END) AS completed,
+                  COUNT(DISTINCT CASE WHEN p.plan_id=%s AND l.result='completed'
+                                      THEN s.planned_session_id END) AS week_completed
+           FROM plans p JOIN planned_sessions s ON s.plan_id=p.plan_id
+           LEFT JOIN workout_logs l ON l.account_id=p.account_id AND l.deleted_at IS NULL
+             AND (l.planned_session_key=s.session_key OR
+                  (l.planned_session_key IS NULL AND l.planned_session_id=s.planned_session_id))
+           WHERE p.account_id=%s AND p.domain='workout' AND p.applied_at IS NOT NULL
+             AND p.source_program_ref=%s AND p.program_week_index<=%s""",
+        (plan["account_id"], plan["goal_id"], plan["plan_id"], plan["account_id"],
+         plan["source_program_ref"], plan["program_week_index"]),
+    )
+    return cur.fetchone()
+
+
 def lock_workout_schedule(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
     cur.execute(
         """SELECT period_start, period_end, status, row_version, validation_snapshot
@@ -411,6 +455,8 @@ def get_plan_detail(cur: DictCursor, account_id: int, plan_id: int) -> Optional[
                 if isinstance(exercise.get("detail_snapshot"), str):
                     exercise["detail_snapshot"] = json.loads(exercise["detail_snapshot"])
         plan["sessions"] = sessions
+        if plan.get("source_program_ref") and plan.get("applied_at"):
+            plan["workout_progress"] = workout_progress(cur, plan)
     return plan
 
 
