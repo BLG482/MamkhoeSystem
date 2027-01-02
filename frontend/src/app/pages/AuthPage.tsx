@@ -13,13 +13,14 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import { api, session, signIn } from '../../api/health';
+import { api, EmailNotVerifiedError, OtpLimitError, session, signIn } from '../../api/health';
 
 type AuthPageProps = {
   mode: 'login' | 'register';
 };
 
 type RegisterResponse = {
+  resend_after_seconds: number;
   email_sent?: boolean;
   delivery_mode?: 'smtp' | 'demo';
   verification_demo_code?: string | null;
@@ -64,7 +65,46 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  const [resendUntil, setResendUntil] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [needsNewCode, setNeedsNewCode] = useState(false);
+  const confirming = awaitingCode || forgotMode === 'confirm';
+  const remaining = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  const resendLabel = resending ? 'Đang gửi…' : seconds ? 'Gửi lại sau ' + remaining : 'Gửi lại mã';
+
+  function startWait(delay: number, locked = false) {
+    setResendUntil(Date.now() + delay * 1000);
+    setSeconds(delay);
+    setNeedsNewCode(locked);
+  }
+
   useEffect(() => {
+    if (!resendUntil) return;
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((resendUntil - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) setResendUntil(0);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendUntil]);
+
+  function showError(err: unknown, fallback: string) {
+    if (err instanceof OtpLimitError) {
+      startWait(err.resendAfter, err.locked || (confirming && needsNewCode));
+      if (forgotMode === 'request') setForgotMode('confirm');
+      if (err.locked) {
+        setCode('');
+        setDemoCode('');
+        setResetCode('');
+      }
+    }
+    setError(err instanceof Error ? err.message : fallback);
+  }
+
+  useEffect(() => {
+    setResendUntil(0);
+    setSeconds(0);
+    setNeedsNewCode(false);
     setError('');
     setInfoNotice('');
     setAwaitingCode(false);
@@ -86,6 +126,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === 'register';
 
   const handleForgotRequest = async (isResend = false) => {
+    if (busy || resending || (isResend && seconds)) return;
     const cleanEmail = email.trim();
     if (!cleanEmail) {
       setError('Vui lòng nhập email tài khoản của bạn.');
@@ -96,14 +137,15 @@ export function AuthPage({ mode }: AuthPageProps) {
     if (isResend) setResending(true);
     else setBusy(true);
     try {
-      await api('/auth/forgot-password', 'POST', {
+      const data = await api<RegisterResponse>('/auth/forgot-password', 'POST', {
         email: cleanEmail,
       });
+      startWait(data.resend_after_seconds);
       setForgotMode('confirm');
       setResetCode('');
-      setInfoNotice('Nếu tài khoản đã xác minh email, bạn sẽ nhận được mã khôi phục 6 ký tự. Hãy kiểm tra cả thư mục thư rác.');
+      setInfoNotice('Nếu tài khoản đã xác minh email, bạn sẽ nhận được mã khôi phục 6 chữ số. Hãy kiểm tra cả thư mục thư rác.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể gửi yêu cầu khôi phục mật khẩu.');
+      showError(err, 'Không thể gửi yêu cầu khôi phục mật khẩu.');
     } finally {
       setBusy(false);
       setResending(false);
@@ -112,7 +154,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const handleResetSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (busy) return;
+    if (busy || resending || needsNewCode) return;
     setError('');
     setInfoNotice('');
     if (newPassword !== confirmPassword) {
@@ -135,7 +177,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       setEmailSent(false);
       setInfoNotice('Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể đặt lại mật khẩu.');
+      showError(err, 'Không thể đặt lại mật khẩu.');
     } finally {
       setBusy(false);
     }
@@ -152,18 +194,19 @@ export function AuthPage({ mode }: AuthPageProps) {
       return;
     }
     e.preventDefault();
-    if (busy) return;
+    if (busy || resending || (awaitingCode && needsNewCode)) return;
     setError('');
     setInfoNotice('');
     setBusy(true);
     try {
-      if (isRegister) {
+      if (isRegister || awaitingCode) {
         if (!awaitingCode) {
           const data = await api<RegisterResponse>('/auth/register', 'POST', {
             display_name: name.trim(),
             email: email.trim(),
             password,
           });
+          startWait(data.resend_after_seconds);
           setAwaitingCode(true);
           setEmailSent(Boolean(data.email_sent));
           setDemoCode(data.verification_demo_code || '');
@@ -181,14 +224,20 @@ export function AuthPage({ mode }: AuthPageProps) {
       const nextSession = session();
       navigate(resolvePostLoginDest(nextSession?.user.role, redirectTarget), { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể xác thực tài khoản.');
+      if (!isRegister && err instanceof EmailNotVerifiedError) {
+        // Resume registration after a reload, once the password has been checked.
+        setAwaitingCode(true);
+        setInfoNotice('Nhập mã đã nhận hoặc gửi lại mã để hoàn tất đăng ký.');
+      } else {
+        showError(err, 'Không thể xác thực tài khoản.');
+      }
     } finally {
       setBusy(false);
     }
   };
 
   const handleResend = async () => {
-    if (resending || !email.trim()) return;
+    if (busy || resending || seconds || !email.trim()) return;
     setError('');
     setInfoNotice('');
     setResending(true);
@@ -196,6 +245,8 @@ export function AuthPage({ mode }: AuthPageProps) {
       const data = await api<RegisterResponse>('/auth/resend-verification', 'POST', {
         email: email.trim(),
       });
+      startWait(data.resend_after_seconds);
+      setCode('');
       setEmailSent(Boolean(data.email_sent));
       setDemoCode(data.verification_demo_code || '');
       setInfoNotice(
@@ -205,7 +256,7 @@ export function AuthPage({ mode }: AuthPageProps) {
             : 'Đã tạo mã xác minh mới.'),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể gửi lại mã xác minh.');
+      showError(err, 'Không thể gửi lại mã xác minh.');
     } finally {
       setResending(false);
     }
@@ -298,7 +349,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           <header className="auth-form-head">
             <h2>
-              {forgotMode === 'request'
+              {awaitingCode ? 'Xác minh email' : forgotMode === 'request'
                 ? 'Khôi phục mật khẩu'
                 : forgotMode === 'confirm'
                 ? 'Đặt mật khẩu mới'
@@ -307,12 +358,12 @@ export function AuthPage({ mode }: AuthPageProps) {
                 : 'Đăng nhập tài khoản'}
             </h2>
             <p>
-              {forgotMode === 'request'
-                ? 'Nhập email đã đăng ký để nhận mã khôi phục 6 ký tự qua Gmail.'
+              {awaitingCode ? 'Nhập mã 6 chữ số đã gửi đến email của bạn.' : forgotMode === 'request'
+                ? 'Nhập email đã đăng ký để nhận mã khôi phục 6 chữ số qua Gmail.'
                 : forgotMode === 'confirm'
                 ? 'Nhập mã khôi phục đã nhận và thiết lập mật khẩu mới cho tài khoản của bạn.'
                 : isRegister
-                ? 'Sau khi đăng ký, hệ thống sẽ gửi mã xác minh 6 ký tự tới Gmail của bạn.'
+                ? 'Sau khi đăng ký, hệ thống sẽ gửi mã xác minh 6 chữ số tới Gmail của bạn.'
                 : 'Nhập email và mật khẩu để truy cập hồ sơ, kế hoạch và nhật ký đã lưu.'}
             </p>
           </header>
@@ -326,7 +377,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
           {error && (
             <div className="form-errors auth-error-box" role="alert">
-              <p>{error}</p>
+              <p>{confirming && needsNewCode && !seconds ? 'Hãy bấm “Gửi lại mã” để nhận mã mới.' : error}</p>
             </div>
           )}
 
@@ -355,7 +406,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <Mail size={17} />
                 <input
                   required
-                  readOnly={awaitingCode || forgotMode === 'confirm'}
+                  readOnly={busy || awaitingCode || forgotMode === 'confirm'}
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -369,7 +420,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <label className="auth-field">
                 <div className="auth-field-head">
                   <span>Mật khẩu</span>
-                  {!isRegister && (
+                  {!isRegister && !awaitingCode && (
                     <button
                       type="button"
                       className="auth-forgot-link"
@@ -378,6 +429,8 @@ export function AuthPage({ mode }: AuthPageProps) {
                         setInfoNotice('');
                         setDemoCode('');
                         setForgotMode('request');
+                        setResetCode('');
+                        setNeedsNewCode(false);
                       }}
                     >
                       Quên mật khẩu?
@@ -412,7 +465,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <>
                 <div className="auth-verify-block">
                   <label className="auth-field">
-                    <span>Mã khôi phục 6 ký tự</span>
+                    <span>Mã khôi phục 6 chữ số</span>
                     <div className="auth-input-wrap">
                       <ShieldCheck size={17} />
                       <input
@@ -420,7 +473,11 @@ export function AuthPage({ mode }: AuthPageProps) {
                         onChange={(e) => setResetCode(e.target.value)}
                         required
                         maxLength={6}
-                        placeholder="Nhập mã 6 ký tự"
+                        minLength={6}
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        disabled={needsNewCode || resending}
+                        placeholder="Nhập mã 6 chữ số"
                         autoFocus
                       />
                     </div>
@@ -430,11 +487,11 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <button
                       type="button"
                       className="auth-resend-btn"
-                      disabled={resending}
+                      disabled={busy || resending || seconds > 0}
                       onClick={() => void handleForgotRequest(true)}
                     >
                       <RefreshCw size={13} className={resending ? 'spin' : ''} />
-                      {resending ? 'Đang gửi…' : 'Gửi lại mã'}
+                      {resendLabel}
                     </button>
                   </div>
                 </div>
@@ -485,7 +542,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <div className="auth-verify-block">
                 <label className="auth-field">
                   <span>
-                    Mã xác minh 6 ký tự
+                    Mã xác minh 6 chữ số
                     {!emailSent && demoCode ? (
                       <>
                         {' '}
@@ -500,27 +557,31 @@ export function AuthPage({ mode }: AuthPageProps) {
                       onChange={(e) => setCode(e.target.value)}
                       required
                       maxLength={6}
-                      placeholder="Nhập mã 6 ký tự từ Gmail"
+                      minLength={6}
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      disabled={needsNewCode || resending}
+                      placeholder="Nhập mã 6 chữ số từ Gmail"
                       autoFocus
                     />
                   </div>
                 </label>
                 <div className="auth-resend-row">
-                  <small>Chưa nhận được email? Kiểm tra thư mục Spam hoặc</small>
+                  <small>Chưa nhận được mã?</small>
                   <button
                     type="button"
                     className="auth-resend-btn"
-                    disabled={resending}
+                    disabled={busy || resending || seconds > 0}
                     onClick={() => void handleResend()}
                   >
                     <RefreshCw size={13} className={resending ? 'spin' : ''} />
-                    {resending ? 'Đang gửi…' : 'Gửi lại mã'}
+                    {resendLabel}
                   </button>
                 </div>
               </div>
             )}
 
-            <button type="submit" disabled={busy} className="btn-pill btn-forest auth-submit-lg">
+            <button type="submit" disabled={busy || resending || (confirming && needsNewCode)} className="btn-pill btn-forest auth-submit-lg">
               {busy
                 ? 'Đang xử lý...'
                 : forgotMode === 'request'

@@ -21,6 +21,14 @@ function publish(value?: Session) {
   window.dispatchEvent(new Event('mamkhoe:store'));
 }
 
+export class EmailNotVerifiedError extends Error {}
+
+export class OtpLimitError extends Error {
+  constructor(message: string, readonly resendAfter: number, readonly locked: boolean) {
+    super(message);
+  }
+}
+
 export async function api<T>(
   path: string,
   method = 'GET',
@@ -48,6 +56,13 @@ export async function api<T>(
   if (!response.ok || !data) {
     if (response.status === 401 && token && session()?.token === token) publish();
     const detail = data?.detail;
+    if (path === '/auth/login' && detail?.code === 'EMAIL_NOT_VERIFIED') {
+      throw new EmailNotVerifiedError(detail.message);
+    }
+    if (path.startsWith('/auth/') && response.status === 429 &&
+        (detail?.code === 'OTP_LOCKED' || detail?.code === 'OTP_SEND_LIMIT')) {
+      throw new OtpLimitError(detail.message, detail.resend_after_seconds, detail.code === 'OTP_LOCKED');
+    }
     const messages: Record<string, string> = {
       OUT_OF_SCOPE_AGE: 'Tính năng này dành cho người từ đủ 19 tuổi.',
       MEASUREMENT_CONFIRMATION_REQUIRED: 'Vui lòng xác nhận lại chiều cao và cân nặng.',

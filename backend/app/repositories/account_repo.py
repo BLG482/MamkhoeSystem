@@ -53,39 +53,34 @@ def mark_email_verified(cur: DictCursor, account_id: int) -> None:
     )
 
 
-def set_register_code(
-    cur: DictCursor, account_id: int, code_hash: str, expires_at: datetime
+def set_verification_code(
+    cur: DictCursor, account_id: int, purpose: str, code_hash: str, expires_at: datetime, failures: int
 ) -> None:
     cur.execute(
         """
         UPDATE accounts
-        SET verification_purpose = 'register',
+        SET verification_purpose = %s,
             verification_code_hash = %s,
             verification_expires_at = %s,
-            verification_failed_attempts = 0,
+            verification_failed_attempts = %s,
             verification_sent_at = NOW(),
             row_version = row_version + 1
         WHERE account_id = %s
         """,
-        (code_hash, expires_at, account_id),
+        (purpose, code_hash, expires_at, failures, account_id),
     )
 
 
-def set_reset_code(
-    cur: DictCursor, account_id: int, code_hash: str, expires_at: datetime
-) -> None:
+def record_verification_failure(cur: DictCursor, account_id: int, failures: int, *, invalidate: bool) -> None:
     cur.execute(
         """
         UPDATE accounts
-        SET verification_purpose = 'reset_password',
-            verification_code_hash = %s,
-            verification_expires_at = %s,
-            verification_failed_attempts = 0,
-            verification_sent_at = NOW(),
+        SET verification_failed_attempts = %s,
+            verification_code_hash = IF(%s, NULL, verification_code_hash),
             row_version = row_version + 1
         WHERE account_id = %s
         """,
-        (code_hash, expires_at, account_id),
+        (failures, invalidate, account_id),
     )
 
 
@@ -94,6 +89,7 @@ def update_password(cur: DictCursor, account_id: int, new_password_hash: str) ->
         """
         UPDATE accounts
         SET password_hash = %s,
+            verification_failed_attempts = 0,
             verification_purpose = NULL,
             verification_code_hash = NULL,
             verification_expires_at = NULL,

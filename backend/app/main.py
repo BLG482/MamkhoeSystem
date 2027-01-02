@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.routers import admin, auth, exercise_media, health, intelligence, logs, nutrition_media, plans, profile
 
 from app.core.database import db_connection
+from app.repositories.otp_repo import ensure_otp_limits
 from app.repositories.plan_repo import ensure_meal_feedback_moderation
 
 settings = get_settings()
@@ -16,6 +17,7 @@ settings = get_settings()
 async def lifespan(_app):
     with db_connection() as cur:
         ensure_meal_feedback_moderation(cur)
+        ensure_otp_limits(cur)
     yield
 
 
