@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { AdminExercises } from '../components/AdminExercises';
 import { AdminMealCatalog } from '../components/AdminMealCatalog';
 import { AdminNutritionAi } from '../components/AdminNutritionAi';
+import { AdminWorkoutAi, type WorkoutAiAction } from '../components/AdminWorkoutAi';
 import { Link, useNavigate } from 'react-router';
 import {
   Activity,
@@ -27,7 +28,6 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  RotateCcw,
   Ruler,
   Search,
   Shield,
@@ -110,30 +110,6 @@ type AdminTab =
   | 'profile';
 
 type GroupKey = 'planning' | 'aiOps';
-
-const activationReasons: Record<string, string> = {
-  insufficient_users: 'Dưới 5 người dùng đủ điều kiện. Điểm phản hồi được tính trên dữ liệu huấn luyện.',
-  cold_below_minimum: 'Điểm cold-start dưới 0,88.',
-  cold_regression: 'Điểm cold-start giảm.',
-  live_regression: 'Điểm trên phản hồi của nhóm đánh giá giảm.',
-};
-
-function retrainStatus(run: RetrainReport, activeVersion: string) {
-  if (run.candidate_model_version === activeVersion) return 'Đang chạy';
-  if (run.activated) return 'Đã từng sử dụng';
-  if (run.activation_blockers?.includes('insufficient_users')) return 'Chưa đủ dữ liệu đánh giá';
-  if (run.quality_gate_passed === false) return 'Không đạt chuẩn';
-  return 'Ứng viên';
-}
-
-function retrainDetails(run: RetrainReport) {
-  const reasons = run.activation_blockers?.map((reason) => activationReasons[reason] ?? reason);
-  if (reasons?.length) return reasons.join(' ');
-  if (run.eval_scope === 'operational_feedback_in_sample_small_cohort') {
-    return 'Điểm phản hồi được tính trên dữ liệu huấn luyện.';
-  }
-  return '';
-}
 
 const TAB_INFO: Record<AdminTab, { label: string; title: string; group?: GroupKey; groupLabel?: string }> = {
   exercises: { label: 'Danh mục bài tập', title: 'Quản lý bài tập', group: 'aiOps', groupLabel: 'AI & phản hồi' },
@@ -399,7 +375,7 @@ export function AdminPage() {
   const [aiSubtab, setAiSubtab] = useState<'workout' | 'nutrition' | 'modules'>('workout');
   const [aiStatus, setAiStatus] = useState<AdminAiStatus | null>(null);
   const [aiError, setAiError] = useState('');
-  const [retrainBusy, setRetrainBusy] = useState(false);
+  const [retrainBusy, setRetrainBusy] = useState<WorkoutAiAction>(null);
   const [retrainNotice, setRetrainNotice] = useState('');
   const [lastRetrain, setLastRetrain] = useState<RetrainReport | null>(null);
   const [decayRate, setDecayRate] = useState(0.5);
@@ -1019,7 +995,7 @@ export function AdminPage() {
 
   // --- AI handlers ---
   async function handleRetrain() {
-    setRetrainBusy(true);
+    setRetrainBusy('train');
     setLastRetrain(null);
     setRetrainNotice('');
     try {
@@ -1032,56 +1008,53 @@ export function AdminPage() {
       if (res.status === 'retrained') {
         setRetrainNotice(
           res.activated
-            ? `Đã huấn luyện và kích hoạt model mới ${res.active_model_version}!`
-            : `Đã huấn luyện ứng viên ${res.candidate_model_version} (chưa kích hoạt).`,
+            ? `Đã huấn luyện và áp dụng phiên bản ${res.active_model_version}.`
+            : 'Đã huấn luyện xong. Hệ thống vẫn dùng phiên bản hiện tại.',
         );
         await loadAiTab();
       } else {
-        setRetrainNotice(res.message || 'Chưa đủ phản hồi đồng ý để huấn luyện lại.');
+        setRetrainNotice(res.message || 'Chưa đủ phản hồi được phép sử dụng để huấn luyện lại.');
       }
     } catch (err) {
       setRetrainNotice((err as Error).message);
     } finally {
-      setRetrainBusy(false);
+      setRetrainBusy(null);
     }
   }
 
   async function handleReloadCatalog() {
-    setRetrainBusy(true);
+    setRetrainBusy('reload');
+    setLastRetrain(null);
     setRetrainNotice('');
     try {
       const res = await reloadWorkoutCatalog();
       setRetrainNotice(
-        `Đã tải lại danh mục bài tập zero-shot (${res.catalog_size} bài) cho model ${res.model_version}.`,
+        `Đã cập nhật danh mục gồm ${res.catalog_size} bài tập cho phiên bản ${res.model_version}.`,
       );
       await loadAiTab();
     } catch (err) {
       setRetrainNotice((err as Error).message);
     } finally {
-      setRetrainBusy(false);
+      setRetrainBusy(null);
     }
   }
 
   async function handleRollback() {
-    setRetrainBusy(true);
+    setRetrainBusy('rollback');
+    setLastRetrain(null);
     setRetrainNotice('');
     try {
       const res = await rollbackWorkoutAi('models/v3_feedback');
-      setRetrainNotice(`Đã khôi phục về model nền ${res.model_version} (${res.model_dir}).`);
+      setRetrainNotice(`Đã khôi phục phiên bản gốc ${res.model_version}.`);
       await loadAiTab();
     } catch (err) {
       setRetrainNotice((err as Error).message);
     } finally {
-      setRetrainBusy(false);
+      setRetrainBusy(null);
     }
   }
 
   const info = TAB_INFO[tab];
-  const offline = aiStatus?.reports.offline_metrics;
-  const qa = aiStatus?.reports.scenario_summary;
-  const fb = aiStatus?.reports.feedback_loop;
-  const drift = aiStatus?.reports.drift;
-  const liveHistory = aiStatus?.reports.live_retrain_history || [];
 
   const dailyMap = new Map<string, { nutrition: number; workout: number }>();
   (overview?.counts.daily_requests || []).forEach((r) => {
@@ -2382,7 +2355,7 @@ export function AdminPage() {
             <>
               <div className="admin-subtabs" role="tablist">
                 {([
-                  ['workout', 'Workout AI V3 & 3 Tiêu chí'],
+                  ['workout', 'AI tập luyện'],
                   ['nutrition', 'AI Dinh dưỡng R10'],
                   ['modules', '4 Mô-đun bổ trợ'],
                 ] as const).map(([key, label]) => (
@@ -2401,306 +2374,30 @@ export function AdminPage() {
               {aiSubtab === 'nutrition' && <AdminNutritionAi />}
 
               {aiSubtab === 'workout' && (
-                <div className="stack-col">
-                  {aiError ? (
-                    <div className="admin-empty-box">{aiError}</div>
-                  ) : !aiStatus ? (
-                    <div className="admin-empty-box">Đang tải trạng thái Workout AI V3…</div>
-                  ) : (
-                    <>
-                      <section className="admin-flat-card">
-                        <div className="panel-head">
-                          <div>
-                            <h2>
-                              {aiStatus.active_model.model_version} ({aiStatus.active_model.feature_count} đặc trưng)
-                            </h2>
-                            <p className="muted-line">Thư mục model: <code>{aiStatus.active_model.model_dir}</code></p>
-                          </div>
-                          <div className="admin-filterbar-right">
-                            <button
-                              type="button"
-                              className="admin-btn-outline"
-                              disabled={retrainBusy}
-                              onClick={() => void handleReloadCatalog()}
-                            >
-                              <RefreshCw size={14} /> Nạp lại Catalog
-                            </button>
-                            <button
-                              type="button"
-                              className="admin-btn-outline"
-                              disabled={retrainBusy}
-                              onClick={() => void handleRollback()}
-                            >
-                              <RotateCcw size={14} /> Về v3.0 gốc
-                            </button>
-                          </div>
-                        </div>
-                        <div className="mk-ai-grid">
-                          <div className="mk-ai-stat">
-                            <small>Kho bài tập</small>
-                            <strong>{aiStatus.active_model.catalog_size} bài (Zero-shot OK)</strong>
-                          </div>
-                          <div className="mk-ai-stat">
-                            <small>Học phản hồi &amp; Time-Decay</small>
-                            <strong>
-                              {aiStatus.active_model.uses_feedback_history ? 'Bật' : 'Tắt'} · λ ={' '}
-                              {aiStatus.active_model.default_decay_rate}
-                            </strong>
-                          </div>
-                          <div className="mk-ai-stat">
-                            <small>Phản hồi thật MySQL (đồng ý chia sẻ)</small>
-                            <strong>
-                              {aiStatus.operational_feedback.consented_eligible_rows} /{' '}
-                              {aiStatus.operational_feedback.total_workout_feedback_rows} lượt
-                            </strong>
-                          </div>
-                        </div>
-                      </section>
-
-                      <section className="admin-flat-card">
-                        <h2>Huấn luyện lại model từ phản hồi vận hành (Fine-tune / Retrain)</h2>
-                        <p className="muted-line">
-                          Tự kích hoạt khi có ít nhất 5 người dùng đủ điều kiện, NDCG@5 cold-start đạt từ 0,88
-                          và cả điểm cold-start lẫn điểm trên nhóm đánh giá đều không giảm so với model đang chạy.
-                        </p>
-                        <div className="mk-retrain-controls">
-                          <label>
-                            Time-Decay lịch sử (λ)
-                            <input
-                              type="number"
-                              step="0.05"
-                              min="0"
-                              max="5"
-                              value={decayRate}
-                              onChange={(e) => setDecayRate(Number(e.target.value))}
-                            />
-                          </label>
-                          <label>
-                            Sample-Decay theo thời gian
-                            <input
-                              type="number"
-                              step="0.05"
-                              min="0"
-                              max="5"
-                              value={sampleDecay}
-                              onChange={(e) => setSampleDecay(Number(e.target.value))}
-                            />
-                          </label>
-                          <label className="checkbox-row">
-                            <input
-                              type="checkbox"
-                              checked={autoActivate}
-                              onChange={(e) => setAutoActivate(e.target.checked)}
-                            />
-                            Tự kích hoạt nếu đạt chuẩn
-                          </label>
-                          <button
-                            type="button"
-                            className="admin-btn-primary"
-                            disabled={retrainBusy}
-                            onClick={() => void handleRetrain()}
-                          >
-                            <Sparkles size={15} />
-                            {retrainBusy ? 'Đang huấn luyện…' : 'Huấn luyện lại model V3'}
-                          </button>
-                        </div>
-                        {retrainNotice && <p role="status" className="mk-saved">{retrainNotice}</p>}
-                        {lastRetrain?.status === 'retrained' && lastRetrain.metrics && (
-                          <div className="mk-v3-banner">
-                            <strong>
-                              Kết quả: {lastRetrain.candidate_model_version} (
-                              {retrainStatus(lastRetrain, aiStatus.active_model.model_version)})
-                            </strong>
-                            {retrainDetails(lastRetrain) && <small>{retrainDetails(lastRetrain)}</small>}
-                            <small>
-                              NDCG@5 phản hồi: {lastRetrain.metrics.operational_before_ai_ndcg5} →{' '}
-                              <b>{lastRetrain.metrics.operational_after_ai_ndcg5}</b> · Cold-start:{' '}
-                              {lastRetrain.metrics.cold_start_before_ndcg5} →{' '}
-                              <b>{lastRetrain.metrics.cold_start_after_ndcg5}</b>
-                            </small>
-                          </div>
-                        )}
-                        {liveHistory.length > 0 && (
-                          <div className="admin-table-box" style={{ marginTop: 12 }}>
-                            <table className="admin-data-table">
-                              <thead>
-                                <tr>
-                                  <th>Phiên bản</th>
-                                  <th>Dữ liệu MySQL</th>
-                                  <th>Rule NDCG@5</th>
-                                  <th>AI trước</th>
-                                  <th>AI sau</th>
-                                  <th>Cold-start</th>
-                                  <th>Trạng thái</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {liveHistory.slice(0, 5).map((run) => (
-                                  <tr key={run.candidate_model_version}>
-                                    <td><code>{run.candidate_model_version}</code></td>
-                                    <td>
-                                      {run.operational_data?.used_training_rows} dòng
-                                      {!!run.operational_data?.held_out_users && (
-                                        <div>{run.operational_data.held_out_users} người dùng để đánh giá riêng</div>
-                                      )}
-                                    </td>
-                                    <td>{run.metrics?.operational_rule_ndcg5}</td>
-                                    <td>{run.metrics?.operational_before_ai_ndcg5}</td>
-                                    <td><b>{run.metrics?.operational_after_ai_ndcg5}</b></td>
-                                    <td>{run.metrics?.cold_start_before_ndcg5} → {run.metrics?.cold_start_after_ndcg5}</td>
-                                    <td>
-                                      {retrainStatus(run, aiStatus.active_model.model_version)}
-                                      {retrainDetails(run) && <div className="muted-line">{retrainDetails(run)}</div>}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
-                      </section>
-
-                      <div className="two-col-grid">
-                        {offline && (
-                          <section className="admin-flat-card">
-                            <h2>Tiêu chí 1 · So sánh ngoại tuyến ({offline.test_queries} truy vấn)</h2>
-                            <div className="admin-table-box" style={{ marginTop: 10 }}>
-                              <table className="admin-data-table">
-                                <thead>
-                                  <tr>
-                                    <th>Phương pháp</th>
-                                    <th>NDCG@5</th>
-                                    <th>NDCG@10</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {Object.entries(offline.metrics).map(([name, m]) => (
-                                    <tr key={name}>
-                                      <td><b>{name}</b></td>
-                                      <td>{m['ndcg@5'].toFixed(4)}</td>
-                                      <td>{m['ndcg@10'].toFixed(4)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                            {qa && (
-                              <p className="muted-line" style={{ marginTop: 8 }}>
-                                QA {qa.profile_count} hồ sơ: {qa.status_counts.assembled}/{qa.profile_count} ghép đủ,{' '}
-                                {Object.keys(qa.violation_counts || {}).length} vi phạm.
-                              </p>
-                            )}
-                          </section>
-                        )}
-
-                        {drift && (
-                          <section className="admin-flat-card">
-                            <h2>Tiêu chí 2 · 4 kịch bản biến động (Drift)</h2>
-                            <div className="admin-table-box" style={{ marginTop: 10 }}>
-                              <table className="admin-data-table">
-                                <thead>
-                                  <tr>
-                                    <th>Kịch bản</th>
-                                    <th>Rule</th>
-                                    <th>AI V3</th>
-                                    <th>Vi phạm</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  <tr>
-                                    <td>1. Gym → Home</td>
-                                    <td>{drift.scenario_1_environment_drift.post_drift_home['rule_ndcg@5']}</td>
-                                    <td><b>{drift.scenario_1_environment_drift.post_drift_home['ai_v3_ndcg@5']}</b></td>
-                                    <td>{drift.scenario_1_environment_drift.post_drift_home.equipment_violations}</td>
-                                  </tr>
-                                  <tr>
-                                    <td>2A. Đổi BMI &amp; mục tiêu</td>
-                                    <td>{drift.scenario_2_body_state_and_injury_drift.bmi_and_goal_shift.post_healthy_bmi_muscle_gain['rule_ndcg@5']}</td>
-                                    <td><b>{drift.scenario_2_body_state_and_injury_drift.bmi_and_goal_shift.post_healthy_bmi_muscle_gain['ai_v3_ndcg@5']}</b></td>
-                                    <td>0</td>
-                                  </tr>
-                                  <tr>
-                                    <td>2B. Chấn thương gối / lưng</td>
-                                    <td>
-                                      {drift.scenario_2_body_state_and_injury_drift.sudden_injury.knee['rule_ndcg@5']} /{' '}
-                                      {drift.scenario_2_body_state_and_injury_drift.sudden_injury.lower_back['rule_ndcg@5']}
-                                    </td>
-                                    <td>
-                                      <b>
-                                        {drift.scenario_2_body_state_and_injury_drift.sudden_injury.knee['ai_v3_ndcg@5']} /{' '}
-                                        {drift.scenario_2_body_state_and_injury_drift.sudden_injury.lower_back['ai_v3_ndcg@5']}
-                                      </b>
-                                    </td>
-                                    <td>
-                                      {drift.scenario_2_body_state_and_injury_drift.sudden_injury.knee.contraindicated_part_violations +
-                                        drift.scenario_2_body_state_and_injury_drift.sudden_injury.lower_back.contraindicated_part_violations}
-                                    </td>
-                                  </tr>
-                                  <tr>
-                                    <td>3. Concept Drift</td>
-                                    <td>
-                                      {(
-                                        drift.scenario_3_concept_drift_time_decay.recovery_summary['time_decay_ndcg@5_final'] -
-                                        drift.scenario_3_concept_drift_time_decay.recovery_summary['time_decay_vs_rule_final_ndcg@5']
-                                      ).toFixed(4)}
-                                    </td>
-                                    <td>
-                                      <b>
-                                        {drift.scenario_3_concept_drift_time_decay.recovery_summary['time_decay_ndcg@5_shock']} →{' '}
-                                        {drift.scenario_3_concept_drift_time_decay.recovery_summary['time_decay_ndcg@5_final']}
-                                      </b>
-                                    </td>
-                                    <td>0</td>
-                                  </tr>
-                                  <tr>
-                                    <td>4. Catalog Drift (+{drift.scenario_4_catalog_drift_zero_shot.new_unseen_exercises_added} bài)</td>
-                                    <td>{drift.scenario_4_catalog_drift_zero_shot['rule_ndcg@5']}</td>
-                                    <td><b>{drift.scenario_4_catalog_drift_zero_shot['ai_v3_zero_shot_ndcg@5']}</b></td>
-                                    <td>{drift.scenario_4_catalog_drift_zero_shot.zero_shot_errors}</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
-                          </section>
-                        )}
-                      </div>
-
-                      {fb && (
-                        <section className="admin-flat-card">
-                          <h2>Tiêu chí 3 · Tiến trình học phản hồi ({fb.rounds} chu kỳ)</h2>
-                          <div className="admin-table-box" style={{ marginTop: 10 }}>
-                            <table className="admin-data-table">
-                              <thead>
-                                <tr>
-                                  <th>Vòng</th>
-                                  <th>Rule NDCG@5</th>
-                                  <th>Static AI</th>
-                                  <th>Feedback V3</th>
-                                  <th>Hoàn thành</th>
-                                  <th>Hài lòng TB</th>
-                                  <th>Lặp bài</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {fb.round_progression.map((r) => (
-                                  <tr key={r.round}>
-                                    <td>Vòng {r.round}</td>
-                                    <td>{r.rule_based['ndcg@5']}</td>
-                                    <td>{r.static_cold_start_ai['ndcg@5']}</td>
-                                    <td><b>{r.feedback_loop_ai['ndcg@5']}</b></td>
-                                    <td>{(r.feedback_loop_ai.completion_rate * 100).toFixed(1)}%</td>
-                                    <td>{r.feedback_loop_ai.mean_satisfaction} / 5</td>
-                                    <td>{(r.feedback_loop_ai.back_to_back_repeat_rate * 100).toFixed(1)}%</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </section>
-                      )}
-                    </>
-                  )}
-                </div>
+                aiError ? (
+                  <div className="admin-empty-box" role="alert">
+                    <p>{aiError}</p>
+                    <button className="admin-btn-outline" onClick={() => void refreshTab('ai')}>Thử lại</button>
+                  </div>
+                ) : !aiStatus ? (
+                  <div className="admin-empty-box" role="status">Đang tải trạng thái AI tập luyện…</div>
+                ) : (
+                  <AdminWorkoutAi
+                    status={aiStatus}
+                    busy={retrainBusy}
+                    notice={retrainNotice}
+                    lastRun={lastRetrain}
+                    decayRate={decayRate}
+                    setDecayRate={setDecayRate}
+                    sampleDecay={sampleDecay}
+                    setSampleDecay={setSampleDecay}
+                    autoActivate={autoActivate}
+                    setAutoActivate={setAutoActivate}
+                    onTrain={handleRetrain}
+                    onRollback={handleRollback}
+                    onReload={handleReloadCatalog}
+                  />
+                )
               )}
 
               {aiSubtab === 'modules' && (
