@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import numpy as np
 from sklearn.linear_model import Ridge
 
 from app.core.calendar import daily_weights, local_today, week_logs
+from app.intelligence.behavior import WEEKS, unusual_point
 
 
 def _parse_date(raw: object) -> datetime | None:
@@ -170,42 +171,46 @@ def generate_early_warnings(
             }
         )
 
-    # 4. Weight trend safety / plateau check
-    weight_pts = daily_weights(measurements)
-
-    if len(weight_pts) >= 2:
-        days_span = max(1, (weight_pts[-1][0] - weight_pts[0][0]).days)
-        weekly_change = ((weight_pts[-1][1] - weight_pts[0][1]) / days_span) * 7.0
-        if weekly_change < -1.0:
-            warnings.append(
-                {
-                    "id": "warn-fast-loss",
-                    "severity": "high",
-                    "category": "progress",
-                    "title": "Tốc độ giảm cân đang khá nhanh",
-                    "message": (
-                        f"Cân nặng giảm trung bình khoảng {round(abs(weekly_change), 1)} kg/tuần. "
-                        "Nên giảm từ từ khoảng 0.4–0.7 kg/tuần để giữ sức khỏe và cơ bắp."
-                    ),
-                    "action_label": "Điều chỉnh mục tiêu",
-                    "action_route": "/tien-do",
-                }
-            )
-        elif goal_type == "lose" and days_span >= 14 and abs(weekly_change) < 0.08:
-            warnings.append(
-                {
-                    "id": "warn-plateau",
-                    "severity": "low",
-                    "category": "progress",
-                    "title": "Cân nặng đang tạm chững lại",
-                    "message": (
-                        "Trong 2 tuần qua cân nặng gần như không đổi. "
-                        "Bạn có thể thử mô phỏng thay đổi nhẹ lượng năng lượng hoặc thêm 1 buổi vận động."
-                    ),
-                    "action_label": "Thử mô phỏng tiến độ",
-                    "action_route": "/tien-do",
-                }
-            )
+    # Use the same daily observations and history window as the behavior panel.
+    since = today - timedelta(days=7 * WEEKS - 1)
+    points = [(t.date(), kg) for t, kg in daily_weights(measurements) if since <= t.date() <= today]
+    if len(points) >= 2 and (today - points[-1][0]).days <= 7:
+        last_day, weight = points[-1]
+        prev_day, previous = points[-2]
+        days = (last_day - prev_day).days
+        delta = round(weight - previous, 2)
+        # Short intervals show the observed difference, never a weekly extrapolation.
+        large_change = abs(delta) * 7 > max(7, days)
+        if large_change or unusual_point(points, "Cân nặng", "kg"):
+            warnings.append({
+                "id": "warn-weight-review", "severity": "medium", "category": "progress",
+                "title": "Kiểm tra lại số đo cân nặng",
+                "message": (
+                    f"Hai lần đo gần nhất là {previous:g} kg và {weight:g} kg, cách nhau {days} ngày. "
+                    "Số đo mới khác nhiều so với lịch sử. Hãy kiểm tra lại giá trị và đơn vị đã nhập."
+                ),
+                "action_label": "Xem số đo", "action_route": "/tien-do#can-nang",
+            })
+        elif (last_day - points[0][0]).days >= 7 and (
+            round(points[0][1] - weight, 2) * 7 > (last_day - points[0][0]).days
+        ):
+            span = (last_day - points[0][0]).days
+            warnings.append({
+                "id": "warn-fast-loss", "severity": "high", "category": "progress",
+                "title": "Cân nặng giảm nhanh trong thời gian theo dõi",
+                "message": f"Bạn đã giảm {points[0][1] - weight:g} kg trong {span} ngày. Hãy kiểm tra lại các số đo.",
+                "action_label": "Xem số đo", "action_route": "/tien-do#can-nang",
+            })
+        elif goal_type == "lose":
+            recent = [(d, kg) for d, kg in points if (last_day - d).days <= 14]
+            if (len(recent) >= 3 and (last_day - recent[0][0]).days == 14
+                    and max(kg for _, kg in recent) - min(kg for _, kg in recent) < 0.16):
+                warnings.append({
+                    "id": "warn-plateau", "severity": "low", "category": "progress",
+                    "title": "Cân nặng ít thay đổi",
+                    "message": "Các số đo trong 14 ngày trước lần cân gần nhất gần như không đổi.",
+                    "action_label": "Xem số đo", "action_route": "/tien-do#can-nang",
+                })
 
     if not warnings and not recent_food and not recent_work:
         warnings.append({

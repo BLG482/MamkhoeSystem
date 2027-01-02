@@ -207,6 +207,7 @@ export function computeWeeklyReadiness(input: {
   const weightPoints = dailyWeights(measurements, todayStr)
     .map((m) => ({ date: m.measuredAt, weight: m.weightKg }));
 
+  let reviewWeight = false;
   let trendScore = 0;
   let trendDetail = 'Chưa có số đo cân nặng gần đây';
   let daysSinceLastMeas = 999;
@@ -221,41 +222,53 @@ export function computeWeeklyReadiness(input: {
       trendDetail = `Đo lần gần nhất ${daysSinceLastMeas === 0 ? 'hôm nay' : `${daysSinceLastMeas} ngày trước`} (${latestPt.weight} kg)`;
     } else {
       const prevPt = weightPoints[weightPoints.length - 2];
-      const delta = Math.round((latestPt.weight - prevPt.weight) * 10) / 10;
-      let alignPts = 6;
-      let statusTxt = 'ổn định';
-      if (goalType === 'lose') {
-        if (delta <= -0.1 && delta >= -1.2) {
-          alignPts = 10;
-          statusTxt = 'giảm đúng hướng';
-        } else if (delta > 0.2) {
-          alignPts = 4;
-          statusTxt = 'đang tăng nhẹ';
-        }
-      } else if (goalType === 'gain') {
-        if (delta >= 0.1 && delta <= 0.8) {
-          alignPts = 10;
-          statusTxt = 'tăng đúng hướng';
-        } else if (delta < -0.2) {
-          alignPts = 4;
-          statusTxt = 'đang giảm nhẹ';
-        }
+      const gap = Math.max(1, diffDays(prevPt.date, latestPt.date));
+      const delta = Math.round((latestPt.weight - prevPt.weight) * 100) / 100;
+      const change = Math.abs(delta);
+      const sign = delta > 0 ? '+' : '';
+      const observed = `${sign}${delta.toLocaleString('vi-VN')} kg trong ${gap} ngày`;
+      // The review rule is a data-entry check, not a diagnosis. Avoid extrapolating short gaps.
+      const flagged = report.warnings?.some(w => w.id === 'warn-weight-review' || w.id === 'warn-fast-loss');
+      reviewWeight = daysSinceLastMeas <= 7 && (change * 7 > Math.max(7, gap) || !!flagged);
+      const perWeek = change * 7 / Math.max(7, gap);
+      let points = 4;
+      let label: string;
+      if (reviewWeight) {
+        label = 'Kiểm tra lại số đo và đơn vị';
+      } else if (daysSinceLastMeas > 7 || gap > 14) {
+        label = 'Cần thêm số đo gần đây';
+      } else if (gap < 7) {
+        label = 'Chưa đủ một tuần để đánh giá';
+      } else if (goalType === 'maintain') {
+        points = perWeek <= 0.4 ? 10 : 6;
+        label = perWeek <= 0.4 ? 'Gần mức duy trì' : 'Lệch mục tiêu duy trì';
+      } else if (perWeek < 0.1) {
+        points = 6;
+        label = 'Ít thay đổi';
+      } else if ((goalType === 'lose' && delta < 0) || (goalType === 'gain' && delta > 0)) {
+        points = 10;
+        label = 'Cùng chiều mục tiêu';
       } else {
-        alignPts = Math.abs(delta) <= 0.4 ? 10 : 6;
-        statusTxt = Math.abs(delta) <= 0.4 ? 'giữ cân tốt' : 'dao động nhẹ';
+        label = 'Ngược chiều mục tiêu';
       }
-      trendScore = Math.min(20, recencyPts + alignPts);
-      const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
-      trendDetail = `${deltaSign} kg gần nhất (${statusTxt})`;
+      trendScore = recencyPts + points;
+      trendDetail = `${observed} · ${label}`;
     }
   }
 
-  const totalScore = proteinScore == null || workoutScore == null ? null : Math.min(100, mealScore + proteinScore + workoutScore + trendScore);
+  const totalScore = reviewWeight || proteinScore == null || workoutScore == null ? null : Math.min(100, mealScore + proteinScore + workoutScore + trendScore);
   let gradeLabel = 'Cần kích hoạt lại';
   let tone: WeeklyReadinessResult['tone'] = 'reset';
   let summaryLine = 'Chỉ cần bắt đầu từ 1 bữa hoặc 1 buổi tập hôm nay để lấy lại đà.';
 
-  if (totalScore == null) {
+  if (loggedToday) {
+    summaryLine = 'Hôm nay bạn đã ghi nhật ký. Hãy tiếp tục theo dõi vào ngày mai.';
+  }
+
+  if (reviewWeight) {
+    gradeLabel = 'Cần kiểm tra số đo';
+    summaryLine = 'Điểm tổng sẽ hiển thị khi có đủ dữ liệu và số đo phù hợp. Hãy kiểm tra cân nặng mới nhất.';
+  } else if (totalScore == null) {
     gradeLabel = 'Chưa đủ dữ liệu';
     summaryLine = workoutScore == null
       ? 'Chưa có buổi tập đến ngày để tính điểm tổng. Bạn vẫn xem được từng chỉ số.'
@@ -284,7 +297,15 @@ export function computeWeeklyReadiness(input: {
 
   let todayTopAction: TodayTopAction;
 
-  if (!nutritionPlan) {
+  if (activeWorkoutDates.has(todayStr) && !loggedFoodDates.has(todayStr)) {
+    todayTopAction = {
+      title: 'Bổ sung nhật ký ăn uống hôm nay',
+      message: 'Buổi tập đã được tính vào chuỗi hôm nay. Ghi thêm bữa ăn để theo dõi dinh dưỡng.',
+      ctaLabel: 'Ghi nhật ký ăn uống',
+      ctaTo: '/nhat-ky/an-uong',
+      tone: 'accent',
+    };
+  } else if (!nutritionPlan) {
     todayTopAction = {
       title: 'Tạo thực đơn cho hôm nay',
       message: 'Khi có thực đơn đang áp dụng, hệ thống sẽ tự tính ngân sách calo, đạm và danh sách đi chợ mỗi ngày.',
@@ -292,7 +313,7 @@ export function computeWeeklyReadiness(input: {
       ctaTo: '/de-xuat/dinh-duong',
       tone: 'accent',
     };
-  } else if (!loggedFoodDates.has(todayStr)) {
+  } else if (!loggedToday) {
     todayTopAction = {
       title:
         streakDays > 0
@@ -361,7 +382,7 @@ export function computeWeeklyReadiness(input: {
       { key: 'meal', label: 'Ăn uống đều đặn', score: mealScore, maxScore: 30, detail: mealDetail },
       { key: 'protein', label: 'Đạt mục tiêu đạm', score: proteinScore, maxScore: 25, detail: proteinDetail },
       { key: 'workout', label: 'Tập luyện trong tuần', score: workoutScore, maxScore: 25, detail: workoutDetail },
-      { key: 'trend', label: 'Theo dõi cân nặng', score: trendScore, maxScore: 20, detail: trendDetail },
+      { key: 'trend', label: 'Theo dõi cân nặng', score: reviewWeight ? null : trendScore, maxScore: 20, detail: trendDetail },
     ],
     todayTopAction,
     summaryLine,
