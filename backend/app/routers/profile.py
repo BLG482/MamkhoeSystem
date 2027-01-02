@@ -6,6 +6,7 @@ from app.schemas.profile import (
     GoalStatusUpdateRequest,
     MeasurementCreateRequest,
     ProfileUpsertRequest,
+    TargetWeightUpdateRequest,
 )
 from app.services import profile_service
 
@@ -44,3 +45,10 @@ def update_goal_status(
     goal_id: int, req: GoalStatusUpdateRequest, current_user: dict = Depends(get_current_user)
 ):
     return profile_service.update_goal_status(current_user["account_id"], goal_id, req)
+
+
+@router.patch("/goals/{goal_id}/target-weight")
+def update_target_weight(
+    goal_id: int, req: TargetWeightUpdateRequest, current_user: dict = Depends(get_current_user)
+):
+    return profile_service.update_target_weight(current_user["account_id"], goal_id, req)

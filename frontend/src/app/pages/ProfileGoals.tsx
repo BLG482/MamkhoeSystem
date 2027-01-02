@@ -23,7 +23,6 @@ import {
 } from '../../api/health';
 import { ageAt, latest, needsConfirmation, today } from '../../api/profile';
 import {
-  addMeasurement,
   readGoals,
   readProfile,
   saveProfile,
@@ -138,7 +137,6 @@ function ProfileGoalsContent() {
   const [eatingConcern, setEatingConcern] = useState(false);
   const [goals, setGoals] = useState<UserGoal[]>(() => readGoals());
   const [saveNotice, setSaveNotice] = useState('');
-  const [logMeasurementToo, setLogMeasurementToo] = useState(true);
 
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -281,7 +279,6 @@ function ProfileGoalsContent() {
     setSaving(true);
     try {
       const data = { ...profile, age: token ? ageAt(birth, today()) : profile.age };
-      const stamp = today();
 
       if (token && bundle) {
         const current = bundle.profile;
@@ -332,22 +329,7 @@ function ProfileGoalsContent() {
       }
 
       saveProfile(data);
-      const last = bundle && latest(bundle);
-      if (
-        logMeasurementToo &&
-        (!last || last.height !== profile.heightCm || last.weight !== profile.weightKg)
-      ) {
-        addMeasurement({
-          weightKg: profile.weightKg,
-          heightCm: profile.heightCm,
-          measuredAt: stamp,
-        });
-      }
-      setSaveNotice(
-        token
-          ? 'Đã lưu hồ sơ. Lịch tập và gợi ý sẽ dùng số đo này.'
-          : 'Đã lưu hồ sơ cá nhân' + (logMeasurementToo ? ' và thêm một bản đo mới.' : '.')
-      );
+      setSaveNotice('Đã lưu hồ sơ. Bạn có thể xem lịch sử số đo ở trang Tiến độ.');
     } catch (err) {
       setSaveNotice((err as Error).message);
     } finally {
@@ -557,6 +539,12 @@ function ProfileGoalsContent() {
               </select>
             </label>
 
+            {token && (
+              <p className="muted-line">
+                Khi bạn lưu hồ sơ, thay đổi về cân nặng hoặc chiều cao sẽ tự động được ghi vào{' '}
+                <Link to="/tien-do#can-nang">lịch sử số đo</Link>.
+              </p>
+            )}
             {token && unusual && (
               <label className="checkbox-row">
                 <input
@@ -613,14 +601,6 @@ function ProfileGoalsContent() {
                     Không mang thai/cho con bú, không rối loạn ăn uống hay sụt/tăng cân bất thường
                   </span>
                 </label>}
-                <label className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={logMeasurementToo}
-                    onChange={(e) => setLogMeasurementToo(e.target.checked)}
-                  />
-                  <span>Lưu đồng thời số đo này vào lịch sử tiến độ</span>
-                </label>
               </div>
             )}
 

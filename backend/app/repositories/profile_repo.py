@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Optional
 from pymysql.cursors import DictCursor
 
@@ -122,6 +123,26 @@ def get_active_goal(cur: DictCursor, account_id: int, domain: str) -> Optional[d
         (account_id, domain),
     )
     return cur.fetchone()
+
+
+def latest_weight_before(cur: DictCursor, account_id: int, until: datetime) -> Optional[Decimal]:
+    cur.execute("""
+        SELECT weight_kg FROM body_measurements
+        WHERE account_id = %s AND deleted_at IS NULL AND weight_kg IS NOT NULL AND measured_at < %s
+        ORDER BY measured_at DESC, measurement_id DESC LIMIT 1 FOR UPDATE
+    """, (account_id, until))
+    row = cur.fetchone()
+    return row["weight_kg"] if row else None
+
+
+def update_target_weight(cur: DictCursor, account_id: int, goal_id: int,
+                         version: int, target: Optional[Decimal]) -> bool:
+    cur.execute("""
+        UPDATE user_goals SET target_weight_kg = %s, row_version = row_version + 1
+        WHERE account_id = %s AND goal_id = %s AND row_version = %s
+          AND domain = 'nutrition' AND status = 'active'
+    """, (target, account_id, goal_id, version))
+    return cur.rowcount == 1
 
 
 def stop_active_goals_in_domain(cur: DictCursor, account_id: int, domain: str) -> None:

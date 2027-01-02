@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from fastapi import HTTPException, status
 
+from app.core.calendar import VIETNAM, local_today
 from app.core.database import db_connection, db_transaction
 from app.repositories import health_repo, plan_repo, profile_repo
 from app.schemas.profile import (
@@ -8,6 +9,7 @@ from app.schemas.profile import (
     GoalStatusUpdateRequest,
     MeasurementCreateRequest,
     ProfileUpsertRequest,
+    TargetWeightUpdateRequest,
 )
 
 
@@ -110,3 +112,44 @@ def update_goal_status(account_id: int, goal_id: int, req: GoalStatusUpdateReque
         if updated["domain"] == "workout":
             plan_repo.stop_workout_for_goal(cur, account_id, goal_id)
     return updated
+
+
+def update_target_weight(account_id: int, goal_id: int, req: TargetWeightUpdateRequest) -> dict:
+    conflict = "Mục tiêu đã thay đổi. Hãy tải lại hồ sơ trước khi lưu mốc."
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
+        goal = profile_repo.get_active_goal(cur, account_id, "nutrition")
+        if not goal or goal["goal_id"] != goal_id or goal["row_version"] != req.expected_row_version:
+            raise HTTPException(409, conflict)
+        if not profile_repo.get_profile(cur, account_id):
+            raise HTTPException(422, "Hãy hoàn thiện hồ sơ trước khi lưu mốc.")
+
+        target = req.target_weight_kg
+        if target is not None:
+            tomorrow = datetime.combine(local_today() + timedelta(days=1), time.min, VIETNAM)
+            weight = profile_repo.latest_weight_before(
+                cur, account_id, tomorrow.astimezone(timezone.utc).replace(tzinfo=None)
+            )
+            if weight is None:
+                raise HTTPException(422, "Hãy thêm cân nặng hiện tại trước khi lưu mốc.")
+            kind = goal["goal_type"]
+            if kind in ("lose", "lose_weight"):
+                valid = target < weight
+                rule = "thấp hơn"
+            elif kind in ("gain", "gain_muscle"):
+                valid = target >= weight
+                rule = "bằng hoặc cao hơn"
+            elif kind in ("maintain", "maintenance"):
+                valid = target == weight
+                rule = "bằng"
+            else:
+                raise HTTPException(422, "Hãy kiểm tra lại mục tiêu dinh dưỡng trong Hồ sơ.")
+            if not valid:
+                raise HTTPException(422, f"Cân nặng đích phải {rule} cân nặng hiện tại ({float(weight):g} kg).")
+
+        if goal["target_weight_kg"] != target:
+            if not profile_repo.update_target_weight(cur, account_id, goal_id, req.expected_row_version, target):
+                raise HTTPException(409, conflict)
+            goal["target_weight_kg"] = target
+            goal["row_version"] += 1
+    return goal

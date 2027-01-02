@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, StrictBool, model_validator
 
@@ -42,3 +43,9 @@ class GoalCreateRequest(BaseModel):
 class GoalStatusUpdateRequest(BaseModel):
     status: Literal["completed", "stopped"]
     expected_row_version: Optional[int] = None
+
+
+class TargetWeightUpdateRequest(BaseModel):
+    # Null explicitly clears a target. Omitting the field must never clear it.
+    target_weight_kg: Decimal | None = Field(..., ge=25, le=300, decimal_places=2)
+    expected_row_version: int = Field(..., ge=1)

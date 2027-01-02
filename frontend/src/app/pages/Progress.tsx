@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import {
   api,
-  createRemoteGoal,
   createRemoteMeasurement,
   deleteRemoteMeasurement,
   session,
@@ -51,8 +50,15 @@ function ProgressContent() {
     const form = document.getElementById('can-nang');
     form?.querySelector('input')?.focus({ preventScroll: true });
     form?.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [location.key, location.hash]);
+  }, [location.key, location.hash, Boolean(bundle)]);
   const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const reloadProfile = () => {
+    setBundle(null);
+    setLoadError('');
+    setTargetFeedback(null);
+    setLoadAttempt(v => v + 1);
+  };
 
   const [newWeight, setNewWeight] = useState('');
   const [newHeight, setNewHeight] = useState('');
@@ -87,7 +93,7 @@ function ProgressContent() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [loadAttempt]);
 
   const measurements = bundle?.measurements || [];
   const goals = bundle?.goals || [];
@@ -108,6 +114,16 @@ function ProgressContent() {
   }, [activeNutriGoal?.goal_id, activeNutriGoal?.target_weight_kg]);
 
   const latestWeight = weightEntries.at(-1)?.weightKg;
+
+  const targetRule = goalType === 'lose' ? 'thấp hơn' : goalType === 'gain' ? 'bằng hoặc cao hơn' : 'bằng';
+  const targetLabel = goalType === 'lose' ? 'Giảm cân' : goalType === 'gain' ? 'Tăng cơ' : 'Duy trì cân nặng';
+  const directionValid = (kg: number) => latestWeight !== undefined && (
+    goalType === 'lose' ? kg < latestWeight : goalType === 'gain' ? kg >= latestWeight : kg === latestWeight
+  );
+  const needsProfile = !bundle?.profile || !activeNutriGoal?.row_version;
+  const canClear = targetWeight !== null && targetWeightInput.trim() === '';
+  const targetBlocked = needsProfile || savingTarget || savingMeasurement ||
+    (latestWeight === undefined && !canClear);
 
   const deltaWeight =
     weightEntries.length > 1
@@ -213,7 +229,7 @@ function ProgressContent() {
 
   const handleAddMeasurement = async (e: FormEvent) => {
     e.preventDefault();
-    if (savingMeasurement) return;
+    if (!bundle || savingMeasurement || savingTarget) return;
     const w = newWeight.trim() ? Number(newWeight) : null;
     const h = newHeight.trim() ? Number(newHeight) : null;
     if (w === null && h === null) {
@@ -241,7 +257,7 @@ function ProgressContent() {
   };
 
   const handleDeleteMeasurement = async (measurementId: number) => {
-    if (savingMeasurement) return;
+    if (!bundle || savingMeasurement || savingTarget) return;
     setSavingMeasurement(true);
     setNotice('');
     try {
@@ -264,39 +280,35 @@ function ProgressContent() {
 
   const handleSaveTargetWeight = async (e: FormEvent) => {
     e.preventDefault();
-    if (savingTarget) return;
+    if (targetBlocked || !activeNutriGoal?.row_version) return;
     setTargetFeedback(null);
     const raw = targetWeightInput.trim().replace(',', '.');
     const tw = raw ? Number(raw) : null;
-    if (tw !== null && (Number.isNaN(tw) || tw < 25 || tw > 300)) {
+    if (tw !== null && (!/^\d+(\.\d{1,2})?$/.test(raw) || tw < 25 || tw > 300)) {
+      setTargetFeedback({ kind: 'error', text: 'Nhập từ 25 đến 300 kg, tối đa 2 chữ số thập phân.' });
+      return;
+    }
+    if (tw !== null && !directionValid(tw)) {
       setTargetFeedback({
         kind: 'error',
-        text: 'Cân nặng đích phải từ 25 đến 300 kg (nhập tổng số cân muốn đạt, ví dụ 65 kg).',
+        text: `Cân nặng đích phải ${targetRule} cân nặng hiện tại (${latestWeight} kg).`,
       });
       return;
     }
-    const goalTypeToSave =
-      activeNutriGoal?.goal_type ||
-      (tw !== null && latestWeight !== undefined && tw < latestWeight
-        ? 'lose_weight'
-        : tw !== null && latestWeight !== undefined && tw > latestWeight
-        ? 'gain_muscle'
-        : 'maintain');
-    const startingWeight =
-      latestWeight !== undefined && latestWeight >= 25 && latestWeight <= 300
-        ? latestWeight
-        : null;
-
+    if (tw === targetWeight) {
+      setTargetFeedback({ kind: 'ok', text: 'Mốc cân nặng chưa thay đổi.' });
+      return;
+    }
     setSavingTarget(true);
     try {
-      await createRemoteGoal({
-        domain: 'nutrition',
-        goal_type: goalTypeToSave,
-        starting_weight_kg: startingWeight,
-        target_weight_kg: tw,
-      });
-      const refreshed = await api<Bundle>('/profile');
-      setBundle(refreshed);
+      const updated = await api<Bundle['goals'][number]>(
+        `/goals/${activeNutriGoal.goal_id}/target-weight`, 'PATCH',
+        { target_weight_kg: tw, expected_row_version: activeNutriGoal.row_version }
+      );
+      setBundle(old => old && ({
+        ...old,
+        goals: old.goals.map(goal => goal.goal_id === updated.goal_id ? updated : goal),
+      }));
       setTargetFeedback({
         kind: 'ok',
         text:
@@ -407,10 +419,9 @@ function ProgressContent() {
               </div>
               <div className="whatif-target-row">
                 <input
-                  type="number"
-                  min={25}
-                  max={300}
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
+                  disabled={needsProfile || savingTarget || savingMeasurement}
                   placeholder="Ví dụ: 65"
                   value={targetWeightInput}
                   onChange={(e) => {
@@ -421,31 +432,41 @@ function ProgressContent() {
                 />
                 <button
                   type="submit"
-                  disabled={savingTarget}
+                  disabled={targetBlocked}
                   className="btn-pill btn-forest btn-sm"
                 >
                   {savingTarget ? 'Đang lưu...' : 'Lưu mốc'}
                 </button>
               </div>
-              <p className="goal-hint">
-                Để trống rồi bấm Lưu mốc để xóa; dùng để ước tính số tuần chạm mục tiêu.
-              </p>
-              {targetWeight != null &&
-                latestWeight !== undefined &&
-                ((goalType === 'lose' && targetWeight >= latestWeight) ||
-                  (goalType === 'gain' && targetWeight < latestWeight) ||
-                  (goalType === 'maintain' && targetWeight !== latestWeight)) && (
-                  <p className="goal-feedback error" role="status">
-                    Mốc {targetWeight} kg đang lệch chiều so với mục tiêu hiện tại (cân hiện tại{' '}
-                    {latestWeight} kg). Bạn có thể điều chỉnh lại mốc đích hoặc đổi mục tiêu ở trang Đề xuất thực đơn.
-                  </p>
-                )}
+              {needsProfile ? (
+                <p className="goal-hint">
+                  <Link to={bundle?.profile ? '/ho-so#muc-tieu' : '/ho-so'}>
+                    {bundle?.profile ? 'Chọn mục tiêu dinh dưỡng' : 'Hoàn thiện hồ sơ'}
+                  </Link> trước khi lưu mốc.
+                </p>
+              ) : (
+                <p className="goal-hint">
+                  {latestWeight === undefined ? 'Hãy thêm số đo cân nặng trước khi đặt mốc.' :
+                    `${targetLabel} · Chọn mốc ${targetRule} ${latestWeight} kg.`}
+                  {targetWeight !== null && ' Để trống rồi bấm Lưu mốc để xóa mốc.'}
+                </p>
+              )}
+              {targetWeight !== null && latestWeight !== undefined && !directionValid(targetWeight) && (
+                <p className="goal-feedback" role="status">
+                  {goalType === 'lose' && targetWeight === latestWeight ? 'Bạn đã đạt mốc cân nặng.' : 'Mốc đã lưu không còn phù hợp với cân nặng hiện tại.'}
+                  {' '}Bạn có thể chỉnh mốc hoặc <Link to="/ho-so#muc-tieu">xem lại mục tiêu</Link>.
+                </p>
+              )}
               {targetFeedback && (
                 <p
                   className={`goal-feedback ${targetFeedback.kind}`}
                   role={targetFeedback.kind === 'error' ? 'alert' : 'status'}
                 >
                   {targetFeedback.text}
+                  {targetFeedback.kind === 'error' && (
+                    <button type="button" className="btn-pill btn-outline btn-xs"
+                      disabled={savingMeasurement || savingTarget} onClick={reloadProfile}>Tải lại hồ sơ</button>
+                  )}
                 </p>
               )}
             </form>
@@ -570,7 +591,7 @@ function ProgressContent() {
                 onChange={(e) => setNewHeight(e.target.value)}
                 placeholder="Chiều cao (cm)"
               />
-              <button type="submit" disabled={savingMeasurement}>
+              <button type="submit" disabled={!bundle || savingMeasurement || savingTarget}>
                 <Plus size={16} /> {savingMeasurement ? 'Đang lưu...' : 'Lưu số đo'}
               </button>
             </div>
@@ -686,7 +707,7 @@ function ProgressContent() {
                   </div>
                   <button
                     type="button"
-                    disabled={savingMeasurement}
+                    disabled={!bundle || savingMeasurement || savingTarget}
                     className="icon-button"
                     aria-label="Xóa bản đo"
                     onClick={() => void handleDeleteMeasurement(m.measurement_id)}
@@ -700,6 +721,20 @@ function ProgressContent() {
         </section>
       </div>
   );
+
+  if (!bundle) {
+    return (
+      <div className="container page-section">
+        {loadError ? (
+          <div className="null-inline-alert" role="alert">
+            <AlertTriangle size={16} />
+            <span>{loadError}</span>
+            <button type="button" className="btn-pill btn-outline btn-sm" onClick={reloadProfile}>Thử lại</button>
+          </div>
+        ) : <p role="status">Đang tải hồ sơ và mục tiêu…</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="container page-section progress-page">
@@ -720,13 +755,6 @@ function ProgressContent() {
           </Link>
         </div>
       </section>
-
-      {loadError && (
-        <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
-          <AlertTriangle size={16} />
-          <span>{loadError}</span>
-        </div>
-      )}
 
       <div className="summary-grid">
         <article className="summary-card">
