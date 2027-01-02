@@ -3,17 +3,23 @@ from typing import Optional
 from pymysql.cursors import DictCursor
 
 
-def soft_delete_existing_planned_food_log(
-    cur: DictCursor, account_id: int, eaten_date: date, planned_meal_key: str
-) -> None:
-    cur.execute(
-        """
-        UPDATE food_logs
-        SET deleted_at = NOW(), row_version = row_version + 1
-        WHERE account_id = %s AND eaten_date = %s AND planned_meal_key = %s AND deleted_at IS NULL
-        """,
-        (account_id, eaten_date, planned_meal_key),
-    )
+def resolve_meal_key(cur: DictCursor, account_id: int, day: date, meal_id: int) -> Optional[str]:
+    cur.execute("""
+        SELECT m.meal_key FROM planned_meals m JOIN plans p ON p.plan_id = m.plan_id
+        WHERE m.planned_meal_id = %s AND p.account_id = %s AND p.period_start = %s
+    """, (meal_id, account_id, day))
+    row = cur.fetchone()
+    return row["meal_key"] if row else None
+
+
+def active_food_logs(cur: DictCursor, account_id: int, day: date) -> dict[int, Optional[str]]:
+    # The account lock serializes first inserts even when the day is empty.
+    cur.execute("""
+        SELECT l.food_log_id, COALESCE(l.planned_meal_key, m.meal_key) AS meal_key
+        FROM food_logs l LEFT JOIN planned_meals m ON m.planned_meal_id = l.planned_meal_id
+        WHERE l.account_id = %s AND l.eaten_date = %s AND l.deleted_at IS NULL
+    """, (account_id, day))
+    return {row["food_log_id"]: row["meal_key"] for row in cur.fetchall()}
 
 
 def insert_food_log(cur: DictCursor, account_id: int, data: dict) -> int:

@@ -662,8 +662,12 @@ export const createFoodLog = (body: {
   note?: string | null;
   items: RemoteFoodLogItem[];
   replace_food_log_ids?: number[];
-  replace_existing_planned?: boolean;
+  extra_for_log_ids?: number[];
 }) => api<RemoteFoodLogsResponse & { food_log_id: number }>('/food-logs', 'POST', body);
+export const deleteFoodLogBatch = (date: string, ids: number[], clearDay: boolean) =>
+  api<{ withdrawn: number }>('/food-logs/batch-delete', 'POST', {
+    eaten_date: date, food_log_ids: ids, clear_day: clearDay,
+  });
 export const deleteRemoteFoodLog = (foodLogId: number, date: string) =>
   api<{ withdrawn: boolean; food_log_id: number }>(`/food-logs/${foodLogId}?eaten_date=${encodeURIComponent(date)}`, 'DELETE');
 

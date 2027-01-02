@@ -84,7 +84,7 @@ export function Today({ date, plan, workout, earlyWorkouts, day, refresh, showMe
         const saved = await createFoodLog({
           eaten_date: date, planned_meal_key: next.mealKey.slice(0, 36),
           result: 'logged', note: next.role + ': ' + next.name,
-          replace_existing_planned: false, items: [plannedItem(next)],
+          items: [plannedItem(next)],
         });
         setUndo({ id: saved.food_log_id, name: next.name });
       }

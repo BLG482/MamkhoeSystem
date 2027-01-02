@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { plannedItem, mealConflicts } from './mealLog';
+import { plannedItem, mealConflicts, validMealGrams } from './mealLog';
 import { MealReviewForm } from './MealReviewForm';
 import { Link, useLocation, useOutletContext } from 'react-router';
 import {
@@ -15,6 +15,7 @@ import {
 import {
   createFoodLog,
   deleteRemoteFoodLog,
+  deleteFoodLogBatch,
   getFoodLogs,
   session,
   type RemoteFoodLog,
@@ -98,7 +99,7 @@ function FoodLogContent() {
   const { current: remoteNutrition, error: nutritionError, loading: loadingPlan } = useNutrition(date);
   const [logs, setLogs] = useState<RemoteFoodLog[]>([]);
   const [summary, setSummary] = useState<RemoteFoodSummary>(EMPTY_SUMMARY);
-  const [customGramsByMeal, setCustomGramsByMeal] = useState<Record<string, number>>({});
+  const [customGramsByMeal, setCustomGramsByMeal] = useState<Record<string, string>>({});
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [loadedDate, setLoadedDate] = useState('');
   const requestId = useRef(0);
@@ -215,6 +216,9 @@ function FoodLogContent() {
 
   const dayReady = Boolean(date) && loadedDate === date && !loadingLogs && logs.every((log) => log.eaten_date.slice(0, 10) === date);
   const locked = busy || !dayReady;
+  const future = date > today();
+  const cannotRecord = locked || future;
+  const mealGrams = (meal: PlannedMeal) => Number(customGramsByMeal[meal.mealKey] ?? meal.totalGrams);
   const jumped = useRef('');
   useEffect(() => {
     if (loadingPlan || !dayReady || location.hash !== '#mon-ngoai' || jumped.current === location.key) return;
@@ -331,16 +335,16 @@ function FoodLogContent() {
     options: {
       targetDate?: string;
       replaceIds?: number[];
-      replaceExistingPlanned?: boolean;
+      extraForIds?: number[];
       modeLabel?: string;
     }
   ) => {
     const targetDate = options.targetDate || currentDateRef.current;
     const startEpoch = dateEpochRef.current;
     const replaceIds = options.replaceIds ?? [];
-    const safeReplaceExisting = replaceIds.length > 0 ? false : Boolean(options.replaceExistingPlanned);
-
-    const rawGrams = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
+    if (cannotRecord || targetDate !== currentDateRef.current || !isPlanDay) return;
+    const rawGrams = mealGrams(meal);
+    if (result === 'logged' && !validMealGrams(rawGrams)) return;
     const mealKey = meal.mealKey.slice(0, 36);
 
     await runWithBusy(async () => {
@@ -355,7 +359,7 @@ function FoodLogContent() {
           result,
           note: `${meal.role}: ${meal.name}`,
           replace_food_log_ids: replaceIds,
-          replace_existing_planned: safeReplaceExisting,
+          extra_for_log_ids: options.extraForIds,
           items: result === 'skipped' ? [] : [plannedItem(meal, rawGrams)],
         });
         if (currentDateRef.current !== targetDate || dateEpochRef.current !== startEpoch) {
@@ -364,7 +368,7 @@ function FoodLogContent() {
         setLoadedDate(targetDate);
         setLogs(res.logs);
         setSummary(res.summary);
-        setUndo(replaceIds.length || safeReplaceExisting ? undefined : { id: res.food_log_id, name: meal.name });
+        setUndo(replaceIds.length ? undefined : { id: res.food_log_id, name: meal.name });
         setPendingMealAction(null);
         setFormNotice(
           result === 'skipped'
@@ -382,7 +386,7 @@ function FoodLogContent() {
   };
 
   const handleLogPlannedMeal = async (meal: PlannedMeal, result: 'logged' | 'skipped') => {
-    if (locked || !isPlanDay) return;
+    if (cannotRecord || !isPlanDay || (result === 'logged' && !validMealGrams(mealGrams(meal)))) return;
     const mealKey = meal.mealKey.slice(0, 36);
     const conflicts = mealConflicts(meal, logs, currentPlanMealKeys);
     if (conflicts.length > 0) {
@@ -401,15 +405,14 @@ function FoodLogContent() {
     await submitPlannedMeal(meal, result, {
       targetDate: date,
       replaceIds: [],
-      replaceExistingPlanned: false,
     });
   };
 
   const handleAddOffPlan = async (e: FormEvent) => {
     e.preventDefault();
-    if (locked) return;
-    if (!customName.trim() || !customGrams || Number(customGrams) <= 0) {
-      setFormNotice('Vui lòng nhập tên món và khối lượng lớn hơn 0 gram.');
+    if (cannotRecord) return;
+    if (!customName.trim() || !(Number(customGrams) >= 1 && Number(customGrams) <= 5000)) {
+      setFormNotice('Vui lòng nhập tên món và khối lượng từ 1 đến 5.000 g.');
       return;
     }
 
@@ -490,61 +493,32 @@ function FoodLogContent() {
     });
   };
 
-  const handleCleanupStale = async () => {
-    if (locked || !isPlanDay || stalePlanLogs.length === 0) return;
+  const deleteGroup = async (clearDay: boolean) => {
+    if (locked || (!clearDay && !isPlanDay)) return;
+    const rows = clearDay ? logs : stalePlanLogs;
     const targetDate = date;
     const startEpoch = dateEpochRef.current;
-    const idsToDelete = stalePlanLogs.map((row) => row.food_log_id);
-    const names = stalePlanLogs
-      .map((row) => `• ${row.note || 'Bữa theo thực đơn cũ'}`)
-      .join('\n');
-    if (
-      !window.confirm(
-        `Dọn ${idsToDelete.length} bữa thực đơn cũ trong ngày ${targetDate}?\n\n${names}`
-      )
-    ) {
-      return;
-    }
+    const prompt = clearDay
+      ? `Xóa toàn bộ ${rows.length} bản ghi ăn uống trong ngày ${targetDate}?`
+      : `Dọn ${rows.length} bữa thực đơn cũ trong ngày ${targetDate}?\n\n` +
+        rows.map(row => '• ' + (row.note || 'Bữa theo thực đơn cũ')).join('\n');
+    if (!rows.length || !window.confirm(prompt)) return;
     await runWithBusy(async () => {
       setError('');
       setFormNotice('');
+      setPendingMealAction(null);
+      setUndo(undefined);
       try {
-        for (const oldId of idsToDelete) {
-          await deleteRemoteFoodLog(oldId, targetDate);
-        }
-        if (currentDateRef.current === targetDate && dateEpochRef.current === startEpoch) {
-          await loadDayLogs(targetDate);
-          setFormNotice(`Đã dọn ${idsToDelete.length} bữa từ thực đơn cũ.`);
+        const result = await deleteFoodLogBatch(targetDate, rows.map(row => row.food_log_id), clearDay);
+        if (dateEpochRef.current === startEpoch) {
+          setFormNotice(`Đã xóa ${result.withdrawn} bản ghi ngày ${targetDate}.`);
         }
       } catch (err) {
-        if (currentDateRef.current === targetDate && dateEpochRef.current === startEpoch) {
-          setError(err instanceof Error ? err.message : 'Không dọn được các bữa thực đơn cũ.');
+        if (dateEpochRef.current === startEpoch) {
+          setError(err instanceof Error ? err.message : 'Không xóa được nhật ký.');
         }
-      }
-    });
-  };
-
-  const handleClearDay = async () => {
-    if (locked || logs.length === 0) return;
-    const targetDate = date;
-    const startEpoch = dateEpochRef.current;
-    const idsToDelete = logs.map((row) => row.food_log_id);
-    if (!window.confirm(`Xóa toàn bộ ${idsToDelete.length} bản ghi ăn uống trong ngày ${targetDate}?`)) return;
-    await runWithBusy(async () => {
-      setError('');
-      setFormNotice('');
-      try {
-        for (const id of idsToDelete) {
-          await deleteRemoteFoodLog(id, targetDate);
-        }
-        if (currentDateRef.current === targetDate && dateEpochRef.current === startEpoch) {
-          await loadDayLogs(targetDate);
-          setFormNotice(`Đã xóa toàn bộ nhật ký ngày ${targetDate}.`);
-        }
-      } catch (err) {
-        if (currentDateRef.current === targetDate && dateEpochRef.current === startEpoch) {
-          setError(err instanceof Error ? err.message : 'Không xóa được nhật ký ngày.');
-        }
+      } finally {
+        if (dateEpochRef.current === startEpoch) await loadDayLogs(targetDate, { preserveError: true });
       }
     });
   };
@@ -629,7 +603,7 @@ function FoodLogContent() {
 
 
 
-      {dayReady && remoteNutrition && isPlanDay && (
+      {dayReady && !future && remoteNutrition && isPlanDay && (
         <section className={`panel-card daily-budget-card ${overKcal ? 'is-over' : ''}`}>
           <div className="panel-head">
             <div>
@@ -704,7 +678,7 @@ function FoodLogContent() {
       <section className="page-head-block">
         <div>
           <h1>Nhật ký ăn uống</h1>
-          <Link className="day-extra" to="#mon-ngoai"><Plus size={16} /> Ghi món ăn ngoài</Link>
+          {!future && <Link className="day-extra" to="#mon-ngoai"><Plus size={16} /> Ghi món ăn ngoài</Link>}
         </div>
         <div className="head-quick-links">
           <Link to="/ke-hoach?tab=grocery" className="btn-pill btn-outline btn-sm">
@@ -724,6 +698,11 @@ function FoodLogContent() {
         </div>
       </section>
 
+      {future && (
+        <p className="null-inline-alert" role="status">
+          Bạn đang xem trước thực đơn. Đến ngày này, bạn có thể ghi bữa ăn hoặc đánh dấu bỏ qua.
+        </p>
+      )}
       {error && !dayReady && !loadingLogs && (
         <button type="button" disabled={busy} className="btn-pill btn-outline btn-sm" onClick={() => void loadDayLogs(date)}>Tải lại nhật ký</button>
       )}
@@ -739,7 +718,7 @@ function FoodLogContent() {
         <button type="button" disabled={locked} onClick={() => void handleDelete(undo.id)}>Hoàn tác</button>
       </div>}
       {!desktop && budget}
-      {dayReady && remoteNutrition && !isPlanDay && (
+      {dayReady && !future && remoteNutrition && !isPlanDay && (
         <div className="plan-day-banner" role="status">
           <span>
             Ngày <b>{date}</b> không có thực đơn áp dụng riêng (thực đơn hiện hành áp dụng cho ngày{' '}
@@ -779,7 +758,7 @@ function FoodLogContent() {
           ) : !remoteNutrition ? (
             <div className="meal-log-empty">
               <p>
-                Bạn chưa áp dụng thực đơn nào. Vẫn có thể ghi món ngoài kế hoạch hoặc{' '}
+                Bạn chưa áp dụng thực đơn nào. Bạn có thể mở trang{' '}
                 <Link to="/de-xuat/dinh-duong">đề xuất thực đơn</Link>.
               </p>
             </div>
@@ -787,7 +766,7 @@ function FoodLogContent() {
             <div className="meal-log-empty">
               <p>
                 Thực đơn hiện hành áp dụng cho ngày <b>{appliedPlanDate}</b>, không phải ngày{' '}
-                <b>{date}</b>. Để tránh ghi đè hoặc dọn nhầm lịch sử ngày cũ, hãy ghi món tự do hoặc chuyển về ngày thực đơn.
+                <b>{date}</b>. {!future && 'Bạn có thể ghi món tự do hoặc chuyển về ngày thực đơn.'}
               </p>
               <button
                 type="button"
@@ -804,6 +783,7 @@ function FoodLogContent() {
               {pendingMealAction && pendingMealAction.targetDate === date && (() => {
                 const affected = summarizeAffectedFoodLogs(pendingMealAction.existingLogs);
                 const isSkip = pendingMealAction.result === 'skipped';
+                const disableConfirm = cannotRecord || (!isSkip && !validMealGrams(mealGrams(pendingMealAction.meal)));
                 const confirmedIds = pendingMealAction.existingLogs.map((l) => l.food_log_id);
                 return (
                   <div
@@ -867,13 +847,12 @@ function FoodLogContent() {
                       {isSkip ? (
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={disableConfirm}
                           className="btn-pill btn-forest btn-xs"
                           onClick={() =>
                             void submitPlannedMeal(pendingMealAction.meal, 'skipped', {
                               targetDate: pendingMealAction.targetDate,
                               replaceIds: confirmedIds,
-                              replaceExistingPlanned: false,
                             })
                           }
                         >
@@ -883,13 +862,12 @@ function FoodLogContent() {
                         <>
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={disableConfirm}
                             className="btn-pill btn-forest btn-xs"
                             onClick={() =>
                               void submitPlannedMeal(pendingMealAction.meal, 'logged', {
                                 targetDate: pendingMealAction.targetDate,
                                 replaceIds: confirmedIds,
-                                replaceExistingPlanned: false,
                                 modeLabel: 'Đã thay bữa cũ bằng',
                               })
                             }
@@ -898,13 +876,13 @@ function FoodLogContent() {
                           </button>
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={disableConfirm}
                             className="btn-pill btn-forest-soft btn-xs"
                             onClick={() =>
                               void submitPlannedMeal(pendingMealAction.meal, 'logged', {
                                 targetDate: pendingMealAction.targetDate,
                                 replaceIds: [],
-                                replaceExistingPlanned: false,
+                                extraForIds: confirmedIds,
                                 modeLabel: 'Đã ghi ăn thêm',
                               })
                             }
@@ -930,6 +908,7 @@ function FoodLogContent() {
               {remoteNutrition.meals.map((meal) => {
                 const existing = logs.find((l) => l.planned_meal_key === meal.mealKey.slice(0, 36));
                 const gramsValue = customGramsByMeal[meal.mealKey] ?? meal.totalGrams;
+                const invalidGrams = !validMealGrams(Number(gramsValue));
                 const stateClass =
                   existing?.result === 'logged'
                     ? 'is-logged'
@@ -965,11 +944,14 @@ function FoodLogContent() {
                           min={10}
                           max={2000}
                           value={gramsValue}
+                          disabled={future || busy}
+                          step="any"
+                          aria-invalid={invalidGrams}
                           aria-label={`Khối lượng thực tế ${meal.role} (g)`}
                           onChange={(e) =>
                             setCustomGramsByMeal({
                               ...customGramsByMeal,
-                              [meal.mealKey]: Number(e.target.value),
+                              [meal.mealKey]: e.target.value,
                             })
                           }
                         />
@@ -978,7 +960,7 @@ function FoodLogContent() {
                       <div className="planned-meal-actions">
                         <button
                           type="button"
-                          disabled={locked}
+                          disabled={cannotRecord || invalidGrams}
                           className="btn-pill btn-forest btn-xs"
                           onClick={() => void handleLogPlannedMeal(meal, 'logged')}
                         >
@@ -986,7 +968,7 @@ function FoodLogContent() {
                         </button>
                         <button
                           type="button"
-                          disabled={locked}
+                          disabled={cannotRecord}
                           className="btn-pill btn-outline btn-xs"
                           onClick={() => void handleLogPlannedMeal(meal, 'skipped')}
                         >
@@ -994,6 +976,9 @@ function FoodLogContent() {
                         </button>
                       </div>
                     </div>
+                    {invalidGrams && !future && (
+                      <small role="alert" className="goal-feedback error">Nhập khối lượng từ 10 đến 2.000 g.</small>
+                    )}
                   </div>
                 );
               })}
@@ -1012,7 +997,7 @@ function FoodLogContent() {
             </div>
             {budget}
           </>}
-        <section className="panel-card" id="mon-ngoai">
+        {!future && <section className="panel-card" id="mon-ngoai">
           <div className="panel-head">
             <div>
               <h2>Món ăn ngoài kế hoạch</h2>
@@ -1171,13 +1156,13 @@ function FoodLogContent() {
             )}
 
             <div className="panel-foot-actions">
-              <button type="submit" disabled={locked} className="btn-pill btn-forest btn-sm">
+              <button type="submit" disabled={cannotRecord} className="btn-pill btn-forest btn-sm">
                 <Plus size={15} /> {busy ? 'Đang lưu...' : 'Thêm vào nhật ký'}
               </button>
               {formNotice && <span className="save-toast">{formNotice}</span>}
             </div>
           </form>
-        </section>
+        </section>}
         </div>
       </div>
 
@@ -1197,7 +1182,7 @@ function FoodLogContent() {
                 type="button"
                 disabled={locked}
                 className="btn-pill btn-forest-soft btn-sm"
-                onClick={() => void handleCleanupStale()}
+                onClick={() => void deleteGroup(false)}
               >
                 Dọn {stalePlanLogs.length} bữa thực đơn cũ
               </button>
@@ -1207,7 +1192,7 @@ function FoodLogContent() {
                 type="button"
                 disabled={locked}
                 className="btn-pill btn-outline btn-sm"
-                onClick={() => void handleClearDay()}
+                onClick={() => void deleteGroup(true)}
               >
                 <Trash2 size={13} /> Xóa cả ngày
               </button>

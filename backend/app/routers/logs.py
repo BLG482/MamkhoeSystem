@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 
 from app.core.deps import get_current_user
-from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest, WorkoutDurationRequest
+from app.schemas.logging import FoodLogBatchDeleteRequest, FoodLogCreateRequest, WorkoutLogCreateRequest, WorkoutDurationRequest
 from app.services import logging_service
 from app.services.diary_insights import diary_insights
 from app.services.weekly_progress import weekly_progress
@@ -23,6 +23,11 @@ def list_food_logs(
     eaten_date: Optional[date] = None, current_user: dict = Depends(get_current_user)
 ):
     return logging_service.list_food_logs(current_user["account_id"], eaten_date)
+
+
+@router.post("/food-logs/batch-delete")
+def delete_food_logs(req: FoodLogBatchDeleteRequest, current_user: dict = Depends(get_current_user)):
+    return logging_service.delete_food_logs(current_user["account_id"], req)
 
 
 @router.delete("/food-logs/{food_log_id}")

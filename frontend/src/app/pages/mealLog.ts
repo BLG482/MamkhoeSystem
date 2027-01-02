@@ -1,15 +1,21 @@
 import type { RemoteFoodLog, RemoteFoodLogItem } from '../../api/health';
 import type { PlannedMeal } from '../../types';
 
+export function validMealGrams(grams: number) {
+  return Number.isFinite(grams) && grams >= 10 && grams <= 2000;
+}
+
 export function plannedItem(meal: PlannedMeal, grams = meal.totalGrams): RemoteFoodLogItem {
-  const target = Math.max(1, Math.min(5000, Math.round(grams || meal.totalGrams || 100)));
-  const ratio = meal.totalGrams > 0 ? target / meal.totalGrams : 1;
+  if (!validMealGrams(grams) || !(meal.totalGrams > 0)) {
+    throw new Error('Kiểm tra khẩu phần trong nhật ký. Khối lượng bữa phải từ 10 đến 2.000 g.');
+  }
+  const ratio = grams / meal.totalGrams;
   const scale = (n: number) => Math.round(n * ratio * 10) / 10;
   return {
     food_name: meal.name,
     quantity: 1,
     unit_label: 'phần',
-    quantity_g: target,
+    quantity_g: grams,
     energy_kcal: scale(meal.kcal),
     protein_g: scale(meal.protein),
     carbohydrate_g: scale(meal.carbs),

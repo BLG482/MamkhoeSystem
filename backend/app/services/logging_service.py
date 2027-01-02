@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from app.core.calendar import local_today
 from app.core.database import db_connection, db_transaction
 from app.repositories import health_repo, log_repo, plan_repo, profile_repo
-from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
+from app.schemas.logging import FoodLogBatchDeleteRequest, FoodLogCreateRequest, WorkoutLogCreateRequest
 
 _REAL_DB_TRANSACTION = db_transaction
 _WORKOUT_GUARD_LOCK = threading.Lock()
@@ -224,7 +224,33 @@ def _has_savable_workout_details(req: WorkoutLogCreateRequest) -> bool:
     return any(any(_is_valid_workout_set(s) for s in ex.sets) for ex in req.exercises)
 
 
+def _check_log_date(day: date) -> None:
+    if day > local_today():
+        raise HTTPException(422, "Chỉ có thể ghi nhật ký cho hôm nay hoặc các ngày trước.")
+
+
+def delete_food_logs(account_id: int, req: FoodLogBatchDeleteRequest) -> dict:
+    ids = set(req.food_log_ids)
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
+        active = log_repo.active_food_logs(cur, account_id, req.eaten_date)
+        if not ids.issubset(active) or (req.clear_day and ids != set(active)):
+            raise HTTPException(409, "Nhật ký đã thay đổi. Hãy kiểm tra lại trước khi xóa.")
+        count = log_repo.soft_delete_food_logs_by_ids(cur, account_id, req.eaten_date, sorted(ids))
+        if count != len(ids):
+            raise HTTPException(409, "Chưa xóa được nhóm bữa ăn. Vui lòng thử lại.")
+    return {"withdrawn": count}
+
+
 def create_food_log(account_id: int, req: FoodLogCreateRequest) -> dict:
+    _check_log_date(req.eaten_date)
+    meal_key = (req.planned_meal_key or "").strip() or None
+    planned = bool(meal_key or req.planned_meal_id is not None)
+    if planned and req.result == "logged":
+        if not req.items or not 10 <= sum(item.quantity_g for item in req.items) <= 2000:
+            raise HTTPException(422, "Khối lượng bữa theo thực đơn phải từ 10 đến 2.000 g.")
+    if req.extra_for_log_ids and (not planned or req.result != "logged" or req.replace_food_log_ids):
+        raise HTTPException(400, "Yêu cầu ghi ăn thêm không hợp lệ.")
     eaten_at = req.eaten_at or datetime.now(timezone.utc).replace(tzinfo=None)
     if any(int(i) <= 0 for i in req.replace_food_log_ids):
         raise HTTPException(
@@ -233,8 +259,21 @@ def create_food_log(account_id: int, req: FoodLogCreateRequest) -> dict:
         )
     replace_ids = list(dict.fromkeys(int(i) for i in req.replace_food_log_ids))
     with db_transaction() as cur:
-        if req.planned_meal_id or req.planned_meal_key:
-            health_repo.lock_owner(cur, account_id)
+        health_repo.lock_owner(cur, account_id)
+        if req.planned_meal_id is not None:
+            resolved = log_repo.resolve_meal_key(cur, account_id, req.eaten_date, req.planned_meal_id)
+            if not resolved or (meal_key and resolved != meal_key):
+                raise HTTPException(400, "Bữa ăn không khớp với ngày ghi nhật ký.")
+            meal_key = resolved
+        if meal_key:
+            active = log_repo.active_food_logs(cur, account_id, req.eaten_date)
+            matching = {i for i, key in active.items() if key and key.casefold() == meal_key.casefold()}
+            extra = set(req.extra_for_log_ids)
+            if extra:
+                if not extra.issubset(active) or not matching.issubset(extra):
+                    raise HTTPException(409, "Bữa ăn đã thay đổi. Hãy kiểm tra trước khi ghi ăn thêm.")
+            elif matching and matching.isdisjoint(replace_ids):
+                raise HTTPException(409, "Bữa này đã được ghi. Hãy kiểm tra nhật ký trước khi ghi thêm.")
         if replace_ids:
             states = log_repo.find_food_logs_state_on_date(
                 cur, account_id, req.eaten_date, replace_ids
@@ -257,16 +296,12 @@ def create_food_log(account_id: int, req: FoodLogCreateRequest) -> dict:
                     status_code=409,
                     detail="Dữ liệu bữa ăn vừa thay đổi đồng thời. Vui lòng tải lại nhật ký và thử lại.",
                 )
-        elif req.planned_meal_key and req.replace_existing_planned:
-            log_repo.soft_delete_existing_planned_food_log(
-                cur, account_id, req.eaten_date, req.planned_meal_key
-            )
         food_log_id = log_repo.insert_food_log(
             cur,
             account_id,
             {
                 "planned_meal_id": req.planned_meal_id,
-                "planned_meal_key": req.planned_meal_key,
+                "planned_meal_key": meal_key,
                 "eaten_date": req.eaten_date,
                 "eaten_at": eaten_at,
                 "result": req.result,
@@ -298,6 +333,7 @@ def list_food_logs(account_id: int, eaten_date: date | None = None) -> dict:
 
 def withdraw_food_log(account_id: int, food_log_id: int, eaten_date: date) -> dict:
     with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
         affected = log_repo.withdraw_food_log(cur, account_id, food_log_id, eaten_date)
         if affected == 0:
             raise HTTPException(status_code=404, detail="Không tìm thấy nhật ký ăn uống.")
@@ -322,6 +358,7 @@ def _validate_detailed_sets(req: WorkoutLogCreateRequest) -> None:
 
 
 def create_workout_log(account_id: int, req: WorkoutLogCreateRequest) -> dict:
+    _check_log_date(req.workout_date)
     if req.planned_session_key:
         _verify_workout_active_unique_guard_ready()
     if req.write_mode == "update_existing" and (
@@ -549,8 +586,8 @@ def save_duration(account_id, workout_log_id, request):
         cur.execute("""
             UPDATE workout_logs SET actual_duration_seconds=%s, row_version=row_version+1
             WHERE workout_log_id=%s AND account_id=%s AND row_version=%s
-              AND result IN ('completed', 'partial') AND deleted_at IS NULL
-        """, (seconds, workout_log_id, account_id, request.expected_row_version))
+              AND result IN ('completed', 'partial') AND deleted_at IS NULL AND workout_date <= %s
+        """, (seconds, workout_log_id, account_id, request.expected_row_version, local_today()))
         if cur.rowcount != 1:
             raise HTTPException(409, "Buổi tập đã thay đổi. Hãy tải lại bản ghi trước khi lưu thời lượng.")
     return {"actual_duration_seconds": seconds, "row_version": request.expected_row_version + 1}

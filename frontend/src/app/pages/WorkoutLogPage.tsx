@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { session, type RemoteWorkoutLog } from '../../api/health';
+import { today } from '../../api/profile';
 import type { PlannedSession } from '../../types';
 import { useWorkoutLogController } from './useWorkoutLogController';
 import { useDesktop } from '../useDesktop';
@@ -239,6 +240,7 @@ function WorkoutLogContent() {
     setRequested(s.sessionKey);
     requestSessionChange(s);
   };
+  const future = date > today();
   const timed = (index: number) => selected?.exercises[index]?.prescriptionType === 'duration';
   const timerPct =
     restTotalSec > 0
@@ -251,7 +253,7 @@ function WorkoutLogContent() {
       <section className="page-head-block">
         <div>
           <h1>Nhật ký tập luyện thực tế</h1>
-          <p>Chọn Xong nhanh để ghi cả buổi hoặc Ghi từng hiệp để nhập số lần và mức tạ.</p>
+          {!future && <p>Chọn Xong nhanh để ghi cả buổi hoặc Ghi từng hiệp để nhập số lần và mức tạ.</p>}
         </div>
         <label className="date-picker-pill">
           <span>Ngày tập</span>
@@ -266,6 +268,11 @@ function WorkoutLogContent() {
         </label>
       </section>
 
+      {future && (
+        <p className="null-inline-alert" role="status">
+          Bạn đang xem trước lịch tập. Đến ngày tập, bạn có thể ghi kết quả hoặc đánh dấu bỏ qua.
+        </p>
+      )}
       {(error || reloadSavedError || loadIssueMessage) && (
         <div className="null-inline-alert" role="alert" style={{ marginBottom: 16 }}>
           <AlertTriangle size={16} />
@@ -853,7 +860,7 @@ function WorkoutLogContent() {
                 {dayLogs.length ? 'Có nhật ký ngoài lịch tập hiện tại.'
                   : remoteWorkout && date >= remoteWorkout.periodStart && date <= remoteWorkout.periodEnd
                     ? 'Ngày nghỉ theo lịch.' : 'Ngày này nằm ngoài tuần tập hiện tại.'}
-                {' '}Bạn có thể chọn một buổi bên dưới để tập bù hoặc tập sớm.
+                {!future && ' Bạn có thể chọn một buổi bên dưới để tập bù hoặc tập sớm.'}
               </p>
             )}
             <div className="planned-log-list">
@@ -899,11 +906,11 @@ function WorkoutLogContent() {
                         className="btn-pill btn-forest btn-sm"
                         onClick={() => openSession(s)}
                       >
-                        Ghi từng hiệp
+                        {future ? 'Xem từng hiệp' : 'Ghi từng hiệp'}
                       </button>
                       <button
                         type="button"
-                        disabled={interactionLocked || isSessionConflicted || awaitingDraft}
+                        disabled={future || interactionLocked || isSessionConflicted || awaitingDraft}
                         className="btn-pill btn-forest-soft btn-sm"
                         onClick={() => void c.handleQuickComplete(s, 'completed')}
                       >
@@ -911,7 +918,7 @@ function WorkoutLogContent() {
                       </button>
                       <button
                         type="button"
-                        disabled={interactionLocked || isSessionConflicted || awaitingDraft}
+                        disabled={future || interactionLocked || isSessionConflicted || awaitingDraft}
                         className="btn-pill btn-outline btn-sm"
                         onClick={() => void c.handleQuickComplete(s, 'skipped')}
                       >
@@ -942,7 +949,7 @@ function WorkoutLogContent() {
               </div>
               <select
                 aria-label="Trạng thái buổi tập"
-                disabled={interactionLocked || !editorReadyForActive}
+                disabled={future || interactionLocked || !editorReadyForActive}
                 style={{ width: 'auto', minWidth: 165 }}
                 value={sessionStatus}
                 onChange={(e) => c.updateSessionStatus(e.target.value as WorkoutStatus)}
@@ -992,7 +999,7 @@ function WorkoutLogContent() {
             {selectedLog?.row_version && ['completed', 'partial'].includes(selectedLog.result) && (
               <>
                 <DurationEditor key={selectedLog.workout_log_id + '-' + selectedLog.row_version}
-                  log={selectedLog} save={c.saveDuration} disabled={interactionLocked || !editorReadyForActive ||
+                  log={selectedLog} save={c.saveDuration} disabled={future || interactionLocked || !editorReadyForActive ||
                     c.hasUnsavedChanges || !!recoverableDraft || !!visibleConflict || reloadingSaved} />
                 {c.hasUnsavedChanges && <small>Lưu nhật ký trước khi chỉnh thời lượng.</small>}
               </>
@@ -1128,7 +1135,7 @@ function WorkoutLogContent() {
                         <span className="exercise-summary-actions">
                           <button
                             type="button"
-                            disabled={interactionLocked || !editorReadyForActive}
+                            disabled={future || interactionLocked || !editorReadyForActive}
                             className="btn-pill btn-forest-soft btn-xs"
                             onClick={(e) => {
                               e.preventDefault();
@@ -1161,7 +1168,7 @@ function WorkoutLogContent() {
                           {hint.suggestedWeightKg !== null && (
                             <button
                               type="button"
-                              disabled={interactionLocked || !editorReadyForActive ||
+                              disabled={future || interactionLocked || !editorReadyForActive ||
                                 !ex.sets.some(s => s.outcome === 'pending' && s.weightKg == null)}
                               className="btn-pill btn-forest-soft btn-sm"
                               onClick={() =>
@@ -1189,7 +1196,7 @@ function WorkoutLogContent() {
                             <input
                               type="number"
                               min={0}
-                              disabled={interactionLocked || !editorReadyForActive}
+                              disabled={future || interactionLocked || !editorReadyForActive}
                               value={s.durationSeconds ?? s.reps ?? ''}
                               onChange={(e) =>
                                 c.updateSetField(
@@ -1212,7 +1219,7 @@ function WorkoutLogContent() {
                               type="number"
                               min={0}
                               step="0.5"
-                              disabled={interactionLocked || !editorReadyForActive}
+                              disabled={future || interactionLocked || !editorReadyForActive}
                               value={s.weightKg ?? ''}
                               onChange={(e) =>
                                 c.updateSetField(exIdx, setIdx, 'weightKg', e.target.value)
@@ -1236,7 +1243,7 @@ function WorkoutLogContent() {
                                   <button
                                     key={val}
                                     type="button"
-                                    disabled={interactionLocked || !editorReadyForActive}
+                                    disabled={future || interactionLocked || !editorReadyForActive}
                                     aria-pressed={active}
                                     className={`set-outcome-btn is-${val} ${active ? 'is-active' : ''}`}
                                     onClick={() =>
@@ -1264,7 +1271,7 @@ function WorkoutLogContent() {
             <div className="panel-foot-actions">
               <button
                 type="button"
-                disabled={interactionLocked || !editorReadyForActive || activeSessionHasConflict}
+                disabled={future || interactionLocked || !editorReadyForActive || activeSessionHasConflict}
                 className="btn-pill btn-forest btn-sm"
                 onClick={() => void c.handleSaveDetailed()}
               >

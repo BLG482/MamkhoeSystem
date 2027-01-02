@@ -31,8 +31,15 @@ class FoodLogCreateRequest(BaseModel):
     result: Literal["logged", "skipped"] = "logged"
     note: Optional[str] = Field(default=None, max_length=500)
     items: list[FoodLogItemInput] = Field(default_factory=list)
-    replace_food_log_ids: list[int] = Field(default_factory=list, max_length=20)
-    replace_existing_planned: bool = True
+    replace_food_log_ids: list[int] = Field(default_factory=list, max_length=5000)
+    # IDs shown when explicitly confirming an extra portion.
+    extra_for_log_ids: list[int] = Field(default_factory=list, max_length=5000)
+
+
+class FoodLogBatchDeleteRequest(BaseModel):
+    eaten_date: date
+    food_log_ids: list[int] = Field(min_length=1, max_length=5000)
+    clear_day: bool = False
 
 
 class WorkoutSetInput(BaseModel):
