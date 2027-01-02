@@ -17,6 +17,7 @@ from app.schemas.recommendation import (
     NutritionRecommendRequest,
     PlanActionRequest,
     PlanFeedbackRequest,
+    RescheduleSessionRequest,
     SwapExerciseRequest,
     WorkoutRecommendRequest,
 )
@@ -118,7 +119,7 @@ def _request(uid, req, domain):
                 decay_rate=settings.WORKOUT_DECAY_RATE,
             )
             user_logs, next_session_idx = health_repo.workout_feedback_logs(
-                cur, uid, payload["profile"]["user_id"]
+                cur, uid, payload["profile"]["user_id"], planning_profile=payload["profile"]
             )
             payload["context"]["user_logs"] = user_logs
             payload["context"]["current_session_idx"] = next_session_idx
@@ -333,6 +334,7 @@ def apply_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
 
 def stop_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
     with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
         plan = plan_repo.get_plan_by_id(cur, account_id, plan_id)
         if not plan:
             raise HTTPException(status_code=404, detail="Không tìm thấy kế hoạch.")
@@ -344,6 +346,55 @@ def stop_plan(account_id: int, plan_id: int, req: PlanActionRequest) -> dict:
         plan_repo.mark_plan_stopped(cur, plan_id)
         updated = plan_repo.get_plan_detail(cur, account_id, plan_id)
     return updated
+
+
+def reschedule_session(
+    account_id: int, plan_id: int, session_key: str, req: RescheduleSessionRequest
+) -> dict:
+    with db_transaction() as cur:
+        health_repo.lock_owner(cur, account_id)
+        plan = plan_repo.lock_workout_schedule(cur, account_id, plan_id)
+        if not plan:
+            raise HTTPException(404, "Không tìm thấy lịch tập.")
+        if plan["status"] not in ("preview", "applied"):
+            raise HTTPException(400, "Không thể đổi ngày trên lịch tập đã dừng hoặc bị thay thế.")
+        if plan["row_version"] != req.expected_row_version:
+            raise HTTPException(409, "Lịch tập đã thay đổi. Hãy tải lại lịch trước khi đổi ngày.")
+
+        start = date.fromisoformat(str(plan["period_start"]))
+        week = [(start + timedelta(days=i)).isoformat() for i in range(7)]
+        target = req.target_date.isoformat()
+        if target not in week or (plan["period_end"] and target > str(plan["period_end"])):
+            raise HTTPException(400, "Chỉ có thể đổi ngày trong cùng tuần của lịch tập.")
+
+        sessions = plan["sessions"]
+        source = next((s for s in sessions if s["session_key"] == session_key), None)
+        if not source:
+            raise HTTPException(404, "Không tìm thấy buổi tập trong lịch này.")
+        by_date = {str(s["scheduled_date"]): s for s in sessions}
+        if len(by_date) != len(sessions) or not by_date.keys() <= set(week):
+            raise HTTPException(409, "Lịch có ngày tập trùng hoặc không hợp lệ.")
+        original = str(source["scheduled_date"])
+        if original == target:
+            return plan_repo.get_plan_detail(cur, account_id, plan_id)
+        del by_date[original]
+        if target in by_date:
+            other = by_date[target]
+            other["scheduled_date"] = original
+            by_date[original] = other
+        source["scheduled_date"] = target
+        by_date[target] = source
+
+        ordered = [by_date[day] for day in week if day in by_date]
+        snapshot = plan["validation_snapshot"] or {}
+        snapshot["rest_dates"] = [day for day in week if day not in by_date]
+        # Exercise swaps read warmup/cooldown data by session_order.
+        audit = snapshot.get("sessions")
+        if isinstance(audit, list) and len(audit) == len(sessions):
+            audit_by_id = {s["planned_session_id"]: entry for s, entry in zip(sessions, audit)}
+            snapshot["sessions"] = [audit_by_id[s["planned_session_id"]] for s in ordered]
+        plan_repo.save_session_schedule(cur, plan_id, ordered, snapshot)
+        return plan_repo.get_plan_detail(cur, account_id, plan_id)
 
 
 def upsert_feedback(account_id: int, plan_id: int, req: PlanFeedbackRequest) -> dict:
@@ -459,7 +510,9 @@ def _load_swap_ai_payload(
             raise
 
     user_logs, next_session_idx = health_repo.workout_feedback_logs(
-        cur, account_id, str(ai_profile["user_id"])
+        cur, account_id, str(ai_profile["user_id"]),
+        # A saved request snapshot already contains the constraints from planning.
+        planning_profile=None if ai_profile is snap_profile else ai_profile,
     )
     detail = target.get("detail_snapshot") or {}
     target_group = detail.get("body_group") or ""

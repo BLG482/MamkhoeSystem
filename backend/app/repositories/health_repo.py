@@ -1,6 +1,7 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
+from app.intelligence.workout_feedback import has_preference_signal
 from app.schemas.health import Nutrition, Workout, MealFeedback, ExerciseFeedback
 
 # SQL identifiers come only from these internal mappings and closed Pydantic schemas.
@@ -15,6 +16,8 @@ NEGATIVE_SKIP_REASONS = {
     "Quá khó",
     "Không thoải mái khi tập",
 }
+TIME_CONSTRAINT = "Không đủ thời gian"
+EQUIPMENT_CONSTRAINT = "Thiếu dụng cụ"
 
 
 def utcnow():
@@ -164,19 +167,24 @@ def _feedback_row_to_v3_log(row: dict, user_id: str, session_idx: int) -> dict |
     skipped = 1 if outcome == "skipped" else 0
 
     if outcome == "skipped":
-        if skip_reason in NEGATIVE_SKIP_REASONS or would_repeat is False:
-            satisfaction = 1.0
-            post_fatigue = 4.0
-        else:
-            satisfaction = 3.0
-            post_fatigue = 3.0
+        # V3 interprets every skip as negative. Only export explicit negative feedback.
+        if would_repeat is not False and skip_reason not in NEGATIVE_SKIP_REASONS:
+            return None
+        satisfaction = 1.0
+        post_fatigue = 4.0
     else:
-        if rating is not None:
+        if rating is not None and rating != 3:
             satisfaction = float(rating)
         elif would_repeat is True:
             satisfaction = 4.0
         elif would_repeat is False:
             satisfaction = 2.0
+        elif rating == 3:
+            satisfaction = 3.0
+        elif outcome == "partial":
+            if skip_reason not in NEGATIVE_SKIP_REASONS:
+                return None
+            satisfaction = 1.0
         else:
             satisfaction = 3.5
         post_fatigue = float(fatigue) if fatigue is not None else 3.0
@@ -196,13 +204,13 @@ def _feedback_row_to_v3_log(row: dict, user_id: str, session_idx: int) -> dict |
     }
 
 
-def workout_feedback_logs(cur, uid: int, user_alias: str) -> tuple[list[dict], int]:
-    """Load strictly causal prior workout exercise feedback for one user (pseudonymous)."""
+def workout_feedback_logs(cur, uid: int, user_alias: str, *, planning_profile=None) -> tuple[list[dict], int]:
+    """Build V3 history and apply temporary constraints only to the outgoing planning profile."""
     if cur is None:
         return [], 0
     cur.execute(
         """
-        SELECT f.feedback_id, f.outcome, f.rating, f.fatigue, f.skip_reason, f.would_repeat,
+        SELECT f.feedback_id, f.outcome, f.rating, f.fatigue, f.skip_reason, f.would_repeat, f.updated_at,
                s.session_key, e.source_exercise_ref, e.detail_snapshot
         FROM exercise_feedback f
         JOIN planned_exercises e ON e.planned_exercise_id = f.planned_exercise_id
@@ -218,6 +226,8 @@ def workout_feedback_logs(cur, uid: int, user_alias: str) -> tuple[list[dict], i
         (uid,),
     )
     rows = cur.fetchall()
+    if planning_profile is not None and rows:
+        _apply_session_constraints(planning_profile, rows)
     session_order: dict[str, int] = {}
     logs: list[dict] = []
     for row in rows:
@@ -225,9 +235,38 @@ def workout_feedback_logs(cur, uid: int, user_alias: str) -> tuple[list[dict], i
         if skey not in session_order:
             session_order[skey] = len(session_order)
         item = _feedback_row_to_v3_log(row, user_alias, session_order[skey])
-        if item is not None:
+        if item is not None and has_preference_signal(item):
             logs.append(item)
     return logs, len(session_order)
+
+
+def _apply_session_constraints(profile: dict, rows: list[dict]) -> None:
+    """Use the latest session with feedback for at most one week. Never edit saved settings."""
+    latest_session = rows[-1]["session_key"]
+    cutoff = utcnow() - timedelta(days=7)
+    missing, used = set(), set()
+    short = False
+    for row in rows:
+        if row["session_key"] != latest_session:
+            continue
+        updated = row["updated_at"]
+        if isinstance(updated, str):
+            updated = datetime.fromisoformat(updated)
+        if not updated or updated <= cutoff:
+            continue
+        equipment = _parse_json(row["detail_snapshot"]).get("equipment")
+        if row["outcome"] == "completed":
+            used.add(equipment)
+        elif row["skip_reason"] == TIME_CONSTRAINT:
+            short = True
+        elif row["skip_reason"] == EQUIPMENT_CONSTRAINT and equipment and equipment != "Body Only":
+            missing.add(equipment)
+    if short:
+        profile["minutes_per_session"] = max(20, profile["minutes_per_session"] - 5)
+    unavailable = missing - used
+    if unavailable:
+        for key in ("available_equipment", "preferred_equipment"):
+            profile[key] = [item for item in profile[key] if item not in unavailable]
 
 
 def consented_retrain_feedback(cur) -> list[dict]:

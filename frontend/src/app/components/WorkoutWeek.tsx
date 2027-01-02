@@ -1,9 +1,10 @@
 import { ExerciseRatingDialog, type Exercise } from './ExerciseRatingDialog';
 import { ExerciseImages, useExerciseImages } from './ExerciseImages';
 import { ExerciseSwapDialog } from './ExerciseSwapDialog';
+import { dayLabel, RescheduleDialog } from './RescheduleDialog';
 import type { ExerciseRating } from '../../api/health';
 import { useEffect, useState } from 'react';
-import { CalendarDays, Dumbbell, Check, Star, ChevronDown, RefreshCw } from 'lucide-react';
+import { CalendarDays, CalendarClock, Dumbbell, Check, Star, ChevronDown, RefreshCw } from 'lucide-react';
 import {
   api,
   getWeek,
@@ -157,7 +158,8 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(plan.period_start + 'T12:00:00');
     date.setDate(date.getDate() + i);
-    return { date, workout: plan.sessions.find((s) => s.scheduled_date === localDay(date)) };
+    const iso = localDay(date);
+    return { date, iso, workout: plan.sessions.find((s) => s.scheduled_date === iso) };
   });
   const [day, setDay] = useState(
     Math.max(
@@ -171,10 +173,18 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
   const current = days[day].workout;
   const [editing, setEditing] = useState<Exercise>();
   const [swapping, setSwapping] = useState<Exercise>();
+  const [moving, setMoving] = useState<{ from: number; initialTarget?: number }>();
+  const [dragFrom, setDragFrom] = useState<number>();
+  const [dragOver, setDragOver] = useState<number>();
   const [ratings, setRatings] = useState<Record<number, ExerciseRating>>({});
   const [notice, setNotice] = useState('');
   const applied = plan.status === 'applied';
   const canSwap = plan.status === 'preview' || plan.status === 'applied';
+  const canMove = canSwap && !pending;
+  function endDrag() {
+    setDragFrom(undefined);
+    setDragOver(undefined);
+  }
   async function change() {
     setPending(true);
     setError('');
@@ -215,12 +225,39 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
           </small>
         </div>
       )}
-      <div className="mk-days">
+      {canMove && <p className="mk-drag-hint">Kéo buổi tập sang ngày nghỉ để dời lịch hoặc sang buổi khác để đổi chỗ.</p>}
+      <div className="mk-days" onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(undefined);
+      }}>
         {days.map(({ date, workout }, i) => (
           <button
             type="button"
             key={i}
             aria-pressed={i === day}
+            title={dayLabel(date) + ' · ' + (workout?.session_name || 'Ngày nghỉ')}
+            draggable={canMove && !!workout}
+            data-dragging={dragFrom === i}
+            data-drop={dragOver === i}
+            onDragStart={(event) => {
+              if (!canMove || !workout) return event.preventDefault();
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', workout.session_name);
+              setDragFrom(i);
+            }}
+            onDragOver={(event) => {
+              if (!canMove || dragFrom === undefined) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = dragFrom === i ? 'none' : 'move';
+              setDragOver(dragFrom === i ? undefined : i);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (canMove && dragFrom !== undefined && dragFrom !== i) {
+                setMoving({ from: dragFrom, initialTarget: i });
+              }
+              endDrag();
+            }}
+            onDragEnd={endDrag}
             onClick={() => {
               setDay(i);
               setNotice('');
@@ -232,13 +269,21 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
           </button>
         ))}
       </div>
+      <div role="status" className="mk-saved">{notice}</div>
       {current ? (
         <>
           <div className="mk-session-title">
-            <h3>{current.session_name}</h3>
-            <span>
-              {current.exercises.length} bài · ~{Number(current.estimated_duration_minutes)} phút
-            </span>
+            <div>
+              <h3>{current.session_name}</h3>
+              <span>
+                {current.exercises.length} bài · ~{Number(current.estimated_duration_minutes)} phút
+              </span>
+            </div>
+            {canMove && (
+              <button type="button" className="mk-swap mk-move-button" onClick={() => setMoving({ from: day })}>
+                <CalendarClock size={16} /> Đổi ngày tập
+              </button>
+            )}
           </div>
           {current.exercises.map((ex, i) => {
             const feedback = ratings[ex.planned_exercise_id] ?? ex.feedback;
@@ -308,6 +353,21 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
       ) : (
         <h3>Ngày nghỉ · Không có bài tập</h3>
       )}
+      {moving && (
+        <RescheduleDialog
+          {...moving}
+          plan={plan}
+          days={days}
+          close={() => setMoving(undefined)}
+          saved={(updated, next, message) => {
+            setMoving(undefined);
+            setDay(next);
+            setNotice(message);
+            setError('');
+            onChange(updated);
+          }}
+        />
+      )}
       {editing && (
         <ExerciseRatingDialog
           exercise={editing}
@@ -338,9 +398,6 @@ export function WeekView({ plan, onChange }: { plan: Week; onChange: (p: Week) =
           }}
         />
       )}
-      <div role="status" className="mk-saved">
-        {notice}
-      </div>
       {error && <p role="alert">{error}</p>}
       <details className="mk-more" open={(confirm && applied) || undefined}>
         <summary>

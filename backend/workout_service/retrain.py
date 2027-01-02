@@ -14,14 +14,17 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from app.intelligence.workout_feedback import has_preference_signal
+
 
 def feedback_to_relevance(entry: dict) -> int:
     """Map observable user feedback (no latent peeking) to 0..3 ranking relevance."""
-    completed = int(entry["completed"])
     skipped = int(entry["skipped"])
     sat = float(entry["satisfaction"])
     pfat = float(entry["post_fatigue"])
-    if skipped == 1 or completed == 0 or sat <= 1.5:
+    # Rated partial attempts carry their actual preference. Unrated interruptions
+    # without a preference are filtered before the consented export.
+    if skipped == 1 or sat <= 1.5:
         return 0
     if sat <= 2.5:
         return 1
@@ -140,7 +143,7 @@ def _build_operational_frame(engine, operational_logs: list[dict], decay_rate: f
 
     rows = []
     for uid, s_idx, q_entries, req_id in queries:
-        prior = [e for e in by_user[uid] if int(e["session_idx"]) < s_idx]
+        prior = [e for e in by_user[uid] if int(e["session_idx"]) < s_idx and has_preference_signal(e)]
         age = max(0, max_session_by_user[uid] - s_idx)
         weight = 3.0 * (math.exp(-sample_decay * age) if sample_decay > 0 else 1.0)
         seen_ex = set()

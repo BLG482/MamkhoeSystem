@@ -22,7 +22,7 @@ class Cursor(sqlite3.Cursor):
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, isolated_api_startup):
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.row_factory = lambda cur, row: dict(zip((d[0] for d in cur.description), row))
     db.executescript("""

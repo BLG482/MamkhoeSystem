@@ -328,6 +328,40 @@ def replace_planned_exercise(
     )
 
 
+def lock_workout_schedule(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
+    cur.execute(
+        """SELECT period_start, period_end, status, row_version, validation_snapshot
+           FROM plans WHERE account_id=%s AND plan_id=%s AND domain='workout' FOR UPDATE""",
+        (account_id, plan_id),
+    )
+    plan = cur.fetchone()
+    if not plan:
+        return None
+    if isinstance(plan["validation_snapshot"], str):
+        plan["validation_snapshot"] = json.loads(plan["validation_snapshot"])
+    cur.execute(
+        """SELECT planned_session_id, session_key, scheduled_date, session_order
+           FROM planned_sessions WHERE plan_id=%s ORDER BY session_order FOR UPDATE""",
+        (plan_id,),
+    )
+    plan["sessions"] = list(cur.fetchall())
+    return plan
+
+
+def save_session_schedule(cur: DictCursor, plan_id: int, sessions: list[dict], snapshot: dict) -> None:
+    # Keep session and exercise identities intact, including all feedback references.
+    cur.executemany(
+        """UPDATE planned_sessions SET scheduled_date=%s, session_order=%s
+           WHERE planned_session_id=%s AND plan_id=%s""",
+        [(s["scheduled_date"], order, s["planned_session_id"], plan_id)
+         for order, s in enumerate(sessions, 1)],
+    )
+    cur.execute(
+        "UPDATE plans SET validation_snapshot=%s, row_version=row_version+1 WHERE plan_id=%s",
+        (json.dumps(snapshot, ensure_ascii=False), plan_id),
+    )
+
+
 def get_plan_detail(cur: DictCursor, account_id: int, plan_id: int) -> Optional[dict]:
     plan = get_plan_by_id(cur, account_id, plan_id)
     if not plan:

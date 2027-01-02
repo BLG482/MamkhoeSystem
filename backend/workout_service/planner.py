@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pandas as pd
 
+from app.intelligence.workout_feedback import disliked_exercises
 from app.processors.base import ProcessorOutput
 
 OFFSETS = {2: (0, 3), 3: (0, 2, 4), 4: (0, 1, 3, 5), 5: (0, 1, 3, 4, 5)}
@@ -67,6 +68,31 @@ def exercise_row(ex, order, vi, display_names):
     )
 
 
+def replaceable_dislikes(engine, profile, context, disliked):
+    """Preserve the builder's target coverage and preference for on-goal exercises."""
+    if not disliked:
+        return set()
+    config = engine.load_templates()
+    weights = engine.goal_types[profile["goal"]]
+    alternatives = {}
+    rejected = {}
+    for ex in engine.candidates(profile, context):
+        if engine.prescription_for(ex, profile["goal"], config) is None:
+            continue
+        part = ex["body_part"]
+        target = engine.groups[part] if context.get("target_body_groups") else part
+        on_goal = weights.get(ex["exercise_type"], 0) > 0
+        eid = ex["exercise_id"]
+        if eid in disliked:
+            rejected[eid] = (target, on_goal)
+        else:
+            alternatives[target] = alternatives.get(target, False) or on_goal
+    return {
+        eid for eid, (target, on_goal) in rejected.items()
+        if target in alternatives and (not on_goal or alternatives[target])
+    }
+
+
 def plan_week(engine, request):
     p = request.profile.model_dump()
     if isinstance(p.get("preferred_equipment"), list):
@@ -80,6 +106,7 @@ def plan_week(engine, request):
     )
     user_logs = [item.model_dump() for item in ctx.user_logs]
     current_session_idx = ctx.current_session_idx
+    disliked = disliked_exercises(user_logs, p["user_id"], current_session_idx)
     decay_rate = ctx.decay_rate if ctx.decay_rate is not None else engine.default_decay_rate
     base = dict(
         exclude_exercise_ids=ctx.exclude_exercise_ids,
@@ -115,6 +142,7 @@ def plan_week(engine, request):
         limit = 2 if p["minutes_per_session"] < 30 else 3
         targets = groups[:limit]
         result = None
+        best_dislike_count = None
         # Try new exercises first. Relax only weekly repetition, never explicit exclusions.
         for excluded in (used, set()) if used else (set(),):
             if not targets:
@@ -133,8 +161,12 @@ def plan_week(engine, request):
                 decay_rate=decay_rate,
             )
             if attempt["status"] == "assembled":
-                result = attempt
-                break
+                # Prefer a repeat over forcing a disliked exercise to keep the week unique.
+                count = sum(e["exercise_id"] in disliked for e in attempt["exercises"])
+                if best_dislike_count is None or count < best_dislike_count:
+                    result, best_dislike_count = attempt, count
+                if count == 0:
+                    break
         if result is None:
             return ProcessorOutput(
                 **versions,
@@ -262,6 +294,7 @@ def swap_exercise(engine, request):
         }
 
     user_logs = [item.model_dump() for item in ctx.user_logs]
+    disliked = disliked_exercises(user_logs, p["user_id"], ctx.current_session_idx)
     decay_rate = ctx.decay_rate if ctx.decay_rate is not None else engine.default_decay_rate
     feature_names = engine.meta["features"]
     if engine.uses_history:
@@ -310,7 +343,9 @@ def swap_exercise(engine, request):
             composite += 0.03
         scored.append((is_on_goal, composite, raw_score, cand, rx, group, pattern))
 
-    scored.sort(key=lambda item: (-item[0], -item[1], -item[2], item[3]["exercise_id"]))
+    # Keep valid explicit choices available, but suggest a suitable alternative first.
+    scored.sort(key=lambda item: (-item[0], item[3]["exercise_id"] in disliked,
+                                  -item[1], -item[2], item[3]["exercise_id"]))
 
     def _to_row(item, rank_num: int):
         _, _, raw_score, cand, rx, group, pattern = item

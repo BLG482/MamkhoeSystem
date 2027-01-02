@@ -126,6 +126,107 @@
   gap: 3px;
   border-color: transparent;
 }
+.mk-drag-hint {
+  display: none;
+  color: var(--muted);
+  font-size: 0.83rem;
+  margin: 16px 0 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-drag-hint {
+    display: block;
+  }
+  .mk-drag-hint + .mk-days {
+    margin-top: 9px;
+  }
+  .mk-days button[draggable='true'] {
+    cursor: grab;
+  }
+}
+.mk-days button[data-dragging='true'] {
+  opacity: 0.55;
+}
+.mk-days button[data-drop='true'] {
+  outline: 2px dashed var(--teal);
+  outline-offset: 2px;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+.mk-saved:not(:empty) {
+  margin: -10px 0 14px;
+}
+.mk-schedule .mk-move-button {
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+.mk-move form {
+  font-size: 0.9rem;
+}
+.mk-move form h2 {
+  margin: 0 38px 6px 0;
+}
+.mk-move form p {
+  margin: 6px 0 12px;
+}
+.mk-move legend {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.mk-move-day {
+  display: grid;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+}
+.mk-move-day strong {
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+.mk-move-day span {
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+.mk-move-day:hover,
+.mk-move-day[aria-pressed='true'] {
+  border-color: var(--teal);
+}
+.mk-move-day[aria-pressed='true'] {
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.mk-move-warning {
+  background: #fff5df;
+  color: #80430a;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 10px;
+  font-size: 0.84rem;
+}
+.mk-move-warning strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.mk-move .mk-form-actions {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+.mk-move .mk-form-actions .btn-pill {
+  margin: 0;
+  min-height: 44px;
+  padding-inline: 8px;
+}
 .mk-session-title {
   margin-bottom: 12px;
   flex-wrap: wrap;

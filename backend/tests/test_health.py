@@ -25,7 +25,7 @@ RID = "11223344-1234-1234-1234-123456789012"
 
 
 @pytest.fixture
-def api(monkeypatch):
+def api(monkeypatch, isolated_api_startup):
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.executescript(f"""
         CREATE TABLE accounts(account_id PRIMARY KEY);
@@ -147,7 +147,7 @@ def test_event_retry(api):
     assert client.post("/api/events", json=body).status_code == 404
 
 
-def test_workout_feedback_logs_and_consent_privacy():
+def test_workout_feedback_logs_and_consent_privacy(monkeypatch):
     import json
     from app.repositories import health_repo
 
@@ -205,6 +205,29 @@ def test_workout_feedback_logs_and_consent_privacy():
         "consented_users": 1,
         "consented_sessions": 1,
     }
+
+    # Temporary interruptions affect planning, not preference or retraining.
+    monkeypatch.setattr(health_repo, "utcnow", lambda: datetime(2026, 1, 3))
+    db.execute("UPDATE exercise_feedback SET would_repeat=NULL, skip_reason='Thiếu dụng cụ' WHERE feedback_id=1")
+    db.execute("UPDATE planned_exercises SET detail_snapshot=? WHERE planned_exercise_id=1000",
+               (ex_snap.replace("Body Only", "Dumbbell"),))
+    db.execute("UPDATE exercise_feedback SET outcome='partial', rating=3, would_repeat=NULL, "
+               "skip_reason='Không đủ thời gian' WHERE feedback_id=2")
+    profile = dict(minutes_per_session=45, available_equipment=["Dumbbell", "Bands"],
+                   preferred_equipment=["Dumbbell"])
+    logs, idx = health_repo.workout_feedback_logs(cur, 1, "alias_u1", planning_profile=profile)
+    assert (logs, idx) == ([], 1)
+    assert profile == dict(minutes_per_session=40, available_equipment=["Bands"], preferred_equipment=[])
+    eligible = health_repo.consented_retrain_feedback(cur)
+    assert len(eligible) == 1 and eligible[0]["satisfaction"] == 3
+    assert eligible[0]["completed"] == eligible[0]["skipped"] == 0
+    assert "skip_reason" not in eligible[0] and "comment" not in eligible[0]
+    assert health_repo.feedback_consent_summary(cur)["consented_eligible_rows"] == 1
+
+    db.execute("UPDATE exercise_feedback SET outcome='completed', skip_reason=NULL, fatigue=4 WHERE feedback_id=2")
+    logs, idx = health_repo.workout_feedback_logs(cur, 1, "alias_u1")
+    assert idx == 1 and len(logs) == 1
+    assert logs[0]["completed"] == 1 and logs[0]["satisfaction"] == 3 and logs[0]["post_fatigue"] == 4
 
     # Withdrawing consent immediately excludes rows from retrain export.
     db.execute("UPDATE user_profiles SET training_consent=0 WHERE account_id=1")

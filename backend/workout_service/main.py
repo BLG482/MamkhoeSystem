@@ -14,10 +14,11 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import Field, StrictBool
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.intelligence.workout_feedback import disliked_exercises
 from app.processors.base import ProcessorOutput
 from app.schemas.health import Input, Workout
 from app.schemas.exercises import CatalogRow, catalog_bytes
-from workout_service.planner import plan_week, swap_exercise
+from workout_service.planner import plan_week, replaceable_dislikes, swap_exercise
 from workout_service.retrain import retrain_from_feedback
 
 BUNDLE = Path(__file__).with_name("model_bundle.zip")
@@ -283,16 +284,21 @@ class Engine:
         return self.filter(self.catalog, profile, context)[0]
 
     def rank(self, profile, context, *, user_logs=None, current_session_idx=0, decay_rate=0.0):
-        return self.recommend(
-            profile,
-            context,
-            self.catalog,
-            self.model,
-            self.meta,
-            user_logs=user_logs,
-            current_session_idx=current_session_idx,
-            decay_rate=decay_rate,
-        )
+        def assemble(ctx):
+            return self.recommend(
+                profile, ctx, self.catalog, self.model, self.meta, user_logs=user_logs,
+                current_session_idx=current_session_idx, decay_rate=decay_rate,
+            )
+
+        disliked = disliked_exercises(user_logs, profile["user_id"], current_session_idx)
+        avoid = replaceable_dislikes(self, profile, context, disliked)
+        if avoid:
+            excluded = set(context.get("exclude_exercise_ids", [])) | avoid
+            result = assemble(dict(context, exclude_exercise_ids=sorted(excluded)))
+            if result["status"] == "assembled":
+                return result
+        # A substitute can push a session over budget. Retain all original hard filters.
+        return assemble(context)
 
 
 @asynccontextmanager

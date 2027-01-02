@@ -29,6 +29,11 @@ class PlanActionRequest(BaseModel):
     expected_row_version: Optional[int] = None
 
 
+class RescheduleSessionRequest(Input):
+    target_date: date
+    expected_row_version: int = Field(ge=1, strict=True)
+
+
 class PlanFeedbackRequest(BaseModel):
     rating: int = Field(..., ge=1, le=5)
     comment: Optional[str] = Field(default=None, max_length=1000)

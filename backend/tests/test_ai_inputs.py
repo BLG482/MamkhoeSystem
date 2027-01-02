@@ -101,7 +101,7 @@ def test_workout_constraints_and_privacy():
 
 @pytest.mark.parametrize("domain", ["nutrition", "workout"])
 @pytest.mark.parametrize("success", [True, False])
-def test_request_to_http_and_replay(monkeypatch, domain, success):
+def test_request_to_http_and_replay(monkeypatch, domain, success, isolated_api_startup):
     import httpx
     from app.core.config import get_settings
 
@@ -170,7 +170,7 @@ def test_request_to_http_and_replay(monkeypatch, domain, success):
     assert "measurement_ids" not in calls[0] and "email" not in calls[0]["profile"]
 
 
-def test_plan_exercise_swap_endpoints(monkeypatch):
+def test_plan_exercise_swap_endpoints(monkeypatch, isolated_api_startup):
     import httpx
     from app.core.config import get_settings
 
@@ -320,7 +320,7 @@ def test_plan_exercise_swap_endpoints(monkeypatch):
         assert stopped.status_code == 400
 
 
-def test_nutrition_choice_owner_and_consent(monkeypatch):
+def test_nutrition_choice_owner_and_consent(monkeypatch, isolated_api_startup):
     import httpx
     from app.core.config import get_settings
     monkeypatch.setattr(get_settings(), "NUTRITION_AI_URL", "http://example.invalid/recommend")

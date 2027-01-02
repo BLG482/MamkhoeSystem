@@ -8,6 +8,7 @@ from app.schemas.recommendation import (
     NutritionSwapRequest,
     PlanActionRequest,
     PlanFeedbackRequest,
+    RescheduleSessionRequest,
     SwapExerciseRequest,
     WorkoutRecommendRequest,
 )
@@ -78,6 +79,18 @@ def upsert_feedback(
     plan_id: int, req: PlanFeedbackRequest, current_user: dict = Depends(get_current_user)
 ):
     return recommendation_service.upsert_feedback(current_user["account_id"], plan_id, req)
+
+
+@router.put("/plans/{plan_id}/sessions/{session_key}/date")
+def reschedule_session(
+    plan_id: int,
+    session_key: str,
+    req: RescheduleSessionRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    return recommendation_service.reschedule_session(
+        current_user["account_id"], plan_id, session_key, req
+    )
 
 
 @router.get("/plans/{plan_id}/exercises/{planned_exercise_id}/swap-options")

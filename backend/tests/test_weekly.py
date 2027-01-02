@@ -317,6 +317,23 @@ def test_swap_exercise_v3_safety_and_selection(service_base):
         assert alt["detail_snapshot"]["body_group_vi"]
         assert alt["detail_snapshot"]["equipment_vi"]
 
+    # A low rating only changes the owner's automatic swap, not another user's choices.
+    first = data["replacement"]
+    eid = first["source_exercise_ref"]
+    fields = ("body_group", "body_part", "equipment", "exercise_type")
+    log = {key: first["detail_snapshot"][key] for key in fields}
+    log.update(user_id="other-user", exercise_id=eid, session_idx=0,
+               completed=1, skipped=0, satisfaction=1, post_fatigue=3)
+    swap_body["context"].update(user_logs=[log], current_session_idx=1)
+    foreign = httpx.post(f"{service_base}/swap", json=swap_body, timeout=15).raise_for_status().json()
+    assert foreign["replacement"]["source_exercise_ref"] == eid
+    log["user_id"] = request["profile"]["user_id"]
+    own = httpx.post(f"{service_base}/swap", json=swap_body, timeout=15).raise_for_status().json()
+    assert own["replacement"]["source_exercise_ref"] != eid
+    swap_body["context"]["preferred_exercise_id"] = eid
+    manual = httpx.post(f"{service_base}/swap", json=swap_body, timeout=15).raise_for_status().json()
+    assert manual["replacement"]["source_exercise_ref"] == eid
+
     # Picking a specific validated alternative returns that exact exercise.
     picked = data["alternatives"][-1]["source_exercise_ref"]
     swap_body["context"]["preferred_exercise_id"] = picked

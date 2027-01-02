@@ -1,7 +1,10 @@
 """Exercise real V6, HTTP contract, consent, stored feedback and next comparison."""
 import uuid
+import pytest
 from fastapi.testclient import TestClient
 from nutrition_service.main import app
+
+pytestmark = pytest.mark.usefixtures("legacy_nutrition")
 
 def test_v6_http(monkeypatch,tmp_path):
     monkeypatch.setenv("NUTRITION_SWAP_READY","false")

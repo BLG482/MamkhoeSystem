@@ -2,8 +2,11 @@ from pathlib import Path
 import sqlite3
 import uuid
 import json
+import pytest
 from fastapi.testclient import TestClient
 from nutrition_service.main import app
+
+pytestmark = pytest.mark.usefixtures("legacy_nutrition")
 
 SAMPLES = Path(__file__).parent / 'v7_examples'
 
