@@ -13,6 +13,8 @@ export type WeeklyReport = {
   today: string;
   nutrition: Completion;
   today_meals: Completion;
+  today_workout?: Completion;
+  protein_days?: string[];
   workout: Completion;
   early_workouts_today?: Record<string, string>;
   streak: number;
@@ -166,11 +168,11 @@ export function computeWeeklyReadiness(input: {
     const missingEnergy = missingItems || items.some((it) => it.energy_kcal == null);
     if (!missingProtein) {
       const protein = items.reduce((sum, it) => sum + Number(it.protein_g), 0);
-      dailyProtein.push(protein);
+      if (!report.protein_days || report.protein_days.includes(dStr)) dailyProtein.push(protein);
       if (dStr === todayStr) todayProtein = Math.round(protein * 10) / 10;
     }
     if (dStr === todayStr) {
-      todayIncomplete = missingProtein || missingEnergy;
+      todayIncomplete = missingProtein || missingEnergy || report.today_meals.unlogged > 0;
       if (!missingEnergy) todayKcal = Math.round(items.reduce((sum, it) => sum + Number(it.energy_kcal), 0));
     }
   }
@@ -304,7 +306,9 @@ export function computeWeeklyReadiness(input: {
   } else if (todayIncomplete) {
     todayTopAction = {
       title: 'Bổ sung thông tin bữa ăn hôm nay',
-      message: 'Có món chưa rõ năng lượng hoặc lượng đạm. Chưa thể tính chính xác phần còn thiếu.',
+      message: report.today_meals.unlogged
+        ? `Còn ${report.today_meals.unlogged} bữa chưa ghi. Hãy ghi bữa đã ăn hoặc đánh dấu bỏ qua.`
+        : 'Có món chưa rõ năng lượng hoặc lượng đạm. Chưa thể tính chính xác phần còn thiếu.',
       ctaLabel: 'Xem nhật ký ăn uống',
       ctaTo: '/nhat-ky/an-uong',
       tone: 'warn',

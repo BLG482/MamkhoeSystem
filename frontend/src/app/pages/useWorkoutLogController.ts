@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  api,
   createWorkoutLog,
   deleteRemoteWorkoutLog,
   getWorkoutLogs,
@@ -884,6 +885,35 @@ export function useWorkoutLogController(initialDate?: string, linkedSession?: st
     }
   }, []);
 
+  const saveDuration = async (log: RemoteWorkoutLog, minutes: number | null) => {
+    const id = log.workout_log_id;
+    if (interactionLocked || hasUnsavedChanges || recoverableDraft || visibleConflict ||
+        !editorReadyForActive || !log.row_version || editorBinding?.existingLogId !== id ||
+        editorBinding.existingRowVersion !== log.row_version) return;
+    const epoch = contextEpochRef.current;
+    writeSeqRef.current += 1;
+    invalidateInFlightReads();
+    await runWithBusy(async () => {
+      setError('');
+      try {
+        const patch = await api<Pick<RemoteWorkoutLog, 'actual_duration_seconds' | 'row_version'>>(
+          '/workout-logs/' + id + '/duration', 'PUT',
+          { minutes, expected_row_version: log.row_version }
+        );
+        if (contextEpochRef.current !== epoch) return;
+        const update = (rows: RemoteWorkoutLog[]) => rows.map(row =>
+          row.workout_log_id === id && row.row_version === log.row_version ? { ...row, ...patch } : row);
+        setDayLogs(update);
+        setHistoryLogs(update);
+        setEditorBinding(prev => prev?.existingLogId === id && prev.existingRowVersion === log.row_version
+          ? { ...prev, existingRowVersion: patch.row_version ?? null } : prev);
+        setNotice(minutes ? 'Đã lưu thời lượng thực tế.' : 'Đã xóa thời lượng thực tế.');
+      } catch (err) {
+        if (contextEpochRef.current === epoch) setError(err instanceof Error ? err.message : 'Chưa lưu được thời lượng.');
+      }
+    });
+  };
+
   const refreshConflictLatest = useCallback(
     async (
       targetDate: string,
@@ -1486,6 +1516,7 @@ export function useWorkoutLogController(initialDate?: string, linkedSession?: st
     handleSaveDetailed,
     handleQuickComplete,
     confirmQuickStatus,
+    saveDuration,
     cancelPendingQuick: () => setPendingQuickAction(null),
     refreshConflictLatest,
     retryConflictOperation,

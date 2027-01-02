@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, CheckCircle2, Compass, MessageSquareText } from 'lucide-react';
 import { api, session, type Bundle } from '../../api/health';
+import { DiaryInsights } from './DiaryInsights';
 import type { WeeklyReport, Completion } from '../../data/weeklyReadiness';
 
 export function useWeeklyReport(bundle: Bundle | null, today: string) {
@@ -61,6 +62,7 @@ export function WeeklyInsights({ state, home = false }: {
         </div>
         {home && <Link to="/tien-do" className="section-more-link">Xem tiến độ và mô phỏng</Link>}
       </div>
+      {report.protein_days && <DiaryInsights report={report} home={home} />}
       <div className="insights-band-grid">
         <article className="persona-card">
           <div className="persona-card-top">

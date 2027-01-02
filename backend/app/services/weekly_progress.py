@@ -98,6 +98,20 @@ def _meal_completion(planned, logs):
     return _counts(len(planned), results.values(), "logged")
 
 
+def _protein_days(meals, foods):
+    # Require a resolved daily plan, including explicit skips, and known macros.
+    days = []
+    for day in sorted({m["day"] for m in meals}):
+        status = _meal_completion([m for m in meals if m["day"] == day], foods)
+        eaten = [f for f in foods if f["eaten_date"] == day and f["result"] == "logged"]
+        if not status["unlogged"] and eaten and all(
+            f["items"] and all(i["protein_g"] is not None and i["energy_kcal"] is not None
+                               for i in f["items"]) for f in eaten
+        ):
+            days.append(day)
+    return days
+
+
 def _feedback(cur, uid):
     # Keep free text on the server. Only the latest 20 nonempty ratings/comments
     # from this user's own plans are included, even when the plan has since ended.
@@ -206,6 +220,7 @@ def weekly_progress(uid):
     measurements = [m for m in measurements
                     if (m["measured_at"] + VIETNAM.utcoffset(None)).date() <= today]
     body, notice = _profile_input(profile, measurements, today)
+    protein_days = _protein_days(meals, foods)
     nutrition = _meal_completion(meals, foods)
     today_meals = _meal_completion([m for m in meals if m["day"] == today], foods)
     workout = _workout_completion(sessions)
@@ -226,9 +241,18 @@ def weekly_progress(uid):
         if isinstance(snapshot, str):
             snapshot = json.loads(snapshot)
         targets = snapshot.get("targets") or {}
-        warnings = generate_early_warnings(body, goal_type, measurements, foods, workouts,
-                                           targets.get("protein_min") or targets.get("protein_min_g"),
-                                           float(targets.get("sodium_max_mg") or 2000))
+        def alerts(entries):
+            return generate_early_warnings(
+                body, goal_type, measurements, entries, workouts,
+                targets.get("protein_min") or targets.get("protein_min_g"),
+                float(targets.get("sodium_max_mg") or 2000),
+            )
+
+        # Keep other signals (e.g. high sodium) even on partially logged days.
+        warnings = [w for w in alerts(foods) if w["id"] != "warn-low-protein"]
+        if len(protein_days) >= 3:
+            complete = [f for f in foods if f["eaten_date"] in protein_days]
+            warnings.extend(w for w in alerts(complete) if w["id"] == "warn-low-protein")
         if not rates or not any(r["due"] > r["unlogged"] for r in (nutrition, workout)):
             notice = "Cần ghi nhận ít nhất một bữa hoặc buổi tập trong kế hoạch để phân nhóm."
         elif goal_type not in ("maintain", "lose", "gain"):
@@ -237,7 +261,8 @@ def weekly_progress(uid):
             group = predict_user_persona(body, goal_type, sum(rates) / len(rates))
             persona = {"label": group["persona_label"], "summary": group["persona_summary"], "bmi": group["bmi"]}
     return {"today": today, "start": start, "nutrition": nutrition, "workout": workout,
-            "today_meals": today_meals, "early_workouts_today": early,
+            "protein_days": protein_days, "today_meals": today_meals,
+            "today_workout": _workout_completion([s for s in sessions if s["day"] == today]), "early_workouts_today": early,
             "feedback": _feedback_summary(history), "notice": notice, "persona": persona,
             "warnings": warnings, "food_logs": foods, "workout_logs": workouts,
             "prompt": prompt, "streak": streak}

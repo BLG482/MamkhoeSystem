@@ -54,6 +54,11 @@ class WorkoutExerciseLogInput(BaseModel):
     sets: list[WorkoutSetInput] = Field(default_factory=list)
 
 
+class WorkoutDurationRequest(BaseModel):
+    minutes: Optional[int] = Field(..., ge=1, le=1440, strict=True)
+    expected_row_version: int = Field(..., ge=1, strict=True)
+
+
 class WorkoutLogCreateRequest(BaseModel):
     planned_session_id: Optional[int] = None
     planned_session_key: Optional[str] = Field(default=None, max_length=36)

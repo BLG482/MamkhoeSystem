@@ -1,0 +1,39 @@
+.diary-insights {
+  color: #193b30;
+  font-size: .91rem;
+  line-height: 1.55;
+  margin: 1rem 0 1.35rem;
+  overflow-wrap: anywhere;
+}
+.diary-insights p { margin: .25rem 0 0; color: #49645a; }
+.diary-insights a, .diary-insights summary { font-weight: 650; color: #14634a; cursor: pointer; }
+.diary-insights h3 { display:flex; gap:.45rem; align-items:center; font-size:1.05rem; margin:0; }
+.diary-guide, .diary-reminder, .duration-editor, .duration-editor label, .diary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+}
+.diary-guide, .diary-reminder, .duration-editor { padding: .85rem 1rem; border-radius: 14px; background:#edf6ef; }
+.diary-guide p, .diary-reminder p { margin:0; flex:1 1 15rem; }
+.diary-reminder { margin-bottom:.6rem; background:#fff5df; }
+.diary-reminder button { border:0; cursor:pointer; background:none; color:#5b4d30; text-decoration:underline; }
+.diary-quality, .diary-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin:1rem 0; }
+.diary-quality > div { padding:.25rem 1rem; border-left:3px solid #98c7a6; }
+.diary-trend { border:1px solid #d5e5d9; border-radius:16px; padding:1rem; background:#fff; }
+.diary-heading { justify-content: space-between; }
+.diary-heading select, .duration-editor input {
+  border:1px solid #b5cabb; border-radius:10px; padding:.5rem .75rem; background:#fff;
+  max-width:100%; min-width:0; color:#124e3c; font:inherit;
+}
+.duration-editor { margin:.65rem 0; font-size:.9rem; }
+.duration-editor input { width:7rem; }
+.diary-comparison strong { font-size:1.45rem; color:#125640; }
+.diary-bars { display:flex; overflow-x:auto; gap:.55rem; align-items:end; padding:.2rem 0; }
+.diary-bars div { flex:1 0 auto; display:grid; gap:4px; justify-items:center; font-size:.78rem; font-variant-numeric:tabular-nums; }
+.diary-bars i { display:block; width:65%; max-width:2.6rem; background:#8ec6ab; border-radius:5px 5px 0 0; }
+.diary-bars div:last-child i { background:#126248; }
+@media (max-width:760px) {
+  .diary-quality, .diary-comparison { grid-template-columns:minmax(0,1fr); }
+  .diary-guide p, .diary-reminder p { flex-basis:100%; }
+}

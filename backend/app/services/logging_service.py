@@ -338,6 +338,7 @@ def create_workout_log(account_id: int, req: WorkoutLogCreateRequest) -> dict:
         req.expected_workout_log_id is not None or req.expected_row_version is not None
     )
 
+    existing = None
     try:
         with db_transaction() as cur:
             if req.planned_session_key:
@@ -493,7 +494,10 @@ def create_workout_log(account_id: int, req: WorkoutLogCreateRequest) -> dict:
                     "workout_date": req.workout_date,
                     "result": req.result,
                     "recording_mode": req.recording_mode,
-                    "actual_duration_seconds": req.actual_duration_seconds,
+                    "actual_duration_seconds": (
+                        req.actual_duration_seconds if "actual_duration_seconds" in req.model_fields_set
+                        else (existing or {}).get("actual_duration_seconds")
+                    ),
                     "note": req.note,
                 },
             )
@@ -537,6 +541,19 @@ def list_workout_logs(
             workout_date=workout_date,
             planned_session_key=planned_session_key,
         )
+
+
+def save_duration(account_id, workout_log_id, request):
+    seconds = request.minutes * 60 if request.minutes is not None else None
+    with db_transaction() as cur:
+        cur.execute("""
+            UPDATE workout_logs SET actual_duration_seconds=%s, row_version=row_version+1
+            WHERE workout_log_id=%s AND account_id=%s AND row_version=%s
+              AND result IN ('completed', 'partial') AND deleted_at IS NULL
+        """, (seconds, workout_log_id, account_id, request.expected_row_version))
+        if cur.rowcount != 1:
+            raise HTTPException(409, "Buổi tập đã thay đổi. Hãy tải lại bản ghi trước khi lưu thời lượng.")
+    return {"actual_duration_seconds": seconds, "row_version": request.expected_row_version + 1}
 
 
 def withdraw_workout_log(account_id: int, workout_log_id: int) -> dict:

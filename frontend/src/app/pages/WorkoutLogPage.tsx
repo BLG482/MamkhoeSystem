@@ -13,7 +13,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import { session } from '../../api/health';
+import { session, type RemoteWorkoutLog } from '../../api/health';
 import type { PlannedSession } from '../../types';
 import { useWorkoutLogController } from './useWorkoutLogController';
 import { useDesktop } from '../useDesktop';
@@ -61,6 +61,29 @@ function sessionTiming(s: PlannedSession, date: string) {
   if (!s.scheduledDate) return s.dayLabel;
   if (s.scheduledDate === date) return 'Đúng lịch';
   return (s.scheduledDate < date ? 'Tập bù' : 'Tập sớm') + ' · lịch ' + s.dayLabel;
+}
+
+function DurationEditor({ log, disabled, save }: {
+  log: RemoteWorkoutLog; disabled: boolean; save: (log: RemoteWorkoutLog, minutes: number | null) => Promise<void>;
+}) {
+  const saved = log.actual_duration_seconds;
+  const [value, setValue] = useState(saved ? String(Math.round(saved / 60)) : '');
+  const minutes = Number(value);
+  const valid = Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440;
+  return (
+    <div className="duration-editor">
+      <label>Thời lượng thực tế (phút)
+        <input type="number" min={1} max={1440} step={1} value={value} placeholder="Chưa ghi"
+          disabled={disabled} onChange={e => setValue(e.target.value)} />
+      </label>
+      <button type="button" className="btn-pill btn-outline btn-sm"
+        disabled={disabled || !valid || minutes * 60 === saved}
+        onClick={() => void save(log, minutes)}>Lưu thời lượng</button>
+      {!!saved && <button type="button" className="btn-pill btn-outline btn-sm"
+        disabled={disabled} onClick={() => void save(log, null)}>Xóa thời lượng</button>}
+      {value && !valid && <small role="alert">Nhập số phút nguyên từ 1 đến 1440.</small>}
+    </div>
+  );
 }
 
 function WorkoutLogContent() {
@@ -966,9 +989,17 @@ function WorkoutLogContent() {
                 ))}
               </select>
             ))}
+            {selectedLog?.row_version && ['completed', 'partial'].includes(selectedLog.result) && (
+              <>
+                <DurationEditor key={selectedLog.workout_log_id + '-' + selectedLog.row_version}
+                  log={selectedLog} save={c.saveDuration} disabled={interactionLocked || !editorReadyForActive ||
+                    c.hasUnsavedChanges || !!recoverableDraft || !!visibleConflict || reloadingSaved} />
+                {c.hasUnsavedChanges && <small>Lưu nhật ký trước khi chỉnh thời lượng.</small>}
+              </>
+            )}
             {selectedLog?.recording_mode === 'quick' && !detailDirty && (
               <p className="workout-day-note">
-                Buổi này chỉ lưu trạng thái “{STATUS_LABEL[selectedLog.result]}”. Bạn có thể bổ sung số liệu từng hiệp bên dưới.
+                Buổi này đã ghi nhanh trạng thái “{STATUS_LABEL[selectedLog.result]}”. Bạn có thể bổ sung số liệu từng hiệp bên dưới.
               </p>
             )}
             {index >= 0 && (
@@ -1280,6 +1311,7 @@ function WorkoutLogContent() {
                       </span>
                     </b>
                     <small>
+                      {!!log.actual_duration_seconds && Math.round(log.actual_duration_seconds / 60) + ' phút · '}
                       Chế độ:{' '}
                       {log.recording_mode === 'quick'
                         ? 'Xác nhận nhanh (không tự tạo hiệp/tạ)'

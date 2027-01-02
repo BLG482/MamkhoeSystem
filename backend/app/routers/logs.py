@@ -3,8 +3,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 
 from app.core.deps import get_current_user
-from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest
+from app.schemas.logging import FoodLogCreateRequest, WorkoutLogCreateRequest, WorkoutDurationRequest
 from app.services import logging_service
+from app.services.diary_insights import diary_insights
 from app.services.weekly_progress import weekly_progress
 from app.services.behavior_service import behavior_report
 from app.services.outlook_service import outlook_report
@@ -47,6 +48,16 @@ def list_workout_logs(
         workout_date=workout_date,
         planned_session_key=planned_session_key,
     )
+
+
+@router.put("/workout-logs/{workout_log_id}/duration")
+def save_duration(workout_log_id: int, req: WorkoutDurationRequest, current_user: dict = Depends(get_current_user)):
+    return logging_service.save_duration(current_user["account_id"], workout_log_id, req)
+
+
+@router.get("/progress/diary")
+def get_diary_insights(current_user: dict = Depends(get_current_user)):
+    return diary_insights(current_user["account_id"])
 
 
 @router.delete("/workout-logs/{workout_log_id}")

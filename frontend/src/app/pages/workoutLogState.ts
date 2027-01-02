@@ -346,20 +346,23 @@ export function computeOverloadHint(
       const maxWeight = Math.max(...weights);
       const reps = recordedSets.map((s) => (s.reps != null ? Number(s.reps) : 0)).filter((r) => r > 0);
       const avgReps = reps.length ? Math.round(reps.reduce((a, b) => a + b, 0) / reps.length) : 0;
-      if (allCompleted) {
+      if (!allCompleted || weights.length !== recordedSets.length || new Set(weights).size > 1 ||
+          reps.length !== weights.length || log.result !== 'completed') {
+        return {
+          sourceDate,
+          message: `Lần trước (${dateLabel}) ghi mức cao nhất ${maxWeight} kg. Các hiệp chưa đồng đều, hãy chọn mức phù hợp với từng hiệp.`,
+          suggestedWeightKg: null,
+        };
+      }
+      {
         const step = maxWeight >= 20 ? 2.5 : 1;
         const nextWeight = Math.round((maxWeight + step) * 2) / 2;
         return {
           sourceDate,
-          message: `Lần trước (${dateLabel}): ${recordedSets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} mức ${maxWeight} kg (đạt hết) → Hôm nay thử ${nextWeight} kg.`,
+          message: `Lần trước (${dateLabel}): ${recordedSets.length} hiệp${avgReps ? ` × ${avgReps} lần` : ''} mức ${maxWeight} kg (đạt hết). Nếu kỹ thuật vẫn ổn, có thể thử ${nextWeight} kg.`,
           suggestedWeightKg: nextWeight,
         };
       }
-      return {
-        sourceDate,
-        message: `Lần trước (${dateLabel}) chưa đạt trọn bộ ở ${maxWeight} kg → Nên giữ mức ${maxWeight} kg để ổn định kỹ thuật.`,
-        suggestedWeightKg: maxWeight,
-      };
     }
 
     if (match.prescription_type === 'duration') {
